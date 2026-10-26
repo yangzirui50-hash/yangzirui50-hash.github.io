@@ -1,4 +1,5 @@
 import '../App.css'
+import '../sections.css'
 import '../interactions.css'
 import SiteHeader from '../sections/SiteHeader'
 import Hero from '../sections/Hero'
