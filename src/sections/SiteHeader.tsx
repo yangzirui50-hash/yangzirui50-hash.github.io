@@ -41,9 +41,13 @@ export default function SiteHeader() {
     updateActiveSection()
     window.addEventListener('scroll', scheduleUpdate, { passive: true })
     window.addEventListener('resize', scheduleUpdate)
+    window.addEventListener('hashchange', scheduleUpdate)
+    window.addEventListener('pageshow', scheduleUpdate)
     return () => {
       window.removeEventListener('scroll', scheduleUpdate)
       window.removeEventListener('resize', scheduleUpdate)
+      window.removeEventListener('hashchange', scheduleUpdate)
+      window.removeEventListener('pageshow', scheduleUpdate)
       if (frame) window.cancelAnimationFrame(frame)
     }
   }, [])
