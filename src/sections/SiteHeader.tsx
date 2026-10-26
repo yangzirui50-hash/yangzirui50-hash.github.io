@@ -16,16 +16,36 @@ export default function SiteHeader() {
     const sections = navigation
       .map((item) => document.getElementById(item.href.slice(1)))
       .filter((section): section is HTMLElement => Boolean(section))
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) setActiveSection(entry.target.id)
-        })
-      },
-      { rootMargin: '-18% 0px -65% 0px', threshold: 0 },
-    )
-    sections.forEach((section) => observer.observe(section))
-    return () => observer.disconnect()
+    let frame = 0
+
+    const updateActiveSection = () => {
+      const marker = window.scrollY + window.innerHeight * 0.32
+      let current = ''
+
+      sections.forEach((section) => {
+        const sectionTop = section.getBoundingClientRect().top + window.scrollY
+        if (sectionTop <= marker) current = section.id
+      })
+
+      const atPageBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 8
+      if (atPageBottom) current = navigation[navigation.length - 1].href.slice(1)
+
+      setActiveSection(current)
+      frame = 0
+    }
+
+    const scheduleUpdate = () => {
+      if (!frame) frame = window.requestAnimationFrame(updateActiveSection)
+    }
+
+    updateActiveSection()
+    window.addEventListener('scroll', scheduleUpdate, { passive: true })
+    window.addEventListener('resize', scheduleUpdate)
+    return () => {
+      window.removeEventListener('scroll', scheduleUpdate)
+      window.removeEventListener('resize', scheduleUpdate)
+      if (frame) window.cancelAnimationFrame(frame)
+    }
   }, [])
 
   useEffect(() => {
