@@ -5,7 +5,9 @@ export default function Hero() {
     <section className="hero" id="top" aria-labelledby="hero-title">
       <div className="hero-identity">
         <p className="eyebrow hero-eyebrow"><span aria-hidden="true" />PORTFOLIO / 2026</p>
-        <h1 id="hero-title">{profile.englishName}</h1>
+        <h1 id="hero-title" aria-label={profile.englishName}>
+          {profile.englishName.slice(0, -1)}<span>{profile.englishName.slice(-1)}</span>
+        </h1>
         <p className="chinese-name">{profile.chineseName}</p>
         <ul className="role-list">
           {profile.roles.map((role, index) => (

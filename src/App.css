@@ -35,6 +35,12 @@
   letter-spacing: 0.08em;
 }
 
+.wordmark span {
+  margin-inline: 0.2rem;
+  color: var(--accent);
+  font-weight: 400;
+}
+
 .site-footer {
   justify-content: space-between;
   gap: 2rem;
@@ -118,6 +124,24 @@
   line-height: 0.76;
 }
 
+.hero h1 span {
+  color: transparent;
+  font-weight: 400;
+  -webkit-text-stroke: 1.5px var(--foreground);
+}
+
+.hero-identity > *,
+.exploration-index {
+  animation: quiet-enter 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-identity > *:nth-child(2) { animation-delay: 70ms; }
+.hero-identity > *:nth-child(3) { animation-delay: 110ms; }
+.hero-identity > *:nth-child(4) { animation-delay: 150ms; }
+.hero-identity > *:nth-child(5) { animation-delay: 190ms; }
+.hero-identity > *:nth-child(6) { animation-delay: 230ms; }
+.exploration-index { animation-delay: 180ms; }
+
 .chinese-name {
   margin: 2.25rem 0 0;
   color: var(--muted);
@@ -150,9 +174,10 @@
 
 .hero-statement {
   margin: 2.5rem 0 0;
-  font-size: clamp(1.1rem, 1.6vw, 1.45rem);
+  font-family: "Songti SC", "Noto Serif CJK SC", "SimSun", serif;
+  font-size: clamp(1.25rem, 1.8vw, 1.65rem);
   font-weight: 400;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.08em;
 }
 
 .hero-cta {
@@ -272,27 +297,46 @@
 }
 
 .empty-state {
+  position: relative;
   display: flex;
-  min-height: 300px;
+  min-height: 340px;
   flex-direction: column;
   justify-content: flex-end;
+  overflow: hidden;
   padding: clamp(1.5rem, 4vw, 3rem);
   border: 1px solid var(--line);
   background: #0d0e0c;
 }
 
+.empty-state::before {
+  position: absolute;
+  top: 1.5rem;
+  right: 1.5rem;
+  color: #1b1d18;
+  content: '02';
+  font-size: clamp(7rem, 13vw, 12rem);
+  font-weight: 650;
+  letter-spacing: -0.08em;
+  line-height: 0.8;
+  pointer-events: none;
+}
+
 .empty-state .eyebrow {
+  z-index: 1;
   margin: 0 0 auto;
-  color: var(--muted);
+  color: var(--accent);
 }
 
 .empty-state h3 {
+  z-index: 1;
   margin: 4rem 0 0.75rem;
+  font-family: "Songti SC", "Noto Serif CJK SC", "SimSun", serif;
   font-size: clamp(1.35rem, 2vw, 1.8rem);
   font-weight: 400;
 }
 
 .empty-state > p:last-child {
+  z-index: 1;
   max-width: 520px;
   margin: 0;
   color: var(--muted);
@@ -331,8 +375,20 @@
 
 .project-item {
   width: 100%;
-  padding: 2.5rem 0;
+  padding: 2.5rem 1rem;
+  margin-inline: -1rem;
   border-top: 1px solid var(--line);
+  transition: background 220ms ease;
+}
+
+@media (hover: hover) {
+  .project-item:hover {
+    background: #0e0f0d;
+  }
+
+  .project-item:hover h3 {
+    transform: translateX(4px);
+  }
 }
 
 .project-item:last-child {
@@ -360,6 +416,7 @@
   font-size: clamp(1.35rem, 2.2vw, 2rem);
   font-weight: 450;
   letter-spacing: -0.025em;
+  transition: transform 220ms ease;
 }
 
 .project-heading p {

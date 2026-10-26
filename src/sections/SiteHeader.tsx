@@ -9,7 +9,7 @@ const navigation = [
 export default function SiteHeader() {
   return (
     <header className="site-header">
-      <a className="wordmark" href="#top" aria-label="返回首屏">ZANE / 杨梓睿</a>
+      <a className="wordmark" href="#top" aria-label="返回首屏">ZANE <span>/</span> 杨梓睿</a>
       <nav aria-label="主导航">
         <ul className="navigation-list">
           {navigation.map((item) => (
