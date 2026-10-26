@@ -189,9 +189,30 @@
 }
 
 .project-heading {
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  align-items: center;
   padding: 1.5rem;
   border-bottom: 1px solid var(--line-strong);
   background: #1e1e1e;
+}
+
+.project-heading > .project-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 999px;
+  color: #d7d7d7;
+  background: #2a2a2a;
+  font-size: 0.62rem;
+  white-space: nowrap;
+}
+
+.project-status i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
 }
 
 .project-item > p {
@@ -298,6 +319,16 @@
   .project-list,
   .skill-list {
     padding: 1.25rem;
+  }
+
+  .project-heading {
+    grid-template-columns: 2rem minmax(0, 1fr);
+  }
+
+  .project-heading > .project-status {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: 0.35rem;
   }
 
   .gallery-slot-map {

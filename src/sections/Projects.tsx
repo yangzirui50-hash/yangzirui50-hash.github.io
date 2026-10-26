@@ -1,4 +1,5 @@
 import SectionHeader from '../components/SectionHeader'
+import ProjectVisual from '../components/ProjectVisual'
 import { projects } from '../data/portfolio'
 
 export default function Projects() {
@@ -9,12 +10,14 @@ export default function Projects() {
         {projects.map((project) => (
           <article key={project.id} className="project-item">
             <div className="project-heading">
-              <span>{project.id}</span>
+              <span className="project-number">{project.id}</span>
               <div>
                 <h3>{project.title}</h3>
-                <p>{project.chineseTitle} / {project.status}</p>
+                <p>{project.chineseTitle}</p>
               </div>
+              <span className="project-status"><i aria-hidden="true" />{project.status}</span>
             </div>
+            <ProjectVisual project={project} />
             <p>{project.description}</p>
             <ul className="tag-list" aria-label="项目标签">
               {project.tags.map((tag) => <li key={tag}>{tag}</li>)}

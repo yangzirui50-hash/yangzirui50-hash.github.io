@@ -207,9 +207,13 @@
 .exploration-index {
   display: flex;
   min-width: 0;
+  align-self: center;
   flex-direction: column;
   justify-content: center;
-  padding-top: 5rem;
+  padding: 2rem;
+  border-radius: 20px;
+  background: #141414;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.14);
 }
 
 .exploration-index > .eyebrow {
@@ -551,7 +555,7 @@
   }
 
   .exploration-index {
-    padding-top: 3rem;
+    padding: 1.5rem;
   }
 }
 
@@ -630,6 +634,6 @@
   }
 
   .exploration-index {
-    padding-top: 0;
+    padding: 1.5rem;
   }
 }

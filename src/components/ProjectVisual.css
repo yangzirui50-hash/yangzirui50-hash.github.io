@@ -1,0 +1,114 @@
+.project-visual {
+  margin: 0 1.5rem;
+  overflow: hidden;
+  border-radius: 12px;
+  color: #edece6;
+  background: #111111;
+}
+
+.visual-caption {
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border-bottom: 1px solid rgba(237, 236, 230, 0.06);
+  color: #9b9b9b;
+  font-size: 0.55rem;
+  letter-spacing: 0.1em;
+}
+
+.site-map {
+  display: grid;
+  grid-template-columns: minmax(130px, 0.6fr) minmax(0, 1.4fr);
+  align-items: center;
+  gap: 1.5rem;
+  min-height: 150px;
+  padding: 1.25rem;
+}
+
+.site-map > strong {
+  color: var(--accent);
+  font-size: clamp(0.85rem, 1.5vw, 1.15rem);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.site-nodes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.site-nodes span,
+.ecosystem-nodes span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 8px;
+  color: #c4c4c4;
+  background: #202020;
+  font-size: 0.62rem;
+}
+
+.site-nodes i {
+  color: var(--accent);
+  font-size: 0.5rem;
+  font-style: normal;
+}
+
+.ecosystem-map {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(130px, 0.6fr) minmax(0, 1.4fr);
+  align-items: center;
+  gap: 1.5rem;
+  min-height: 150px;
+  padding: 1.25rem;
+}
+
+.ecosystem-map::before {
+  position: absolute;
+  top: 50%;
+  left: 24%;
+  width: 16%;
+  height: 1px;
+  background: rgba(223, 255, 79, 0.35);
+  content: '';
+}
+
+.ecosystem-map > strong {
+  font-size: clamp(0.85rem, 1.5vw, 1.1rem);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+}
+
+.ecosystem-nodes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.ecosystem-nodes span::before {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  content: '';
+}
+
+@media (max-width: 600px) {
+  .project-visual {
+    margin: 0 1.25rem;
+  }
+
+  .site-map,
+  .ecosystem-map {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    min-height: 190px;
+  }
+
+  .ecosystem-map::before {
+    display: none;
+  }
+}
