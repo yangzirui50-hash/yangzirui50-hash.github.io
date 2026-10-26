@@ -234,6 +234,47 @@
   left: 0;
 }
 
+.skill-controls {
+  padding: 1.5rem 1.5rem 0;
+}
+
+.skill-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.skill-filters button,
+.skills-toggle {
+  border: 0;
+  color: #b8b8b8;
+  background: #242424;
+  font: inherit;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.skill-filters button {
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+}
+
+.skill-filters button span {
+  margin-left: 0.35rem;
+  opacity: 0.6;
+}
+
+.skill-filters button[aria-pressed='true'] {
+  color: #111111;
+  background: var(--accent);
+}
+
+.skills-toggle {
+  margin: 0 1.5rem 1.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+}
+
 .skill-list {
   gap: 1rem;
   padding: 1.5rem;
@@ -263,11 +304,43 @@
 }
 
 .contact-links {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
   margin: 1.5rem 2rem 2rem;
   padding: 1.75rem;
   border: 0;
   border-radius: 16px;
   background: var(--panel-raised);
+}
+
+.contact-email {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.contact-email > span {
+  color: var(--accent);
+  font-size: 0.58rem;
+  letter-spacing: 0.12em;
+}
+
+.contact-links .contact-email a {
+  padding: 0;
+  border: 0;
+  color: var(--foreground);
+  font-size: clamp(1.1rem, 2vw, 1.65rem);
+  letter-spacing: -0.02em;
+}
+
+@media (max-width: 1100px) {
+  .contact-links {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 
 .site-footer {

@@ -47,9 +47,13 @@ export default function Contact() {
       <SectionHeader index="05" title="Contact" chineseTitle="联系" />
       <p>欢迎围绕软件开发、项目合作与视觉创作进行交流。</p>
       <address className="contact-links">
-        <a href={`mailto:${profile.email}`}>{profile.email}</a>
+        <div className="contact-email">
+          <span>EMAIL</span>
+          <a href={`mailto:${profile.email}`}>{profile.email}</a>
+        </div>
         <div className="contact-actions">
-          <a href={profile.github} target="_blank" rel="noreferrer">GitHub ↗</a>
+          <a className="contact-primary" href={`mailto:${profile.email}`}>发送邮件 <span aria-hidden="true">↗</span></a>
+          <a className="contact-secondary" href={profile.github} target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
           <button type="button" className="copy-email" onClick={copyEmail}>
             {copyStatus === 'success' ? '已复制 ✓' : copyStatus === 'error' ? '复制失败，请手动复制' : '复制邮箱'}
           </button>

@@ -72,9 +72,3 @@ export const projects: Project[] = [
     links: [],
   },
 ]
-
-export const skills = [
-  { name: 'C', status: '学习中', note: '语言基础与编程思维' },
-  { name: 'Python', status: '学习中', note: '语言基础与实践练习' },
-  { name: 'Git', status: '学习中', note: '版本管理与协作基础' },
-]
