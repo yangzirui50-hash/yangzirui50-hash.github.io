@@ -34,9 +34,10 @@ export const profile = {
   roles: ['Software Engineering Student', 'Independent Developer', 'AI Art Creator'],
 }
 
-export const explorations = [
-  { id: '01', title: '软件工程与产品开发' },
-  { id: '02', title: '龙族世界观网站生态' },
+// Stable practice areas, not a project list. Individual projects live in Projects only.
+export const practiceAreas = [
+  { id: '01', title: '软件工程与系统构建' },
+  { id: '02', title: '独立产品与交互体验' },
   { id: '03', title: 'AI 美术与视觉实验' },
 ]
 

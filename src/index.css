@@ -3,13 +3,17 @@
 @tailwind utilities;
 
 :root {
-  font-family: Inter, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-family: Inter, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
   color: #edece6;
   background: #0a0a0a;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   --background: 0 0% 4%;
-  --foreground: 60 9% 92%;
+  --foreground: #edece6;
+  --muted: #9b9c96;
+  --accent: #dfff4f;
+  --line: #2a2c27;
+  --line-soft: #1b1c19;
   --border: 60 4% 18%;
 }
 
