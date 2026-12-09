@@ -24,7 +24,7 @@ export default function ProjectVisual({ project }: { project: Project }) {
     <div className="project-visual site-visual" aria-label={`${project.chineseTitle}结构示意图`}>
       <p className="visual-caption">{project.visual === 'site' ? 'CURRENT SITE STRUCTURE' : 'PROJECT STRUCTURE'}</p>
       <div className="site-map" aria-hidden="true">
-        <strong>{project.visual === 'site' ? 'ZANE / 杨梓睿' : project.title}</strong>
+        <strong>{project.title}</strong>
         <div className="site-nodes">
           {nodes.map((node, index) => <span key={node}><i>0{index + 1}</i>{node}</span>)}
         </div>

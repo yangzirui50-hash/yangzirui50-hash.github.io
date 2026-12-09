@@ -30,7 +30,6 @@ export default function FlowExhibit() {
   return (
     <article className="vg-live" aria-labelledby="vg-live-name" data-palette={palette} data-running={running}>
       <div className="vg-live-stage">
-        <FluxField running={running} strength={strength} palette={palette} resetKey={resetKey} />
         <div className="vg-live-title">
           <span>实时生成艺术</span>
           <h3 id="vg-live-name">Vector <em>Bloom</em></h3>
@@ -39,6 +38,9 @@ export default function FlowExhibit() {
           {running ? <Pause size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
           {running ? '暂停' : '播放'}
         </button>
+        <div className="vg-live-art">
+          <FluxField running={running} strength={strength} palette={palette} resetKey={resetKey} />
+        </div>
         <p className="vg-live-hint"><Move size={15} aria-hidden="true" />拖动或按方向键，移动涡旋中心。</p>
         <p className="vg-live-still">当前浏览器显示作品静帧。</p>
       </div>

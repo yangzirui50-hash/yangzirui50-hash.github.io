@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
-import { ArrowUpRight, Box, ChevronLeft, ChevronRight, Columns2, Expand, Grid2X2, Minus, Orbit, Plus, X } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Box, ChevronLeft, ChevronRight, Columns2, Expand, Grid2X2, Minus, Orbit, Plus, X } from 'lucide-react'
 import { getExhibits } from '../data/exhibits'
 import { usePalette } from '../hooks/usePalette'
 import type { Exhibit, ExhibitId } from '../data/exhibits'
@@ -36,22 +36,26 @@ export default function Gallery() {
   }
 
   return (
-    <section id="gallery" className="visual-gallery" aria-labelledby="gallery-heading">
+    <section id="gallery" className="visual-gallery chapter" aria-labelledby="gallery-heading">
       <span className="vg-anchor" id="gallery-flow" aria-hidden="true" />
       <span className="vg-anchor" id="gallery-mtg" aria-hidden="true" />
       <span className="vg-anchor" id="gallery-phase" aria-hidden="true" />
-      <header className="vg-heading">
-        <h2 id="gallery-heading">Visual <em>Gallery</em></h2>
+      <header className="section-header vg-heading">
+        <h2 id="gallery-heading">Visual Gallery</h2>
+        <p>视觉画廊</p>
+      </header>
+      <div className="vg-workspace">
         <div className="vg-index" role="group" aria-label="选择画廊作品">
           {Object.values(exhibits).map(entry => (
             <button key={entry.id} type="button" aria-pressed={id === entry.id} onClick={() => selectExhibit(entry.id)}>
               <img src={entry.thumbnail} alt="" loading="lazy" />
               <span>{entry.title}</span>
+              <ArrowRight className="vg-choice-arrow" size={14} aria-hidden="true" />
             </button>
           ))}
         </div>
-      </header>
-      {id === 'flow' ? <FlowExhibit /> : <ExhibitViewer key={id} exhibit={exhibits[id]} />}
+        {id === 'flow' ? <FlowExhibit /> : <ExhibitViewer key={id} exhibit={exhibits[id]} />}
+      </div>
       {artworks.length > 0 && (
         <div className="vg-artworks">
           {artworks.map(art => (

@@ -16,7 +16,7 @@ export default function Capabilities() {
   }
 
   return (
-    <section id="capabilities" className="content-section">
+    <section id="capabilities" className="content-section chapter" aria-label="Capabilities · 能力与工具">
       <SectionHeader title="Capabilities" chineseTitle="能力与工具" />
       {showControls && (
         <div className="skill-controls">

@@ -1,4 +1,4 @@
-# Zane Yang — Portfolio
+# ZY Parallax — Zane Yang
 
 杨梓睿（Zane）的个人作品集网站，用于展示软件项目、视觉实验与公开联系信息。
 

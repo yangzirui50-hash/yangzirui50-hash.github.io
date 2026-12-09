@@ -15,10 +15,10 @@ export default function Projects() {
   }
 
   return (
-    <section id="projects" className="case-index" aria-labelledby="projects-heading">
-      <header className="case-heading">
-        <h2 id="projects-heading">Selected <em>Projects</em></h2>
-        <span>项目选集</span>
+    <section id="projects" className="case-index chapter" aria-labelledby="projects-heading">
+      <header className="section-header case-heading">
+        <h2 id="projects-heading">Selected Projects</h2>
+        <p>项目选集</p>
       </header>
 
       <article id={mtg.id} className="case-feature" aria-labelledby="mtg-title">

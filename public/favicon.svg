@@ -1,1 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="metal" x2=".8" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#f0eaff"/><stop offset=".52" stop-color="#a786ff"/><stop offset="1" stop-color="#97e4ff"/></linearGradient></defs><path fill="url(#metal)" d="M12 9h47L27 42h21l-9 12H3l34-34H6z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <style>
+    .fork { fill: #c6a6ff; }
+    #solar:target .fork { fill: #ffad79; }
+  </style>
+  <rect width="48" height="48" rx="11" fill="#17141e"/>
+  <g id="solar">
+    <path fill="#faf7ff" d="M7 11h19l3 4-16 16h10l-4 6H4v-5l16-16H4v-2q0-3 3-3Z"/>
+    <path class="fork" d="m21 22 4-4 5 5 8-12h6L33 28l-3 10h-6l3-10Z"/>
+  </g>
+</svg>

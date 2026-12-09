@@ -43,7 +43,7 @@ export default function Contact() {
   }
 
   return (
-    <section id="contact" className="content-section">
+    <section id="contact" className="content-section" aria-label="Contact · 联系">
       <SectionHeader title="Contact" chineseTitle="联系" />
       <p>欢迎围绕软件开发、项目合作与视觉创作进行交流。</p>
       <address className="contact-links">

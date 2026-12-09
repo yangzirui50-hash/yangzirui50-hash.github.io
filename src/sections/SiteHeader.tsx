@@ -1,21 +1,29 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Menu, X } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { profile } from '../data/portfolio'
 import { palettes, usePalette } from '../hooks/usePalette'
+import BrandGlyph from '../components/BrandGlyph'
 
 const navigation = [
-  { href: '#gallery', label: 'Gallery' },
-  { href: '#projects', label: 'Projects' },
-  { href: '#about', label: 'About' },
-  { href: '#capabilities', label: 'Capabilities' },
-  { href: '#contact', label: 'Contact' },
+  { href: '#gallery', label: 'Gallery', short: '画廊' },
+  { href: '#projects', label: 'Projects', short: '项目' },
+  { href: '#about', label: 'About', short: '关于' },
+  { href: '#capabilities', label: 'Capabilities', short: '能力' },
+  { href: '#contact', label: 'Contact', short: '联系' },
 ]
 
 export default function SiteHeader() {
   const { palette, setPalette } = usePalette()
   const [activeSection, setActiveSection] = useState('')
-  const [menuOpen, setMenuOpen] = useState(false)
-  const toggle = useRef<HTMLButtonElement>(null)
+  const chosen = useRef('')
+
+  useEffect(() => {
+    const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
+    if (!icon) return
+    const url = new URL(icon.href)
+    url.hash = palette === 'solar' ? '#solar' : ''
+    if (icon.href !== url.href) icon.href = url.href
+  }, [palette])
 
   useEffect(() => {
     const sections = navigation
@@ -24,18 +32,20 @@ export default function SiteHeader() {
     let frame = 0
 
     const updateActiveSection = () => {
-      const marker = window.scrollY + window.innerHeight * 0.32
+      const marker = Math.max(110, window.innerHeight * 0.3)
       let current = ''
-
-      sections.forEach((section) => {
-        const sectionTop = section.getBoundingClientRect().top + window.scrollY
-        if (sectionTop <= marker) current = section.id
-      })
-
+      let nearest = -Infinity
+      for (const section of sections) {
+        const top = section.getBoundingClientRect().top
+        // Side-by-side chapters share a start line. An explicit anchor selects either one.
+        if (top <= marker && top > nearest + 1) {
+          nearest = top
+          current = section.id
+        }
+      }
       const atPageBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 8
-      if (atPageBottom) current = navigation[navigation.length - 1].href.slice(1)
-
-      setActiveSection(current)
+      if (atPageBottom) current = 'contact'
+      setActiveSection(chosen.current || current)
       frame = 0
     }
 
@@ -43,47 +53,50 @@ export default function SiteHeader() {
       if (!frame) frame = window.requestAnimationFrame(updateActiveSection)
     }
 
-    updateActiveSection()
+    const syncAnchor = () => {
+      const target = document.getElementById(location.hash.slice(1))
+      const section = target?.closest('section[id]')
+      chosen.current = section?.id || ''
+      scheduleUpdate()
+    }
+    const followScroll = () => {
+      if (!chosen.current) return
+      chosen.current = ''
+      scheduleUpdate()
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || (event.target as Element)?.closest('input,button,[role="tab"],canvas,dialog')) return
+      if (['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(event.key)) followScroll()
+    }
+    syncAnchor()
     window.addEventListener('scroll', scheduleUpdate, { passive: true })
     window.addEventListener('resize', scheduleUpdate)
-    window.addEventListener('hashchange', scheduleUpdate)
-    window.addEventListener('pageshow', scheduleUpdate)
+    window.addEventListener('hashchange', syncAnchor)
+    window.addEventListener('pageshow', syncAnchor)
+    window.addEventListener('wheel', followScroll, { passive: true })
+    window.addEventListener('touchmove', followScroll, { passive: true })
+    window.addEventListener('keydown', onKey)
+    document.documentElement.addEventListener('pointerdown', onScrollbar)
+    function onScrollbar(event: PointerEvent) {
+      if (event.clientX >= document.documentElement.clientWidth) followScroll()
+    }
     return () => {
       window.removeEventListener('scroll', scheduleUpdate)
       window.removeEventListener('resize', scheduleUpdate)
-      window.removeEventListener('hashchange', scheduleUpdate)
-      window.removeEventListener('pageshow', scheduleUpdate)
+      window.removeEventListener('hashchange', syncAnchor)
+      window.removeEventListener('pageshow', syncAnchor)
+      window.removeEventListener('wheel', followScroll)
+      window.removeEventListener('touchmove', followScroll)
+      window.removeEventListener('keydown', onKey)
+      document.documentElement.removeEventListener('pointerdown', onScrollbar)
       if (frame) window.cancelAnimationFrame(frame)
     }
   }, [])
 
-  useEffect(() => {
-    if (!menuOpen) return
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setMenuOpen(false)
-        toggle.current?.focus()
-      }
-    }
-    window.addEventListener('keydown', closeOnEscape)
-    return () => window.removeEventListener('keydown', closeOnEscape)
-  }, [menuOpen])
-
   return (
     <header className="site-header">
-      <a className="wordmark" href="#top" aria-label="Zane Yang · 返回首屏" onClick={() => setMenuOpen(false)}><span className="brand-glyph" aria-hidden="true" /><span className="brand-name">Zane Yang</span></a>
-      <button
-        className="nav-toggle"
-        ref={toggle}
-        type="button"
-        aria-expanded={menuOpen}
-        aria-controls="main-navigation"
-        aria-label={menuOpen ? '关闭导航菜单' : '打开导航菜单'}
-        onClick={() => setMenuOpen((open) => !open)}
-      >
-        {menuOpen ? <X size={21} aria-hidden="true" /> : <Menu size={21} aria-hidden="true" />}
-      </button>
-      <nav id="main-navigation" className={menuOpen ? 'is-open' : ''} aria-label="主导航">
+      <a className="wordmark" href="#top" aria-label="ZY Parallax · 返回首屏"><BrandGlyph /><span className="brand-name">Parallax</span></a>
+      <nav id="main-navigation" aria-label="主导航">
         <ul className="navigation-list">
           {navigation.map((item) => {
             const isActive = activeSection === item.href.slice(1)
@@ -93,14 +106,13 @@ export default function SiteHeader() {
                   href={item.href}
                   className={isActive ? 'is-active' : ''}
                   aria-current={isActive ? 'location' : undefined}
-                  onClick={() => setMenuOpen(false)}
+                  onClick={() => { chosen.current = item.href.slice(1); setActiveSection(chosen.current) }}
                 >
-                  {item.label}
+                  <span className="nav-en">{item.label}</span><span className="nav-zh">{item.short}</span>
                 </a>
               </li>
             )
           })}
-          <li className="menu-github"><a href={profile.github} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>GitHub <ArrowUpRight size={14} aria-hidden="true" /></a></li>
         </ul>
       </nav>
       <div className="header-tools">

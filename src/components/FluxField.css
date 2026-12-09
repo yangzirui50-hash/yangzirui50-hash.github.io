@@ -10,6 +10,9 @@
 .flux-field[data-interactive='true'] {
   cursor: crosshair;
 }
+.flux-field:not([data-painted]):not([data-fallback='true']) {
+  opacity: 0;
+}
 .flux-field[data-interactive='false'] {
   pointer-events: none;
 }

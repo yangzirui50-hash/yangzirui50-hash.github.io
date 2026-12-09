@@ -103,6 +103,7 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
     w = bounds.width
     h = bounds.height
     ratio = Math.min(window.devicePixelRatio || 1, 1.65, Math.sqrt(1450000 / (w * h)))
+    delete canvas.dataset.painted
     canvas.width = Math.round(w * ratio)
     canvas.height = Math.round(h * ratio)
     lanes = w < 480 ? 88 : 140
@@ -451,6 +452,7 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
     }
     ctx.globalAlpha = 1
     ctx.globalCompositeOperation = 'source-over'
+    if (!canvas.dataset.painted) canvas.dataset.painted = 'true'
   }
   function tick(now: number) {
     frame = 0

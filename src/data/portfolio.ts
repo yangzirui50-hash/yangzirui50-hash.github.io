@@ -51,10 +51,10 @@ export const projects: Project[] = [
   mtg,
   {
     id: '01',
-    title: 'Personal Portfolio',
+    title: 'ZY Parallax',
     chineseTitle: '个人作品集网站',
     description: '用于整理软件项目、视觉实验与公开联系信息的个人网站。',
-    status: '开发中',
+    status: '已上线',
     visual: 'site',
     tags: ['React', 'TypeScript', 'GitHub Pages'],
     links: [
