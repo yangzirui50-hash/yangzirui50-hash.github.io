@@ -14,14 +14,17 @@
   pointer-events: none;
 }
 .flux-field[data-fallback='true'] {
-  background: #0c0c14 url('/media/vector-bloom.webp') center / contain no-repeat;
+  background: #0c0c14 url('/media/vector-bloom-ion.webp') center / contain no-repeat;
   cursor: default;
   pointer-events: none;
+}
+.flux-field[data-fallback='true'][data-palette='solar'] {
+  background-image: url('/media/vector-bloom-solar.webp');
 }
 .flux-field[data-interactive='true']:active {
   cursor: grabbing;
 }
 .flux-field:focus-visible {
-  outline: 2px solid #a9a4ff;
+  outline: 2px solid var(--highlight, #a9a4ff);
   outline-offset: -4px;
 }

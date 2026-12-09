@@ -1,20 +1,16 @@
-import { useRef, useState, type PointerEvent } from 'react'
+import { useRef, useState } from 'react'
 import { ArrowDownRight, ArrowUpRight, Orbit } from 'lucide-react'
 import PhaseViewer from '../components/PhaseViewer'
 import { profile } from '../data/portfolio'
-
-function moveReflection(event: PointerEvent<HTMLElement>) {
-  if (event.pointerType !== 'mouse' || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return
-  const figure = event.currentTarget
-  const bounds = figure.getBoundingClientRect()
-  const x = (event.clientX - bounds.left) / bounds.width - 0.5
-  const y = (event.clientY - bounds.top) / bounds.height - 0.5
-  figure.style.setProperty('--phase-yaw', `${(x * 7).toFixed(2)}deg`)
-  figure.style.setProperty('--phase-pitch', `${(-y * 5).toFixed(2)}deg`)
-}
+import { phaseViews, type PhaseAngle } from '../data/exhibits'
+import { usePalette } from '../hooks/usePalette'
 
 export default function Hero() {
   const [exploring, setExploring] = useState(false)
+  const [angle, setAngle] = useState<PhaseAngle>('front')
+  const { palette } = usePalette()
+  const views = phaseViews(palette)
+  const view = angle === 'front' ? views[0] : views[1]
   const opener = useRef<HTMLButtonElement>(null)
   return (
     <section className="hero" id="top" aria-labelledby="hero-title">
@@ -27,20 +23,20 @@ export default function Hero() {
           <a className="text-link" href="#projects">项目选集 <ArrowUpRight size={16} aria-hidden="true" /></a>
         </div>
       </div>
-      <figure className="phase-study" onPointerMove={moveReflection} onPointerLeave={event => {
-        event.currentTarget.style.removeProperty('--phase-yaw')
-        event.currentTarget.style.removeProperty('--phase-pitch')
-      }}>
-        <div className="phase-art">
-          <div className="phase-aura" aria-hidden="true" />
-          <img className="phase-cover" src="/media/flux-orbit.webp" width="1240" height="1000" alt="Phase Form，由一条连续的金属曲面绕成的三维结，表面映出冷紫、蓝和玫红色光带。" fetchPriority="high" />
-        </div>
+      <figure className="phase-study">
+        <button className="phase-art" type="button" tabIndex={-1} aria-haspopup="dialog" aria-label="在三维展台中查看 Phase Form" onClick={() => setExploring(true)}>
+          <span className="phase-aura" aria-hidden="true" />
+          <img className="phase-cover" src={view.src} width={view.width} height={view.height} alt={view.alt} fetchPriority="high" />
+        </button>
         <figcaption className="phase-caption">
-          <div><strong>Phase Form</strong><span>参数化雕塑</span></div>
+          <div className="phase-label"><strong>Phase Form</strong><span>折板雕塑</span></div>
+          <div className="phase-angles" role="group" aria-label="雕塑静帧视角">{views.map(study =>
+            <button type="button" key={study.id} aria-pressed={angle === study.id} onClick={() => setAngle(study.id)}>{study.title}</button>
+          )}</div>
           <button ref={opener} className="phase-enter" type="button" aria-haspopup="dialog" onClick={() => setExploring(true)}><Orbit size={17} aria-hidden="true" />进入 3D</button>
         </figcaption>
       </figure>
-      {exploring && <PhaseViewer onClose={() => { setExploring(false); opener.current?.focus({preventScroll: true}) }} />}
+      {exploring && <PhaseViewer initialAngle={angle} onClose={() => { setExploring(false); opener.current?.focus({preventScroll: true}) }} />}
     </section>
   )
 }

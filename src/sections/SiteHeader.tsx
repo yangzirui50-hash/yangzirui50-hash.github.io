@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, Menu, X } from 'lucide-react'
 import { profile } from '../data/portfolio'
+import { palettes, usePalette } from '../hooks/usePalette'
 
 const navigation = [
   { href: '#gallery', label: 'Gallery' },
@@ -11,6 +12,7 @@ const navigation = [
 ]
 
 export default function SiteHeader() {
+  const { palette, setPalette } = usePalette()
   const [activeSection, setActiveSection] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
@@ -69,7 +71,7 @@ export default function SiteHeader() {
 
   return (
     <header className="site-header">
-      <a className="wordmark" href="#top" aria-label="Zane Yang · 返回首屏" onClick={() => setMenuOpen(false)}><img src="/favicon.svg" width="30" height="30" alt="" />Zane Yang</a>
+      <a className="wordmark" href="#top" aria-label="Zane Yang · 返回首屏" onClick={() => setMenuOpen(false)}><span className="brand-glyph" aria-hidden="true" /><span className="brand-name">Zane Yang</span></a>
       <button
         className="nav-toggle"
         ref={toggle}
@@ -79,7 +81,7 @@ export default function SiteHeader() {
         aria-label={menuOpen ? '关闭导航菜单' : '打开导航菜单'}
         onClick={() => setMenuOpen((open) => !open)}
       >
-        {menuOpen ? 'Close' : 'Menu'}<span aria-hidden="true">{menuOpen ? '×' : '＋'}</span>
+        {menuOpen ? <X size={21} aria-hidden="true" /> : <Menu size={21} aria-hidden="true" />}
       </button>
       <nav id="main-navigation" className={menuOpen ? 'is-open' : ''} aria-label="主导航">
         <ul className="navigation-list">
@@ -98,9 +100,21 @@ export default function SiteHeader() {
               </li>
             )
           })}
+          <li className="menu-github"><a href={profile.github} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>GitHub <ArrowUpRight size={14} aria-hidden="true" /></a></li>
         </ul>
       </nav>
-      <a className="header-github" href={profile.github} target="_blank" rel="noreferrer">GitHub <ArrowUpRight size={15} aria-hidden="true" /></a>
+      <div className="header-tools">
+        <fieldset className="header-palette">
+          <legend className="sr-only">网站配色主题</legend>
+          {palettes.map(tone => (
+            <label key={tone.id} data-tone={tone.id}>
+              <input type="radio" name="site-palette" value={tone.id} checked={palette === tone.id} onChange={() => setPalette(tone.id)} />
+              <span className="header-swatch" aria-hidden="true" />{tone.name}
+            </label>
+          ))}
+        </fieldset>
+        <a className="header-github" href={profile.github} target="_blank" rel="noreferrer">GitHub <ArrowUpRight size={15} aria-hidden="true" /></a>
+      </div>
     </header>
   )
 }

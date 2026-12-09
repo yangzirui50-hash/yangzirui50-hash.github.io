@@ -9,8 +9,9 @@
 ## Features
 
 - Responsive single-page portfolio
-- Vector Bloom, an interactive field of parametric curves and particles with playback, palette and vortex controls
-- Phase Form, an original parametric sculpture with a real-time 3D viewer and two studio renders
+- Site-wide Ion and Solar palettes, with a saved preference shared by the interface, gallery and 3D studio
+- Vector Bloom, a field of parametric curves and particles with depth-aware lighting at overlapping folds
+- Phase Form, a six-fin titanium sculpture with front and side studio plates and a matching interactive camera for each view
 - MTG Vault gallery with layered and flat views, keyboard navigation and full-resolution inspection
 - Featured project case with an on-demand video, plus expandable project entries
 - Filterable, progressively disclosed skills after six items

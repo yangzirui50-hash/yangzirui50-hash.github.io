@@ -1,10 +1,18 @@
 import {
-  ACESFilmicToneMapping, Box3, DataTexture, EquirectangularReflectionMapping,
-  LinearFilter, LinearSRGBColorSpace, Mesh, PerspectiveCamera, Scene, RGBAFormat, Sphere, Spherical, Vector3, WebGLRenderer,
+  AgXToneMapping, DataTexture, EquirectangularReflectionMapping,
+  LinearFilter, LinearSRGBColorSpace, Mesh, OrthographicCamera, Scene, RGBAFormat, Vector3, WebGLRenderer,
 } from 'three'
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import type { Palette } from '../hooks/usePalette'
+import type { PhaseAngle } from '../data/exhibits'
+
+// Orthographic cameras from the two studio plates, in glTF coordinates.
+const cameras = {
+  front: { target: [0.24622, -0.11533, -0.22473], direction: [0.31635, 0.35736, 0.87876], roll: -0.18, width: 4.92005 },
+  side: { target: [0.15189, -0.04023, -0.05827], direction: [-0.64249, 0.45212, 0.61870], roll: 0.14, width: 4.69822 },
+} as const
 
 async function loadAsset(path: string, signal: AbortSignal) {
   const response = await fetch(path, { signal })
@@ -12,12 +20,22 @@ async function loadAsset(path: string, signal: AbortSignal) {
   return response.arrayBuffer()
 }
 
-export async function mountPhaseViewer(host: HTMLElement, signal: AbortSignal) {
-  const [geometry, lighting] = await Promise.all([
-    loadAsset('/media/phase-form.glb', signal),
-    loadAsset('/media/phase-studio.hdr', signal),
-  ])
+function studioTexture(lighting: ArrayBuffer) {
   const hdr = new HDRLoader().parse(lighting)
+  const texture = new DataTexture(hdr.data, hdr.width, hdr.height, RGBAFormat, hdr.type)
+  texture.colorSpace = LinearSRGBColorSpace
+  texture.mapping = EquirectangularReflectionMapping
+  texture.minFilter = texture.magFilter = LinearFilter
+  texture.flipY = true
+  texture.needsUpdate = true
+  return texture
+}
+
+export async function mountPhaseViewer(host: HTMLElement, signal: AbortSignal, initialPalette: Palette, angle: PhaseAngle) {
+  const [geometry, lighting] = await Promise.all([
+    loadAsset('/media/phase-fold.glb', signal),
+    loadAsset(`/media/phase-${initialPalette}-studio.hdr`, signal),
+  ])
   const model = await new GLTFLoader().parseAsync(geometry, '/media/')
   const releaseModel = () => model.scene.traverse(object => {
     if (object instanceof Mesh) {
@@ -28,41 +46,41 @@ export async function mountPhaseViewer(host: HTMLElement, signal: AbortSignal) {
   })
   if (signal.aborted) { releaseModel(); throw new DOMException('Closed', 'AbortError') }
   let renderer: WebGLRenderer
+  let environment: DataTexture | undefined
   try {
+    environment = studioTexture(lighting)
     renderer = new WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' })
   } catch (error) {
+    environment?.dispose()
     releaseModel()
     throw error
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75))
-  renderer.toneMapping = ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.1
+  renderer.toneMapping = AgXToneMapping
+  renderer.toneMappingExposure = 1
   renderer.domElement.setAttribute('aria-label', 'Phase Form 三维模型，拖动旋转，滚轮缩放')
   const scene = new Scene()
-  const environment = new DataTexture(hdr.data, hdr.width, hdr.height, RGBAFormat, hdr.type)
-  environment.colorSpace = LinearSRGBColorSpace
-  environment.mapping = EquirectangularReflectionMapping
-  environment.minFilter = environment.magFilter = LinearFilter
-  environment.flipY = true
-  environment.needsUpdate = true
+  let palette = initialPalette
   scene.environment = environment
   scene.environmentIntensity = 1
   scene.add(model.scene)
-  const bounds = new Box3().setFromObject(model.scene)
-  const sphere = bounds.getBoundingSphere(new Sphere())
-  model.scene.position.sub(sphere.center)
-  const camera = new PerspectiveCamera(36, 1, .01, 1000)
+  const pose = cameras[angle]
+  const direction = new Vector3().fromArray(pose.direction).normalize()
+  const target = new Vector3().fromArray(pose.target)
+  const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 80)
+  camera.up.applyAxisAngle(direction, pose.roll)
+  camera.position.copy(direction).multiplyScalar(15).add(target)
   const controls = new OrbitControls(camera, renderer.domElement)
   controls.enablePan = false
-  controls.minDistance = sphere.radius * 1.7
-  controls.maxDistance = sphere.radius * 8
+  controls.minZoom = 0.55
+  controls.maxZoom = 3
   host.appendChild(renderer.domElement)
   const render = () => renderer.render(scene, camera)
   const reset = () => {
-    const narrow = Math.min(1, camera.aspect)
-    const distance = sphere.radius * (camera.aspect >= 1 ? 2.35 : 2.9) / narrow
-    camera.position.set(.26213, .84558, .46507).normalize().multiplyScalar(distance)
-    controls.target.set(0, 0, 0)
+    camera.zoom = 1
+    camera.updateProjectionMatrix()
+    camera.position.copy(direction).multiplyScalar(15).add(target)
+    controls.target.copy(target)
     controls.update()
     render()
   }
@@ -70,7 +88,12 @@ export async function mountPhaseViewer(host: HTMLElement, signal: AbortSignal) {
     const {clientWidth: width, clientHeight: height} = host
     if (!width || !height) return
     renderer.setSize(width, height, false)
-    camera.aspect = width / height
+    const aspect = width / height
+    const frameHeight = Math.max(pose.width / (1320 / 1020), pose.width / aspect)
+    camera.top = frameHeight / 2
+    camera.bottom = -camera.top
+    camera.right = camera.top * aspect
+    camera.left = -camera.right
     camera.updateProjectionMatrix()
     render()
   }
@@ -81,11 +104,21 @@ export async function mountPhaseViewer(host: HTMLElement, signal: AbortSignal) {
   controls.addEventListener('change', render)
   return {
     reset,
+    async setPalette(next: Palette, switchSignal: AbortSignal) {
+      if (next === palette) return
+      const data = await loadAsset(`/media/phase-${next}-studio.hdr`, switchSignal)
+      if (signal.aborted || switchSignal.aborted) return
+      const previous = environment
+      environment = studioTexture(data)
+      scene.environment = environment
+      palette = next
+      render()
+      previous?.dispose()
+    },
     turn(step: number) {
       const offset = camera.position.clone().sub(controls.target)
-      const spherical = new Spherical().setFromVector3(offset)
-      spherical.theta += step * Math.PI / 8
-      camera.position.copy(new Vector3().setFromSpherical(spherical).add(controls.target))
+      offset.applyAxisAngle(camera.up, step * Math.PI / 8)
+      camera.position.copy(offset.add(controls.target))
       controls.update()
     },
     dispose() {
@@ -93,7 +126,7 @@ export async function mountPhaseViewer(host: HTMLElement, signal: AbortSignal) {
       controls.removeEventListener('change', render)
       controls.dispose()
       releaseModel()
-      environment.dispose()
+      environment?.dispose()
       renderer.dispose()
       renderer.forceContextLoss()
       renderer.domElement.remove()

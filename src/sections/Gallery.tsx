@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
-import { ArrowUpRight, Box, ChevronLeft, ChevronRight, Columns2, Expand, Grid2X2, Minus, Plus, X } from 'lucide-react'
-import { exhibits } from '../data/exhibits'
+import { ArrowUpRight, Box, ChevronLeft, ChevronRight, Columns2, Expand, Grid2X2, Minus, Orbit, Plus, X } from 'lucide-react'
+import { getExhibits } from '../data/exhibits'
+import { usePalette } from '../hooks/usePalette'
 import type { Exhibit, ExhibitId } from '../data/exhibits'
 import { artworks } from '../data/portfolio'
 import FlowExhibit from './FlowExhibit'
+import PhaseViewer from '../components/PhaseViewer'
 import './Gallery.css'
 
 const flatByDefault = '(prefers-reduced-motion: reduce), (max-width: 640px)'
@@ -17,6 +19,8 @@ function exhibitAtLocation(): ExhibitId {
 }
 
 export default function Gallery() {
+  const { palette } = usePalette()
+  const exhibits = getExhibits(palette)
   const [id, setId] = useState<ExhibitId>(exhibitAtLocation)
   useEffect(() => {
     const syncHash = () => {
@@ -70,6 +74,8 @@ function ExhibitViewer({ exhibit }: { exhibit: Exhibit }) {
   const [split, setSplit] = useState(50)
   const inspector = useRef<HTMLDialogElement>(null)
   const openButton = useRef<HTMLButtonElement>(null)
+  const sculptureButton = useRef<HTMLButtonElement>(null)
+  const [exploring, setExploring] = useState(false)
   const tabList = useRef<HTMLDivElement>(null)
   const imageViewport = useRef<HTMLDivElement>(null)
   const swipe = useRef<{ id: number; x: number; y: number; vertical: boolean } | null>(null)
@@ -122,7 +128,7 @@ function ExhibitViewer({ exhibit }: { exhibit: Exhibit }) {
       if (Math.max(dx, dy) > 12) suppressTap.current = true
       return
     }
-    if (!stacked || event.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (isArt || !stacked || event.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const target = event.currentTarget
     const bounds = target.getBoundingClientRect()
     const x = (event.clientX - bounds.left) / bounds.width - 0.5
@@ -181,9 +187,15 @@ function ExhibitViewer({ exhibit }: { exhibit: Exhibit }) {
               <h4>{view.title}</h4>
               <p>{view.description}</p>
             </div>
-            <a className="vg-project-link" href={exhibit.link}>{exhibit.linkLabel} <ArrowUpRight size={16} aria-hidden="true" /></a>
+            {isArt ? (
+              <button className="vg-project-link" type="button" ref={sculptureButton} aria-haspopup="dialog" onClick={() => setExploring(true)}>
+                <Orbit size={16} aria-hidden="true" /> 进入三维展台
+              </button>
+            ) : (
+              <a className="vg-project-link" href={exhibit.link}>{exhibit.linkLabel} <ArrowUpRight size={16} aria-hidden="true" /></a>
+            )}
           </div>
-          <div className="vg-stage" data-stacked={stacked && !compare} data-compare={compare}>
+          <div className="vg-stage" data-stacked={!isArt && stacked} data-compare={compare}>
             {isArt ? (
               <button className="vg-mode" type="button" aria-pressed={compare} onClick={() => setCompare(!compare)}>
                 <Columns2 size={14} aria-hidden="true" /> 视角对照
@@ -276,6 +288,10 @@ function ExhibitViewer({ exhibit }: { exhibit: Exhibit }) {
           </div>
         </div>
       </dialog>
+      {exploring && <PhaseViewer initialAngle={view.id === 'side' ? 'side' : 'front'} onClose={() => {
+        setExploring(false)
+        sculptureButton.current?.focus({ preventScroll: true })
+      }} />}
     </>
   )
 }

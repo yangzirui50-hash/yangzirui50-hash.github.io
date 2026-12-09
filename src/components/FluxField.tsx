@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import './FluxField.css'
 
-type Palette = 'ion' | 'solar'
+import type { Palette } from '../hooks/usePalette'
 interface FluxProps {
   running: boolean
   strength: number
@@ -13,8 +13,8 @@ interface FluxProps {
 
 const tau = Math.PI * 2
 const stops: Record<Palette, string[]> = {
-  ion: ['#35efff', '#5a78ff', '#c566ff', '#ff5dc8', '#46dfff'],
-  solar: ['#fd5c59', '#ff653e', '#ffa64d', '#ffe883', '#f7b89c'],
+  ion: ['#3de7ff', '#737fff', '#b970ff', '#fc6ed8', '#8baeff'],
+  solar: ['#ff695e', '#ff8051', '#ffae5c', '#ffe48e', '#ffa77c'],
 }
 const clip = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v))
 const fract = (v: number) => v - Math.floor(v)
@@ -37,6 +37,13 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
     lanes = 100,
     steps = 128
   let positions = new Float32Array(0)
+  let depths = new Float32Array(0)
+  let frontDepth = new Float32Array(0)
+  let laneLight = new Float32Array(0)
+  let lightRidge = new Float32Array(0)
+  let depthWidth = 1,
+    depthHeight = 1,
+    gridScale = 1
   let gradient: CanvasGradient
   let background: CanvasGradient
   let frame = 0,
@@ -75,7 +82,8 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
     })
   }
   function paintSetup() {
-    gradient = ctx.createLinearGradient(w * 0.08, h * 0.68, w * 0.93, h * 0.34)
+    const halfSpan = Math.min(w * 0.42, h * 0.66)
+    gradient = ctx.createLinearGradient(w * 0.5 - halfSpan, h * 0.65, w * 0.5 + halfSpan, h * 0.35)
     stops[options.palette].forEach((color, i) => gradient.addColorStop(i / 4, color))
     background = ctx.createRadialGradient(
       w * 0.49,
@@ -100,6 +108,21 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
     lanes = w < 480 ? 88 : 140
     steps = w < 480 ? 98 : 152
     positions = new Float32Array(lanes * steps * 2)
+    depths = new Float32Array(lanes * steps)
+    gridScale = Math.min(0.5, 410 / w)
+    depthWidth = Math.ceil(w * gridScale) + 2
+    depthHeight = Math.ceil(h * gridScale) + 2
+    frontDepth = new Float32Array(depthWidth * depthHeight)
+    laneLight = new Float32Array(lanes)
+    lightRidge = new Float32Array(lanes)
+    for (let i = 0; i < lanes; i++) {
+      const u = i / (lanes - 1)
+      const wave = 0.5 + 0.5 * Math.cos(u * 22 + 0.6)
+      laneLight[i] = (0.62 + 0.38 * hash(i + 37)) * (0.39 + 0.61 * wave * wave)
+      // These two continuous strands identify the same folds all the way around the loop.
+      const ridgeDistance = Math.min(Math.abs(u - 0.16), Math.abs(u - 0.84))
+      lightRidge[i] = Math.exp(-(ridgeDistance * ridgeDistance) / 0.00013)
+    }
     paintSetup()
     invalidate()
   }
@@ -151,12 +174,15 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
         const k = (i * steps + j) * 2
         positions[k] = px
         positions[k + 1] = py
+        depths[k / 2] = z
       }
     }
     scale = Math.min((w * 0.91) / (xmax - xmin), (h * 0.85) / (ymax - ymin))
     const ox = w * 0.5 - (xmin + xmax) * 0.5 * scale,
       oy = h * 0.5 - (ymin + ymax) * 0.5 * scale
     const whirl = (impulse * direction * strength) / 0.65
+    xmin = ymin = Infinity
+    xmax = ymax = -Infinity
     for (let k = 0; k < positions.length; k += 2) {
       let px = positions[k] * scale + ox,
         py = positions[k + 1] * scale + oy
@@ -168,51 +194,219 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
           b = Math.cos(angle)
         px += ((b - 1) * dx - a * dy) * scale
         py += (a * dx + (b - 1) * dy) * scale
+        depths[k / 2] += (0.54 * dx - 0.24 * dy) * a
       }
       positions[k] = px
       positions[k + 1] = py
+      xmin = Math.min(xmin, px)
+      xmax = Math.max(xmax, px)
+      ymin = Math.min(ymin, py)
+      ymax = Math.max(ymax, py)
+    }
+    // Keep the pointer's position stable unless a deformed silhouette reaches the frame.
+    const fit = Math.min(1, (w * 0.94) / (xmax - xmin), (h * 0.9) / (ymax - ymin))
+    const shiftX = clip(0, w * 0.03 - xmin * fit, w * 0.97 - xmax * fit)
+    const shiftY = clip(0, h * 0.05 - ymin * fit, h * 0.95 - ymax * fit)
+    if (fit !== 1 || shiftX !== 0 || shiftY !== 0) {
+      for (let k = 0; k < positions.length; k += 2) {
+        positions[k] = positions[k] * fit + shiftX
+        positions[k + 1] = positions[k + 1] * fit + shiftY
+      }
+    }
+  }
+
+  // Rasterize the ribbon into a small depth buffer. Each cell stores the closest
+  // surface at that location, including crossings within the same streamline.
+  function depthTriangle(a: number, b: number, c: number) {
+    const ax = positions[2 * a] * gridScale,
+      ay = positions[2 * a + 1] * gridScale
+    const bx = positions[2 * b] * gridScale,
+      by = positions[2 * b + 1] * gridScale
+    const cx = positions[2 * c] * gridScale,
+      cy = positions[2 * c + 1] * gridScale
+    const abx = bx - ax,
+      aby = by - ay,
+      acx = cx - ax,
+      acy = cy - ay
+    const det = abx * acy - acx * aby
+    if (Math.abs(det) < 0.0001) return
+    const left = Math.ceil(Math.min(ax, bx, cx)),
+      right = Math.floor(Math.max(ax, bx, cx))
+    const top = Math.ceil(Math.min(ay, by, cy)),
+      bottom = Math.floor(Math.max(ay, by, cy))
+    const du = acy / det,
+      dv = -aby / det
+    for (let y = top; y <= bottom; y++) {
+      let u = ((left - ax) * acy - (y - ay) * acx) / det
+      let v = (abx * (y - ay) - aby * (left - ax)) / det
+      let cell = y * depthWidth + left
+      for (let x = left; x <= right; x++, cell++, u += du, v += dv) {
+        if (u < 0 || v < 0 || u + v > 1) continue
+        const z = depths[a] + u * (depths[b] - depths[a]) + v * (depths[c] - depths[a])
+        if (z > frontDepth[cell]) frontDepth[cell] = z
+      }
+    }
+  }
+  function buildDepthBuffer() {
+    frontDepth.fill(-2)
+    for (let row = 0; row < lanes - 1; row += 7) {
+      const next = Math.min(row + 7, lanes - 1) * steps
+      const first = row * steps
+      for (let col = 0; col < steps; col++) {
+        const end = (col + 1) % steps
+        depthTriangle(first + col, first + end, next + col)
+        depthTriangle(next + col, first + end, next + end)
+      }
+    }
+  }
+  function transmission(x: number, y: number, z: number) {
+    const px = x * gridScale,
+      py = y * gridScale
+    const ix = Math.floor(px),
+      iy = Math.floor(py)
+    const fx = px - ix,
+      fy = py - iy
+    const cell = iy * depthWidth + ix
+    // Filter visibility after the depth comparison; interpolating depth itself
+    // would create false intermediate surfaces along a silhouette.
+    const limit = z + 0.045
+    const a = clip(1 - (frontDepth[cell] - limit) * 7, 0.14, 1)
+    const b = clip(1 - (frontDepth[cell + 1] - limit) * 7, 0.14, 1)
+    const c = clip(1 - (frontDepth[cell + depthWidth] - limit) * 7, 0.14, 1)
+    const d = clip(1 - (frontDepth[cell + depthWidth + 1] - limit) * 7, 0.14, 1)
+    return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy
+  }
+  function drawFilaments(unit: number) {
+    const depthBands = 5,
+      lightBands = 9
+    const buckets: (Path2D | undefined)[] = new Array(depthBands * lightBands)
+    const glows: (Path2D | undefined)[] = new Array(lightBands)
+    const caustics: (Path2D | undefined)[] = new Array(lightBands)
+    for (let lane = 0; lane < lanes; lane++) {
+      const start = lane * steps
+      const neighbor = (lane === lanes - 1 ? lane - 1 : lane + 1) * steps
+      const spine = lightRidge[lane]
+      const litEdge = lane === 0 || lane === lanes - 1 || spine > 0.76
+      let previousBucket = -1,
+        previousGlow = -1,
+        previousCaustic = -1
+      for (let j = 0; j < steps; j++) {
+        const a = start + j,
+          b = start + ((j + 1) % steps)
+        const x = positions[2 * a],
+          y = positions[2 * a + 1]
+        const endX = positions[2 * b],
+          endY = positions[2 * b + 1]
+        const dx = endX - x,
+          dy = endY - y
+        const prev = 2 * (start + ((j + steps - 1) % steps)),
+          next = 2 * (start + ((j + 2) % steps))
+        // Smooth the path through every sample. The control points follow the
+        // neighboring tangents even when a touch gesture produces a tight bend.
+        const cp1x = x + (endX - positions[prev]) / 6,
+          cp1y = y + (endY - positions[prev + 1]) / 6
+        const cp2x = endX - (positions[next] - x) / 6,
+          cp2y = endY - (positions[next + 1] - y) / 6
+        const curvature =
+          Math.abs(cp1x - x - dx / 3) +
+          Math.abs(cp1y - y - dy / 3) +
+          Math.abs(cp2x - endX + dx / 3) +
+          Math.abs(cp2y - endY + dy / 3)
+        const nx = positions[2 * (neighbor + j)] - x,
+          ny = positions[2 * (neighbor + j) + 1] - y
+        // The projected distance between adjacent lines approaches zero when the
+        // sheet turns edge-on. Meter exposure there without dropping filaments.
+        const pitch = Math.abs(dx * ny - dy * nx) / (Math.sqrt(dx * dx + dy * dy) + 0.01)
+        const coverage = clip(pitch / unit, 0, 1.2)
+        const z = (depths[a] + depths[b]) * 0.5
+        const front = clip(0.52 + z * 0.78, 0, 1)
+        const visibility = transmission((x + endX) * 0.5, (y + endY) * 0.5, z)
+        const exposure =
+          visibility *
+          (laneLight[lane] * (0.63 + 0.51 * front) * (0.32 + 0.68 * coverage) +
+            0.48 * spine +
+            (litEdge ? 0.08 : 0))
+        const band = Math.round(clip(exposure, 0, 1) * (lightBands - 1))
+        const bucket = Math.round(front * (depthBands - 1)) * lightBands + band
+        const path = buckets[bucket] ?? (buckets[bucket] = new Path2D())
+        if (previousBucket !== bucket) path.moveTo(x, y)
+        if (curvature > 0.44) path.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, endX, endY)
+        else path.lineTo(endX, endY)
+        previousBucket = bucket
+        if (litEdge) {
+          const glowBand = Math.round(visibility * (0.5 + front * 0.5) * (lightBands - 1))
+          const glow = glows[glowBand] ?? (glows[glowBand] = new Path2D())
+          if (previousGlow !== glowBand) glow.moveTo(x, y)
+          glow.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, endX, endY)
+          previousGlow = glowBand
+        }
+        if (lane % 6 === 2) {
+          // Grazing angles collect light along a narrow caustic. Its envelope
+          // follows the folds and the same depth test as the foreground fibers.
+          const folded = 1 - Math.min(1, coverage * 1.7)
+          const band = Math.round(folded * folded * visibility * (lightBands - 1))
+          if (band > 0) {
+            const caustic = caustics[band] ?? (caustics[band] = new Path2D())
+            if (previousCaustic !== band) caustic.moveTo(x, y)
+            caustic.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, endX, endY)
+          }
+          previousCaustic = band
+        }
+      }
+    }
+    ctx.strokeStyle = gradient
+    ctx.globalCompositeOperation = 'lighter'
+    for (let i = 0; i < lightBands; i++) {
+      const path = glows[i]
+      if (!path) continue
+      ctx.globalAlpha = 0.015 + 0.075 * (i / (lightBands - 1))
+      ctx.lineWidth = unit * 7.5
+      ctx.stroke(path)
+    }
+    for (let i = 1; i < lightBands; i++) {
+      const path = caustics[i]
+      if (!path) continue
+      const intensity = i / (lightBands - 1)
+      ctx.globalAlpha = 0.12 * intensity
+      ctx.lineWidth = unit * 6.8
+      ctx.stroke(path)
+      ctx.globalAlpha = 0.34 * intensity
+      ctx.lineWidth = unit * 1.9
+      ctx.stroke(path)
+    }
+    ctx.globalCompositeOperation = 'source-over'
+    for (let i = 0; i < buckets.length; i++) {
+      const path = buckets[i]
+      if (!path) continue
+      const light = (i % lightBands) / (lightBands - 1)
+      ctx.globalAlpha = 0.024 + 0.92 * light
+      ctx.lineWidth = (0.72 + 0.42 * light) * unit
+      ctx.stroke(path)
+    }
+    ctx.globalCompositeOperation = 'lighter'
+    ctx.strokeStyle = options.palette === 'ion' ? '#c7ceff' : '#fff1b4'
+    for (let i = 0; i < lightBands; i++) {
+      const path = glows[i]
+      if (!path) continue
+      ctx.globalAlpha = 0.08 + 0.55 * (i / (lightBands - 1)) ** 2
+      ctx.lineWidth = 0.7 * unit
+      ctx.stroke(path)
     }
   }
   function draw(dt: number) {
     if (!positions.length) return
     const strength = clip(options.strength > 1 ? options.strength / 100 : options.strength, 0, 1)
     geometry(strength)
+    buildDepthBuffer()
     const unit = clip(scale / 245, 0.65, 1.4)
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
     ctx.globalCompositeOperation = 'source-over'
     ctx.globalAlpha = 1
     ctx.fillStyle = background
     ctx.fillRect(0, 0, w, h)
-    ctx.globalCompositeOperation = 'lighter'
     ctx.lineJoin = 'round'
     ctx.lineCap = 'round'
-    ctx.strokeStyle = gradient
-    function trace(lane: number) {
-      ctx.beginPath()
-      const start = 2 * lane * steps
-      ctx.moveTo(positions[start], positions[start + 1])
-      for (let j = 1; j < steps; j++) {
-        const pos = start + 2 * j
-        ctx.lineTo(positions[pos], positions[pos + 1])
-      }
-      ctx.closePath()
-      ctx.stroke()
-    }
-    // A broad, low-exposure pass gives bundles a glow that scales with the art.
-    for (let i = 1; i < lanes; i += 7) {
-      ctx.lineWidth = 9 * unit
-      ctx.globalAlpha = 0.037
-      trace(i)
-    }
-    for (let i = 0; i < lanes; i++) {
-      const u = i / (lanes - 1)
-      // Unequal filament intensities reveal densification near the folds.
-      const ridges = 0.32 + 0.68 * Math.pow(0.5 + 0.5 * Math.cos(u * 22 + 0.6), 1.6)
-      const brightness = (0.51 + 0.42 * hash(i + 37)) * ridges
-      ctx.globalAlpha = brightness * 0.84
-      ctx.lineWidth = (i % 17 === 0 ? 1.4 : 0.78) * unit
-      trace(i)
-    }
+    drawFilaments(unit)
     // Integrate the angular and transverse velocities on the folded ribbon.
     // Multiplying transverse velocity by u(1-u) keeps particles on the surface.
     const n = w < 480 ? 188 : particles.length
@@ -238,15 +432,17 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
         dy = positions[k1 + 1] - positions[k0 + 1]
       const x = positions[k0] + blend * dx,
         y = positions[k0 + 1] + blend * dy
+      const z = depths[k0 / 2] + blend * (depths[k1 / 2] - depths[k0 / 2])
+      const visibility = transmission(x, y, z) * clip(0.75 + z * 0.65, 0.42, 1)
       const len = 0.25 + 0.5 * p.weight
       ctx.lineWidth = (0.85 + 0.8 * p.weight) * unit
-      ctx.globalAlpha = 0.41 + 0.39 * p.weight
+      ctx.globalAlpha = (0.41 + 0.39 * p.weight) * visibility
       ctx.beginPath()
       ctx.moveTo(x - len * dx, y - len * dy)
       ctx.lineTo(x, y)
       ctx.stroke()
       if (i % 6 === 0) {
-        ctx.globalAlpha = 0.7
+        ctx.globalAlpha = 0.7 * visibility
         ctx.fillStyle = options.palette === 'ion' ? '#d6f6ff' : '#fff4c7'
         ctx.beginPath()
         ctx.arc(x, y, (0.57 + p.weight * 0.52) * unit, 0, tau)
@@ -396,6 +592,7 @@ export default function FluxField(props: FluxProps) {
       role="img"
       tabIndex={interactive ? 0 : undefined}
       data-interactive={interactive}
+      data-palette={props.palette}
       aria-label={
         interactive
           ? 'Vector Bloom 实时流场，拖动或使用方向键改变局部涡旋。'

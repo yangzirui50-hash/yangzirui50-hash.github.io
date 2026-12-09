@@ -1,4 +1,5 @@
 import { mtg } from './mtg'
+import type { Palette } from '../hooks/usePalette'
 
 const vaultViews = [
   {
@@ -30,54 +31,59 @@ const vaultViews = [
   },
 ]
 
-const phaseViews = [
-  {
-    id: 'orbit',
-    title: '正面轨迹',
-    description: '从正面沿着反光带观察曲面，三处环绕的轮廓在交叠处形成前后关系。',
-    src: '/media/flux-orbit.webp',
-    alt: 'Phase Form 的第一视角，连续的金属曲带在深色空间中反射紫、粉与青色光线。',
-    width: 1240,
-    height: 1000,
-  },
-  {
-    id: 'fold',
-    title: '抬高视角',
-    description: '抬高观察位置，跟随青色与紫色的反光看同一条曲带如何转折和穿过自身轮廓。',
-    src: '/media/flux-fold.webp',
-    alt: '从较高的角度观察同一件金属曲带雕塑，彩色反光强调交叠表面的深度。',
-    width: 1240,
-    height: 1000,
-  },
-]
+export type PhaseAngle = 'front' | 'side'
 
-export const exhibits = {
-  flow: {
-    id: 'flow',
-    title: 'Vector Bloom',
-    thumbnail: '/media/vector-bloom.webp',
-  },
-  mtg: {
-    id: 'mtg',
-    title: mtg.title,
-    subtitle: mtg.chineseTitle,
-    medium: '产品界面 / 示例数据',
-    thumbnail: vaultViews[0].src,
-    views: vaultViews,
-    link: '#mtg-vault',
-    linkLabel: '项目详情',
-  },
-  phase: {
-    id: 'phase',
-    title: 'Phase Form',
-    subtitle: '参数化光雕塑',
-    medium: '数字艺术 / 三维渲染',
-    thumbnail: phaseViews[0].src,
-    views: phaseViews,
-    link: '#top',
-    linkLabel: '首屏互动',
-  },
-} as const
+export function phaseViews(palette: Palette) {
+  return [
+    {
+      id: 'front',
+      title: '正面',
+      description: '金属折板顺着底部的脊线依次展开。沿着明亮的棱边，可以看见每一片怎样从相邻的阴影里抬起。',
+      src: `/media/phase-${palette}-front.webp`,
+      alt: 'Phase Form 正面，薄金属折板高低错落地展开，棱边的高光勾出扇面的轮廓。',
+      width: 1320,
+      height: 1020,
+    },
+    {
+      id: 'side',
+      title: '侧面',
+      description: '从侧面沿折板之间的空隙望进去，近处的折面挡住一部分远处的棱线，显出层片之间的距离。',
+      src: `/media/phase-${palette}-side.webp`,
+      alt: 'Phase Form 侧面，薄板间的空隙和折面厚度在侧光下显现。',
+      width: 1320,
+      height: 1020,
+    },
+  ] as const
+}
 
-export type ExhibitId = keyof typeof exhibits
-export type Exhibit = (typeof exhibits)['mtg' | 'phase']
+export function getExhibits(palette: Palette) {
+  const sculptureViews = phaseViews(palette)
+  return {
+    flow: {
+      id: 'flow',
+      title: 'Vector Bloom',
+      thumbnail: `/media/vector-bloom-${palette}.webp`,
+    },
+    mtg: {
+      id: 'mtg',
+      title: mtg.title,
+      subtitle: mtg.chineseTitle,
+      medium: '产品界面 / 示例数据',
+      thumbnail: vaultViews[0].src,
+      views: vaultViews,
+      link: '#mtg-vault',
+      linkLabel: '项目详情',
+    },
+    phase: {
+      id: 'phase',
+      title: 'Phase Form',
+      subtitle: '折板雕塑',
+      medium: '数字艺术 / 三维渲染',
+      thumbnail: sculptureViews[0].src,
+      views: sculptureViews,
+    },
+  } as const
+}
+
+export type ExhibitId = keyof ReturnType<typeof getExhibits>
+export type Exhibit = ReturnType<typeof getExhibits>['mtg' | 'phase']

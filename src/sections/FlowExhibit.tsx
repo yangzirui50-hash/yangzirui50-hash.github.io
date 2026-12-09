@@ -1,18 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Move, Pause, Play, RotateCcw } from 'lucide-react'
 import FluxField from '../components/FluxField'
+import { palettes, usePalette } from '../hooks/usePalette'
 
 const motionPreference = '(prefers-reduced-motion: reduce)'
 const initialStrength = .6
-const palettes = [
-  { id: 'ion', name: '离子紫' },
-  { id: 'solar', name: '日冕橙' },
-] as const
 
 export default function FlowExhibit() {
   const [running, setRunning] = useState(() => !window.matchMedia(motionPreference).matches)
   const [strength, setStrength] = useState(initialStrength)
-  const [palette, setPalette] = useState<'ion' | 'solar'>('ion')
+  const { palette, setPalette } = usePalette()
   const [resetKey, setResetKey] = useState(0)
 
   useEffect(() => {
@@ -26,7 +23,6 @@ export default function FlowExhibit() {
 
   function reset() {
     setStrength(initialStrength)
-    setPalette('ion')
     setRunning(!window.matchMedia(motionPreference).matches)
     setResetKey(key => key + 1)
   }
@@ -54,16 +50,16 @@ export default function FlowExhibit() {
           <output htmlFor="vg-strength">{Math.round(strength * 100)}%</output>
         </div>
         <fieldset className="vg-palette">
-          <legend className="sr-only">流场色谱</legend>
+          <legend className="sr-only">流场与全站色彩主题</legend>
           {palettes.map(item => (
-            <label key={item.id} className="vg-palette-option" data-tone={item.id}>
+            <label key={item.id} className="vg-palette-option" data-tone={item.id} title={`全站切换为${item.name}`}>
               <input type="radio" name="vg-palette" value={item.id} checked={palette === item.id} onChange={() => setPalette(item.id)} />
               <span className="vg-swatch" aria-hidden="true" />
               {item.name}
             </label>
           ))}
         </fieldset>
-        <button type="button" className="vg-live-reset" onClick={reset}><RotateCcw size={15} aria-hidden="true" />还原</button>
+        <button type="button" className="vg-live-reset" title="还原流场形态和强度" onClick={reset}><RotateCcw size={15} aria-hidden="true" />还原</button>
       </div>
     </article>
   )
