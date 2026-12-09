@@ -17,7 +17,7 @@ export default function ProjectVisual({ project }: { project: Project }) {
   }
 
   const nodes = project.visual === 'site'
-    ? ['About', 'Gallery', 'Projects', 'Capabilities', 'Contact']
+    ? ['Gallery', 'Projects', 'About', 'Capabilities', 'Contact']
     : project.tags
 
   return (

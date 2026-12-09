@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react'
 import '../App.css'
 import '../sections.css'
 import '../interactions.css'
@@ -13,22 +14,29 @@ import { useSectionReveal } from '../hooks/useSectionReveal'
 
 export default function Home() {
   useSectionReveal()
-
+  useLayoutEffect(() => {
+    // On a direct visit React may mount the target after the browser resolves the fragment.
+    const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+    if (!location.hash || navigation?.type === 'back_forward') return
+    const target = document.getElementById(location.hash.slice(1))
+    target?.scrollIntoView({ block: 'start', behavior: 'instant' })
+  }, [])
   return (
     <div className="site-shell">
+      <a className="skip-link" href="#main-content">跳至主要内容</a>
       <ScrollProgress />
       <SiteHeader />
-      <main>
+      <main id="main-content">
         <Hero />
-        <About />
         <Gallery />
         <Projects />
+        <About />
         <Capabilities />
         <Contact />
       </main>
       <footer className="site-footer">
-        <p>© 2026 Zane Yang</p>
-        <a href="#top">Back to top ↑</a>
+        <p>© 2026 Zane Yang · 杨梓睿</p>
+        <a href="#top">返回顶部 ↑</a>
       </footer>
     </div>
   )

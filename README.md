@@ -4,13 +4,15 @@
 
 **Website:** https://yangzirui50-hash.github.io
 
-**Status:** V1 / continuous development
+个人站在 Visual Gallery 展出实时生成艺术、三维雕塑和产品界面，在 Selected Projects 收录项目背景与演示。
 
 ## Features
 
 - Responsive single-page portfolio
-- Expandable projects and artwork gallery
-- Project structure visualizations and status labels
+- Vector Bloom, an interactive field of parametric curves and particles with playback, palette and vortex controls
+- Phase Form, an original parametric sculpture with a real-time 3D viewer and two studio renders
+- MTG Vault gallery with layered and flat views, keyboard navigation and full-resolution inspection
+- Featured project case with an on-demand video, plus expandable project entries
 - Filterable, progressively disclosed skills after six items
 - Scroll-aware navigation and reading progress
 - Accessible mobile menu and reduced-motion support
@@ -38,9 +40,12 @@ npm run build
 
 ## Update content
 
-- `src/data/portfolio.ts`: profile, practice areas, artworks and projects
+- `src/data/portfolio.ts`: profile, artworks and project index
+- `src/data/mtg.ts`: shared MTG Vault case details and demo sources
+- `src/data/exhibits.ts`: gallery views with captions, alternative text and image dimensions
+- `src/components/FluxField.tsx`: Vector Bloom canvas rendering and pointer interaction
 - `src/data/skills.ts`: skills, categories and progressive disclosure
-- `public/images/`: optimized public images
+- `public/media/`: sculpture renders, glTF model, HDR lighting, demonstration screenshots and project film
 
 The gallery accepts additional artwork records without a fixed item count. Projects support optional links and different structure visualizations. Skills automatically gain category filters and expand/collapse controls when there are more than six items.
 

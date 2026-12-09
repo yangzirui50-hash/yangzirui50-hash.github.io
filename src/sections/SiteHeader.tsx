@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowUpRight } from 'lucide-react'
+import { profile } from '../data/portfolio'
 
 const navigation = [
-  { href: '#about', label: 'About' },
   { href: '#gallery', label: 'Gallery' },
   { href: '#projects', label: 'Projects' },
+  { href: '#about', label: 'About' },
   { href: '#capabilities', label: 'Capabilities' },
   { href: '#contact', label: 'Contact' },
 ]
@@ -11,6 +13,7 @@ const navigation = [
 export default function SiteHeader() {
   const [activeSection, setActiveSection] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
+  const toggle = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     const sections = navigation
@@ -53,18 +56,23 @@ export default function SiteHeader() {
   }, [])
 
   useEffect(() => {
+    if (!menuOpen) return
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMenuOpen(false)
+      if (event.key === 'Escape') {
+        setMenuOpen(false)
+        toggle.current?.focus()
+      }
     }
     window.addEventListener('keydown', closeOnEscape)
     return () => window.removeEventListener('keydown', closeOnEscape)
-  }, [])
+  }, [menuOpen])
 
   return (
     <header className="site-header">
-      <a className="wordmark" href="#top" aria-label="返回首屏" onClick={() => setMenuOpen(false)}>ZANE <span>/</span> 杨梓睿</a>
+      <a className="wordmark" href="#top" aria-label="Zane Yang · 返回首屏" onClick={() => setMenuOpen(false)}><img src="/favicon.svg" width="30" height="30" alt="" />Zane Yang</a>
       <button
         className="nav-toggle"
+        ref={toggle}
         type="button"
         aria-expanded={menuOpen}
         aria-controls="main-navigation"
@@ -92,6 +100,7 @@ export default function SiteHeader() {
           })}
         </ul>
       </nav>
+      <a className="header-github" href={profile.github} target="_blank" rel="noreferrer">GitHub <ArrowUpRight size={15} aria-hidden="true" /></a>
     </header>
   )
 }

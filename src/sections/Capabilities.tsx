@@ -17,7 +17,7 @@ export default function Capabilities() {
 
   return (
     <section id="capabilities" className="content-section">
-      <SectionHeader index="04" title="Capabilities" chineseTitle="能力与工具" />
+      <SectionHeader title="Capabilities" chineseTitle="能力与工具" />
       {showControls && (
         <div className="skill-controls">
           <div className="skill-filters" role="group" aria-label="按类别筛选技能">
@@ -47,7 +47,6 @@ export default function Capabilities() {
           {expanded ? '收起至 6 项 ↑' : `展开全部 ${filtered.length} 项 ↓`}
         </button>
       )}
-      <p className="section-note">能力状态随实际学习与实践持续更新。</p>
     </section>
   )
 }

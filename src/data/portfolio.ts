@@ -1,3 +1,5 @@
+import { mtg } from './mtg'
+
 export type ProjectLink = {
   label: string
   href: string
@@ -8,8 +10,8 @@ export type Project = {
   title: string
   chineseTitle: string
   description: string
-  status: '规划中' | '开发中' | '已上线' | '实验中'
-  visual: 'site' | 'ecosystem' | 'generic'
+  status: '规划中' | '开发中' | '已上线' | '实验中' | '可演示'
+  visual: 'site' | 'ecosystem' | 'generic' | 'product'
   tags: string[]
   links: ProjectLink[]
 }
@@ -46,6 +48,7 @@ export const practiceAreas = [
 export const artworks: Artwork[] = []
 
 export const projects: Project[] = [
+  mtg,
   {
     id: '01',
     title: 'Personal Portfolio',
