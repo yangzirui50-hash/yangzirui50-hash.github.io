@@ -22,16 +22,23 @@ export default function PhaseViewer({ initialAngle, onClose }: { initialAngle: P
     element.showModal()
     const target = host.current
     const pending = new AbortController()
+    let unavailable = false
+    function fallback() {
+      if (pending.signal.aborted) return
+      unavailable = true
+      viewer.current = null
+      setStatus('fallback')
+    }
     async function loadModel() {
       try {
         const { mountPhaseViewer } = await import('../lib/phaseViewer')
         if (pending.signal.aborted) return
-        const mounted = await mountPhaseViewer(target, pending.signal, initialPalette.current, initialAngle)
-        if (pending.signal.aborted) { mounted.dispose(); return }
+        const mounted = await mountPhaseViewer(target, pending.signal, initialPalette.current, initialAngle, { onContextLost: fallback })
+        if (pending.signal.aborted || unavailable) { mounted.dispose(); return }
         viewer.current = mounted
         setStatus('ready')
       } catch {
-        if (!pending.signal.aborted) setStatus('fallback')
+        fallback()
       }
     }
     void loadModel()

@@ -11,7 +11,7 @@
 - Responsive single-page portfolio
 - Site-wide Ion and Solar palettes, with a saved preference shared by the interface, gallery and 3D studio
 - Vector Bloom, a field of parametric curves and particles with depth-aware lighting at overlapping folds
-- Phase Form, a six-fin titanium sculpture with front and side studio plates and a matching interactive camera for each view
+- Phase Form, an open metal shell with a gently turning homepage view, pointer-controlled reflections, and a full orbit viewer. Both themes include matched front and side stills for reduced motion and graphics fallback.
 - MTG Vault gallery with layered and flat views, keyboard navigation and full-resolution inspection
 - Featured project case with an on-demand video, plus expandable project entries
 - Filterable, progressively disclosed skills after six items

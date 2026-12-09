@@ -39,7 +39,11 @@
 .phase-study { margin:0; min-width:0; position:relative; }
 .phase-art { display:grid; position:relative; isolation:isolate; place-items:center; width:100%; padding:0; border:0; background:transparent; cursor:zoom-in; }
 .phase-aura { position:absolute; z-index:-1; inset:2%; background:radial-gradient(ellipse at 40% 52%,#4b33626b,transparent 67%),radial-gradient(ellipse at 60% 68%,#213b7052,transparent 65%); filter:blur(17px); }
-.phase-cover { width:100%; height:clamp(320px,33vw,530px); object-fit:contain; display:block; }
+.phase-cover { width:100%; height:clamp(320px,34vw,550px); object-fit:contain; display:block; transition:opacity .32s ease; }
+.phase-preview-surface { position:absolute; inset:0; display:block; opacity:0; pointer-events:none; transition:opacity .32s ease; }
+.phase-preview-surface canvas { display:block; width:100%; height:100%; }
+.phase-art[data-state='ready'] .phase-preview-surface:has(canvas) { opacity:1; }
+.phase-art[data-state='ready']:has(canvas) .phase-cover { opacity:0; }
 .phase-caption { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:8px; padding:12px 0 0; border-top:1px solid #514958; }
 .phase-label { display:flex; flex:1; flex-wrap:wrap; gap:2px 12px; align-items:baseline; }
 .phase-angles { display:flex; align-items:center; gap:2px; }
@@ -47,6 +51,13 @@
 .phase-angles button[aria-pressed='true'] { color:var(--ink); text-decoration:underline; text-decoration-color:var(--accent); text-underline-offset:.48em; text-decoration-thickness:2px; }
 .phase-caption strong { font:550 clamp(14px,1.35vw,22px) var(--display); letter-spacing:-.065em; }
 .phase-caption>div>span { color:var(--muted); font-size:11px; }
+.phase-mouse-hint { display:none; }
+@media (hover:hover) and (pointer:fine) {
+  .phase-touch-hint { display:none; }
+  .phase-mouse-hint { display:inline; }
+}
+.phase-motion { display:grid; place-items:center; flex:none; width:40px; height:40px; padding:0; border:1px solid var(--edge); border-radius:50%; background:var(--surface); color:var(--soft-ink); }
+.phase-motion:hover { color:var(--ink); border-color:var(--accent); background:var(--tint); }
 .phase-enter { min-height:40px; gap:7px; padding:0 13px; border:1px solid #6a577c; border-radius:28px; background:rgb(176 139 255 / .09); color:#e0caff; font-size:12px; }
 .phase-enter:hover { border-color:#c1a0ff; background:#32283f; }
 .phase-enter { flex-shrink:0; }
@@ -62,7 +73,7 @@ body:has(.phase-dialog[open]) { overflow:hidden; }
 .phase-dialog button:hover { background:#30263b; }.phase-dialog button:disabled { opacity:.5; }
 .phase-canvas { position:relative; height:min(63dvh,560px); min-height:180px; background:radial-gradient(ellipse,#28203b 0%,#14111b 68%); }
 .phase-canvas img,.phase-canvas canvas { display:block; width:100%; height:100%; object-fit:contain; }
-.phase-canvas canvas { cursor:grab; }.phase-canvas canvas:active { cursor:grabbing; }
+.phase-canvas canvas { position:absolute; inset:0; cursor:grab; }.phase-canvas canvas:active { cursor:grabbing; }
 .phase-dialog footer { border-top:1px solid var(--line); }
 .phase-dialog footer p { color:var(--muted); font-size:12px; line-height:1.5; }
 .phase-controls { flex-shrink:0; display:flex; gap:6px; }
@@ -84,8 +95,14 @@ body:has(.phase-dialog[open]) { overflow:hidden; }
   .hero h1 { font-size:clamp(39px,10.5vw,72px); margin-bottom:19px; line-height:.98; white-space:nowrap; }
   .hero h1 br { display:none; }.hero h1 em { margin-left:.14em; }
   .hero-actions { margin-top:17px; }
-  .phase-cover { height:clamp(216px,66vw,355px); }
+  .phase-cover { height:clamp(225px,72vw,380px); }
   .phase-caption { margin-top:0; }.phase-enter { min-height:42px; }
   .phase-label { flex-direction:column; }.phase-angles button { min-height:44px; }
   .phase-dialog header,.phase-dialog footer { padding:10px 12px; }.phase-dialog footer { gap:8px; }
+}
+@media (max-width:420px) {
+  .phase-caption { gap:4px; }
+  .phase-enter { padding-inline:9px; gap:4px; }
+  .phase-motion { width:36px; height:40px; border-color:transparent; background:transparent; }
+  .phase-angles button { padding-inline:4px; }
 }

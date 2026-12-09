@@ -1,17 +1,8 @@
-import { useRef, useState } from 'react'
-import { ArrowDownRight, ArrowUpRight, Orbit } from 'lucide-react'
-import PhaseViewer from '../components/PhaseViewer'
+import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
+import PhaseSculpture from '../components/PhaseSculpture'
 import { profile } from '../data/portfolio'
-import { phaseViews, type PhaseAngle } from '../data/exhibits'
-import { usePalette } from '../hooks/usePalette'
 
 export default function Hero() {
-  const [exploring, setExploring] = useState(false)
-  const [angle, setAngle] = useState<PhaseAngle>('front')
-  const { palette } = usePalette()
-  const views = phaseViews(palette)
-  const view = angle === 'front' ? views[0] : views[1]
-  const opener = useRef<HTMLButtonElement>(null)
   return (
     <section className="hero" id="top" aria-labelledby="hero-title">
       <div className="hero-copy">
@@ -23,20 +14,7 @@ export default function Hero() {
           <a className="text-link" href="#projects">项目选集 <ArrowUpRight size={16} aria-hidden="true" /></a>
         </div>
       </div>
-      <figure className="phase-study">
-        <button className="phase-art" type="button" tabIndex={-1} aria-haspopup="dialog" aria-label="在三维展台中查看 Phase Form" onClick={() => setExploring(true)}>
-          <span className="phase-aura" aria-hidden="true" />
-          <img className="phase-cover" src={view.src} width={view.width} height={view.height} alt={view.alt} fetchPriority="high" />
-        </button>
-        <figcaption className="phase-caption">
-          <div className="phase-label"><strong>Phase Form</strong><span>折板雕塑</span></div>
-          <div className="phase-angles" role="group" aria-label="雕塑静帧视角">{views.map(study =>
-            <button type="button" key={study.id} aria-pressed={angle === study.id} onClick={() => setAngle(study.id)}>{study.title}</button>
-          )}</div>
-          <button ref={opener} className="phase-enter" type="button" aria-haspopup="dialog" onClick={() => setExploring(true)}><Orbit size={17} aria-hidden="true" />进入 3D</button>
-        </figcaption>
-      </figure>
-      {exploring && <PhaseViewer initialAngle={angle} onClose={() => { setExploring(false); opener.current?.focus({preventScroll: true}) }} />}
+      <PhaseSculpture />
     </section>
   )
 }
