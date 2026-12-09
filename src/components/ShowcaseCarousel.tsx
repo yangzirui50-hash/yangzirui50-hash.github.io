@@ -1,0 +1,211 @@
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
+import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
+import './ShowcaseCarousel.css'
+
+const dwell = 8000
+const reducedMotion = '(prefers-reduced-motion: reduce)'
+const ownsGesture = 'button,a,input,select,textarea,label,summary,canvas,video,dialog,[role="tab"],[role="slider"],[contenteditable="true"]'
+
+type ChangeReason = 'auto' | 'manual'
+type Item<Id extends string> = { id: Id; label: string; thumbnail?: string }
+type Props<Id extends string> = {
+  items: readonly Item<Id>[]
+  activeId: Id
+  onChange: (id: Id, reason: ChangeReason) => void
+  ariaLabel: string
+  children: ReactNode
+  className?: string
+}
+
+// Keep only the outgoing appearance. Its React tree, event handlers and artwork
+// loops can unmount immediately, even while its last frame is sliding away.
+function lastFrame(slide: HTMLElement) {
+  const snapshot = slide.cloneNode(true) as HTMLElement
+  snapshot.className = 'showcase-snapshot'
+  const originals = slide.querySelectorAll('canvas')
+  snapshot.querySelectorAll('canvas').forEach((copy, i) => {
+    const source = originals[i]
+    if (source.width && source.height) copy.getContext('2d')?.drawImage(source, 0, 0)
+  })
+  snapshot.querySelectorAll('dialog,video,audio,iframe').forEach(node => node.remove())
+  snapshot.querySelectorAll('[id],[name]').forEach(node => {
+    node.removeAttribute('id')
+    node.removeAttribute('name')
+  })
+  return snapshot
+}
+
+export default function ShowcaseCarousel<Id extends string>({ items, activeId, onChange, ariaLabel, children, className = '' }: Props<Id>) {
+  const stage = useRef<HTMLDivElement>(null)
+  const slide = useRef<HTMLDivElement>(null)
+  const ghost = useRef<HTMLDivElement>(null)
+  const toolbar = useRef<HTMLDivElement>(null)
+  const stageId = useId()
+  const index = items.findIndex(item => item.id === activeId)
+  const transition = useRef<{ next: Id; direction: number; height: number; snapshot: HTMLElement } | null>(null)
+  const swipe = useRef<{ id: number; x: number; y: number } | null>(null)
+  const [reduced, setReduced] = useState(() => window.matchMedia(reducedMotion).matches)
+  const [autoplay, setAutoplay] = useState(() => !window.matchMedia(reducedMotion).matches)
+  const [visible, setVisible] = useState(false)
+  const [available, setAvailable] = useState(false)
+  const [hovered, setHovered] = useState(false)
+  const [focused, setFocused] = useState(false)
+  const [touching, setTouching] = useState(false)
+  const [announcement, setAnnouncement] = useState('')
+  const running = autoplay && visible && available && !hovered && !focused && !touching && items.length > 1
+
+  useEffect(() => {
+    const media = window.matchMedia(reducedMotion)
+    const onMotion = () => {
+      setReduced(media.matches)
+      if (media.matches) setAutoplay(false)
+    }
+    const updatePage = () => setAvailable(!document.hidden && !document.querySelector('dialog[open]'))
+    const dialogs = new MutationObserver(updatePage)
+    dialogs.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['open'] })
+    document.addEventListener('visibilitychange', updatePage)
+    media.addEventListener('change', onMotion)
+    updatePage()
+    const observer = new IntersectionObserver(([entry]) => {
+      const readableHeight = Math.min(entry.boundingClientRect.height, entry.rootBounds?.height ?? window.innerHeight)
+      setVisible(entry.isIntersecting && entry.intersectionRect.height >= readableHeight * .35)
+    }, {
+      threshold: [0, .1, .2, .3, .35, .5, .75, 1], rootMargin: '-82px 0px 0px',
+    })
+    if (stage.current) observer.observe(stage.current)
+    return () => {
+      observer.disconnect()
+      dialogs.disconnect()
+      document.removeEventListener('visibilitychange', updatePage)
+      media.removeEventListener('change', onMotion)
+    }
+  }, [])
+
+  const select = useCallback((next: number, direction: number, reason: ChangeReason) => {
+    const item = items[next]
+    if (!item || document.querySelector('dialog[open]')) return
+    if (item.id === activeId) {
+      if (reason === 'manual') onChange(item.id, reason)
+      return
+    }
+    if (!reduced && slide.current && stage.current && typeof slide.current.animate === 'function') {
+      transition.current = { next: item.id, direction, height: stage.current.clientHeight, snapshot: lastFrame(slide.current) }
+    }
+    if (reason === 'manual') setAnnouncement(`${item.label}，第 ${next + 1} 项，共 ${items.length} 项`)
+    onChange(item.id, reason)
+  }, [items, activeId, reduced, onChange])
+
+  const advance = useCallback((step: number, reason: ChangeReason) => {
+    select((index + step + items.length) % items.length, step, reason)
+  }, [index, items.length, select])
+
+  useEffect(() => {
+    if (!running) return
+    const timer = window.setTimeout(() => {
+      if (!document.hidden) advance(1, 'auto')
+    }, dwell)
+    return () => window.clearTimeout(timer)
+  }, [running, advance])
+
+  useLayoutEffect(() => {
+    const change = transition.current
+    transition.current = null
+    const old = ghost.current
+    const live = slide.current
+    const frame = stage.current
+    if (!change || change.next !== activeId || !old || !live || !frame) return
+    old.replaceChildren(change.snapshot)
+    const timing = { duration: 460, easing: 'cubic-bezier(.32,.05,.19,1)' }
+    const distance = change.direction * 100
+    const animations = [
+      live.animate([{ transform: `translateX(${distance}%)` }, { transform: 'translateX(0)' }], timing),
+      old.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-distance}%)` }], timing),
+    ]
+    const newHeight = live.getBoundingClientRect().height
+    if (Math.abs(newHeight - change.height) > 1) {
+      animations.push(frame.animate([{ height: `${change.height}px` }, { height: `${newHeight}px` }], timing))
+    }
+    const clear = () => { if (old.firstChild === change.snapshot) old.replaceChildren() }
+    void Promise.all(animations.map(animation => animation.finished)).then(clear, clear)
+    return () => {
+      animations.forEach(animation => animation.cancel())
+      clear()
+    }
+  }, [activeId])
+
+  function keys(event: KeyboardEvent<HTMLElement>) {
+    const target = event.target as HTMLElement
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
+    if (target !== stage.current && !toolbar.current?.contains(target)) return
+    const count = items.length
+    let next: number, direction: number
+    switch (event.key) {
+      case 'ArrowRight': direction = 1; next = (index + 1) % count; break
+      case 'ArrowLeft': direction = -1; next = (index - 1 + count) % count; break
+      case 'Home': direction = -1; next = 0; break
+      case 'End': direction = 1; next = count - 1; break
+      default: return
+    }
+    event.preventDefault()
+    select(next, direction, 'manual')
+    if (target.closest('.showcase-index')) toolbar.current?.querySelectorAll<HTMLButtonElement>('.showcase-index button')[next]?.focus()
+  }
+
+  function pointerDown(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== 'touch') return
+    setTouching(true)
+    swipe.current = event.isPrimary && !(event.target as Element).closest(ownsGesture)
+      ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null
+  }
+  function pointerUp(event: PointerEvent<HTMLDivElement>) {
+    const start = swipe.current
+    swipe.current = null
+    setTouching(false)
+    if (!start || start.id !== event.pointerId) return
+    const dx = event.clientX - start.x, dy = event.clientY - start.y
+    if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.5) advance(dx < 0 ? 1 : -1, 'manual')
+  }
+
+  if (index < 0) return null
+  const status = !autoplay ? '已暂停' : touching || focused ? '操作中暂停' : hovered ? '悬停暂停' : '每 8 秒'
+  return (
+    <div className={`showcase-carousel ${className}`.trim()} role="region" aria-roledescription="轮播" aria-label={ariaLabel}
+      data-active={activeId} data-autoplay={autoplay} data-running={running} onKeyDown={keys}
+      onFocusCapture={event => setFocused(Boolean(stage.current?.contains(event.target)) || event.target.matches(':focus-visible'))}
+      onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false) }}>
+      <div className="showcase-toolbar" ref={toolbar}>
+        <div className="showcase-index" role="group" aria-label="选择展示项">
+          {items.map((item, i) => (
+            <button key={item.id} type="button" aria-pressed={item.id === activeId} aria-controls={stageId}
+              onClick={() => select(i, i > index ? 1 : -1, 'manual')}>
+              {item.thumbnail && <img src={item.thumbnail} alt="" loading="lazy" />}
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </div>
+        <div className="showcase-transport">
+          <span className="showcase-state">{status}</span>
+          <div className="showcase-controls" role="group" aria-label="轮播控制">
+          <button type="button" aria-label="上一项" aria-controls={stageId} title="上一项" onClick={() => advance(-1, 'manual')}><ChevronLeft size={17} /></button>
+          <button type="button" aria-label={autoplay ? '暂停自动切换' : '播放自动切换'}
+            title={autoplay ? '暂停自动切换（每 8 秒）' : '播放自动切换（每 8 秒）'} onClick={() => { setAutoplay(!autoplay); setFocused(false) }}>
+            {autoplay ? <Pause size={14} /> : <Play size={14} />}
+          </button>
+          <button type="button" aria-label="下一项" aria-controls={stageId} title="下一项" onClick={() => advance(1, 'manual')}><ChevronRight size={17} /></button>
+          </div>
+        </div>
+      </div>
+      <div className="showcase-stage" id={stageId} ref={stage} tabIndex={0} role="group"
+        aria-roledescription="展示页" aria-label={`${items[index].label}，${index + 1} / ${items.length}`}
+        onPointerMove={event => { if (event.pointerType === 'mouse' || event.pointerType === 'pen') setHovered(true) }}
+        onPointerLeave={() => setHovered(false)}
+        onPointerDownCapture={pointerDown} onPointerUpCapture={pointerUp}
+        onPointerCancelCapture={() => { swipe.current = null; setTouching(false) }}>
+        <div ref={slide} className="showcase-slide" key={activeId}>{children}</div>
+        <div ref={ghost} className="showcase-ghost" aria-hidden="true" inert />
+      </div>
+      <span className="sr-only" role="status">{announcement}</span>
+    </div>
+  )
+}

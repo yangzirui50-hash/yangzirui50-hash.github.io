@@ -1,61 +1,46 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
-import { ArrowRight, ArrowUpRight, Box, ChevronLeft, ChevronRight, Columns2, Expand, Grid2X2, Minus, Orbit, Plus, X } from 'lucide-react'
+import { ArrowUpRight, Box, ChevronLeft, ChevronRight, Columns2, Expand, Grid2X2, Minus, Orbit, Plus, X } from 'lucide-react'
 import { getExhibits } from '../data/exhibits'
 import { usePalette } from '../hooks/usePalette'
 import type { Exhibit, ExhibitId } from '../data/exhibits'
 import { artworks } from '../data/portfolio'
 import FlowExhibit from './FlowExhibit'
 import PhaseViewer from '../components/PhaseViewer'
+import ShowcaseCarousel from '../components/ShowcaseCarousel'
+import { useShowcaseAnchor } from '../hooks/useShowcaseAnchor'
+import { useFlowSettings } from '../hooks/useFlowSettings'
 import './Gallery.css'
 
 const flatByDefault = '(prefers-reduced-motion: reduce), (max-width: 640px)'
 const number = (value: number) => String(value).padStart(2, '0')
 
-function exhibitAtLocation(): ExhibitId {
-  if (window.location.hash === '#gallery-phase') return 'phase'
-  if (window.location.hash === '#gallery-mtg') return 'mtg'
-  return 'flow'
-}
+const galleryAnchors = { flow:'gallery-flow', mtg:'gallery-mtg', parallax:'gallery-parallax', phase:'gallery-phase' } as const
 
 export default function Gallery() {
   const { palette } = usePalette()
-  const exhibits = getExhibits(palette)
-  const [id, setId] = useState<ExhibitId>(exhibitAtLocation)
-  useEffect(() => {
-    const syncHash = () => {
-      if (window.location.hash === '#gallery' || window.location.hash.startsWith('#gallery-')) setId(exhibitAtLocation())
-    }
-    window.addEventListener('hashchange', syncHash)
-    return () => window.removeEventListener('hashchange', syncHash)
-  }, [])
-
-  function selectExhibit(next: ExhibitId) {
-    setId(next)
-    window.history.replaceState(window.history.state, '', `#gallery-${next}`)
-  }
+  const [id, selectExhibit] = useShowcaseAnchor<ExhibitId>('gallery', galleryAnchors, 'flow')
+  const flow = useFlowSettings()
+  const [lastView, setLastView] = useState<Partial<Record<Exhibit['id'], string>>>({})
+  const { exhibits, items } = useMemo(() => {
+    const exhibits = getExhibits(palette)
+    const items = Object.values(exhibits).map(({ id, title, thumbnail }) => ({ id, label:title, thumbnail }))
+    return { exhibits, items }
+  }, [palette])
 
   return (
     <section id="gallery" className="visual-gallery chapter" aria-labelledby="gallery-heading">
-      <span className="vg-anchor" id="gallery-flow" aria-hidden="true" />
-      <span className="vg-anchor" id="gallery-mtg" aria-hidden="true" />
-      <span className="vg-anchor" id="gallery-phase" aria-hidden="true" />
+      {Object.values(galleryAnchors).map(anchor => <span className="vg-anchor" key={anchor} id={anchor} aria-hidden="true" />)}
       <header className="section-header vg-heading">
         <h2 id="gallery-heading">Visual Gallery</h2>
         <p>视觉画廊</p>
       </header>
-      <div className="vg-workspace">
-        <div className="vg-index" role="group" aria-label="选择画廊作品">
-          {Object.values(exhibits).map(entry => (
-            <button key={entry.id} type="button" aria-pressed={id === entry.id} onClick={() => selectExhibit(entry.id)}>
-              <img src={entry.thumbnail} alt="" loading="lazy" />
-              <span>{entry.title}</span>
-              <ArrowRight className="vg-choice-arrow" size={14} aria-hidden="true" />
-            </button>
-          ))}
-        </div>
-        {id === 'flow' ? <FlowExhibit /> : <ExhibitViewer key={id} exhibit={exhibits[id]} />}
-      </div>
+      <ShowcaseCarousel items={items} activeId={id} onChange={selectExhibit} ariaLabel="画廊作品">
+        {id === 'flow' ? <FlowExhibit settings={flow} /> : (
+          <ExhibitViewer key={id} exhibit={exhibits[id]} viewId={lastView[id] ?? (id === 'parallax' ? palette : undefined)}
+            onViewChange={view => setLastView(previous => ({ ...previous, [id]: view }))} />
+        )}
+      </ShowcaseCarousel>
       {artworks.length > 0 && (
         <div className="vg-artworks">
           {artworks.map(art => (
@@ -70,8 +55,10 @@ export default function Gallery() {
   )
 }
 
-function ExhibitViewer({ exhibit }: { exhibit: Exhibit }) {
-  const [selected, setSelected] = useState(0)
+type ViewerProps = { exhibit: Exhibit; viewId?: string; onViewChange: (id: string) => void }
+
+function ExhibitViewer({ exhibit, viewId, onViewChange }: ViewerProps) {
+  const uid = useId()
   const [stacked, setStacked] = useState(() => !window.matchMedia(flatByDefault).matches)
   const [zoomed, setZoomed] = useState(false)
   const [compare, setCompare] = useState(false)
@@ -85,6 +72,7 @@ function ExhibitViewer({ exhibit }: { exhibit: Exhibit }) {
   const swipe = useRef<{ id: number; x: number; y: number; vertical: boolean } | null>(null)
   const suppressTap = useRef(false)
   const { views } = exhibit
+  const selected = Math.max(0, views.findIndex(view => view.id === viewId))
   const view = views[selected]
   const isArt = exhibit.id === 'phase'
   const offsetView = (index: number, step: number) => (index + step + views.length) % views.length
@@ -97,7 +85,7 @@ function ExhibitViewer({ exhibit }: { exhibit: Exhibit }) {
   }, [])
 
   function chooseView(index: number) {
-    setSelected(index)
+    onViewChange(views[index].id)
     setCompare(false)
     setZoomed(false)
     imageViewport.current?.scrollTo(0, 0)
@@ -173,7 +161,7 @@ function ExhibitViewer({ exhibit }: { exhibit: Exhibit }) {
             <button
               key={entry.id}
               type="button" role="tab" aria-selected={selected === index}
-              aria-controls="exhibit-panel" id={`vault-tab-${entry.id}`} tabIndex={selected === index ? 0 : -1}
+              aria-controls={`${uid}-panel`} id={`${uid}-${entry.id}`} tabIndex={selected === index ? 0 : -1}
               onClick={() => chooseView(index)}
             >
               <img src={entry.src} alt="" width={64} height={40} loading="lazy" />
@@ -182,7 +170,7 @@ function ExhibitViewer({ exhibit }: { exhibit: Exhibit }) {
             </button>
           ))}
         </div>
-        <div className="vg-panel" role="tabpanel" id="exhibit-panel" aria-labelledby={`vault-tab-${view.id}`}>
+        <div className="vg-panel" role="tabpanel" id={`${uid}-panel`} aria-labelledby={`${uid}-${view.id}`}>
           <div className="vg-story">
             <span className="vg-medium">{exhibit.medium}</span>
             <h3>{exhibit.title}</h3>
@@ -262,7 +250,7 @@ function ExhibitViewer({ exhibit }: { exhibit: Exhibit }) {
         </div>
       </div>
       <dialog
-        className="vg-dialog" ref={inspector} aria-labelledby="vg-dialog-title"
+        className="vg-dialog" ref={inspector} aria-labelledby={`${uid}-dialog`}
         onKeyDown={handleViewerKeys}
         onClose={() => { setZoomed(false); openButton.current?.focus({ preventScroll: true }) }}
         onClick={event => {
@@ -273,7 +261,7 @@ function ExhibitViewer({ exhibit }: { exhibit: Exhibit }) {
         }}
       >
         <div className="vg-dialog-header">
-          <h3 id="vg-dialog-title" aria-live="polite">{exhibit.title} <span>/ {view.title}</span></h3>
+          <h3 id={`${uid}-dialog`} aria-live="polite">{exhibit.title} <span>/ {view.title}</span></h3>
           <button type="button" aria-label="关闭大图" onClick={() => inspector.current?.close()}><X size={21} aria-hidden="true" /></button>
         </div>
         <div className="vg-dialog-viewport" ref={imageViewport} data-zoomed={zoomed} tabIndex={zoomed ? 0 : -1}

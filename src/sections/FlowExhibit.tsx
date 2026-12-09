@@ -1,31 +1,11 @@
-import { useEffect, useState } from 'react'
 import { Move, Pause, Play, RotateCcw } from 'lucide-react'
 import FluxField from '../components/FluxField'
 import { palettes, usePalette } from '../hooks/usePalette'
+import type { useFlowSettings } from '../hooks/useFlowSettings'
 
-const motionPreference = '(prefers-reduced-motion: reduce)'
-const initialStrength = .6
-
-export default function FlowExhibit() {
-  const [running, setRunning] = useState(() => !window.matchMedia(motionPreference).matches)
-  const [strength, setStrength] = useState(initialStrength)
+export default function FlowExhibit({ settings }: { settings: ReturnType<typeof useFlowSettings> }) {
+  const { running, strength, resetKey, setRunning, setStrength, reset } = settings
   const { palette, setPalette } = usePalette()
-  const [resetKey, setResetKey] = useState(0)
-
-  useEffect(() => {
-    const media = window.matchMedia(motionPreference)
-    const updateMotion = (event: MediaQueryListEvent) => {
-      if (event.matches) setRunning(false)
-    }
-    media.addEventListener('change', updateMotion)
-    return () => media.removeEventListener('change', updateMotion)
-  }, [])
-
-  function reset() {
-    setStrength(initialStrength)
-    setRunning(!window.matchMedia(motionPreference).matches)
-    setResetKey(key => key + 1)
-  }
 
   return (
     <article className="vg-live" aria-labelledby="vg-live-name" data-palette={palette} data-running={running}>

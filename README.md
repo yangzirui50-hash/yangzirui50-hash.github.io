@@ -13,10 +13,12 @@
 - Vector Bloom, a field of parametric curves and particles with depth-aware lighting at overlapping folds
 - Phase Form, an open metal shell with a gently turning homepage view, pointer-controlled reflections, and a full orbit viewer. Both themes include matched front and side stills for reduced motion and graphics fallback.
 - MTG Vault gallery with layered and flat views, keyboard navigation and full-resolution inspection
-- Featured project case with an on-demand video, plus expandable project entries
+- ZY Parallax gallery with full-size captures of the Ion Violet and Solar Orange homepages
+- Visual Gallery and Selected Projects rotate horizontally every eight seconds while on screen, with manual selection, previous/next and pause controls.
+- Project pages for MTG Vault and ZY Parallax share a layout. Dragon Universe has a reserved page for future work.
 - Filterable, progressively disclosed skills after six items
 - Scroll-aware navigation and reading progress
-- Accessible mobile menu and reduced-motion support
+- Persistent mobile section navigation and reduced-motion support
 - Automatic deployment through GitHub Actions
 
 ## Stack
@@ -48,7 +50,7 @@ npm run build
 - `src/data/skills.ts`: skills, categories and progressive disclosure
 - `public/media/`: sculpture renders, glTF model, HDR lighting, demonstration screenshots and project film
 
-The gallery accepts additional artwork records without a fixed item count. Projects support optional links and different structure visualizations. Skills automatically gain category filters and expand/collapse controls when there are more than six items.
+The gallery accepts additional artwork records without a fixed item count. Project links can point directly to `#mtg-vault`, `#zy-parallax` or `#dragon-universe`. Skills automatically gain category filters and expand/collapse controls when there are more than six items.
 
 ## Project structure
 

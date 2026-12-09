@@ -33,6 +33,21 @@ const vaultViews = [
 
 export type PhaseAngle = 'front' | 'side'
 
+export const parallaxViews = {
+  ion: {
+    id: 'ion', title: '离子紫首页',
+    description: '紫、粉、蓝的高光沿着金属曲面展开，画廊里的流线延续同一组色彩。',
+    src: '/media/zy-parallax-project.webp', width: 1440, height: 900,
+    alt: 'ZY Parallax 离子紫首页，左侧是个人简介，右侧是紫蓝色金属曲壳，下方为交互画廊。',
+  },
+  solar: {
+    id: 'solar', title: '日冕橙首页',
+    description: '日冕橙让同一件雕塑呈现珊瑚红和琥珀色反光，导航与画廊的强调色也随之改变。',
+    src: '/media/zy-parallax-solar.webp', width: 1440, height: 900,
+    alt: 'ZY Parallax 日冕橙首页，金属雕塑和画廊流线呈现暖橙、金黄与珊瑚红。',
+  },
+} as const
+
 export function phaseViews(palette: Palette) {
   return [
     {
@@ -74,6 +89,16 @@ export function getExhibits(palette: Palette) {
       link: '#mtg-vault',
       linkLabel: '项目详情',
     },
+    parallax: {
+      id: 'parallax',
+      title: 'ZY Parallax',
+      subtitle: '个人作品集网站',
+      medium: '网页设计 / 交互作品',
+      thumbnail: parallaxViews[palette].src,
+      views: Object.values(parallaxViews),
+      link: '#zy-parallax',
+      linkLabel: '项目详情',
+    },
     phase: {
       id: 'phase',
       title: 'Phase Form',
@@ -86,4 +111,4 @@ export function getExhibits(palette: Palette) {
 }
 
 export type ExhibitId = keyof ReturnType<typeof getExhibits>
-export type Exhibit = ReturnType<typeof getExhibits>['mtg' | 'phase']
+export type Exhibit = ReturnType<typeof getExhibits>[Exclude<ExhibitId, 'flow'>]

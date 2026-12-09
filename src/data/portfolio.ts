@@ -50,28 +50,28 @@ export const artworks: Artwork[] = []
 export const projects: Project[] = [
   mtg,
   {
-    id: '01',
+    id: 'zy-parallax',
     title: 'ZY Parallax',
     chineseTitle: '个人作品集网站',
-    description: '用于整理软件项目、视觉实验与公开联系信息的个人网站。',
+    description: '将独立软件与实时生成艺术收进同一个作品集。在首页移动光线，观察金属曲壳的起伏，再到画廊拖动涡旋，改变流线的方向。',
     status: '已上线',
     visual: 'site',
-    tags: ['React', 'TypeScript', 'GitHub Pages'],
+    tags: ['React', 'TypeScript', 'Three.js', 'GitHub Pages'],
     links: [
       {
-        label: 'View repository',
+        label: '查看源码',
         href: 'https://github.com/yangzirui50-hash/yangzirui50-hash.github.io',
       },
     ],
   },
   {
-    id: '02',
+    id: 'dragon-universe',
     title: 'Dragon Universe',
-    chineseTitle: '龙族世界观网站',
-    description: '一个规划中的综合性世界观网站，未来计划整合角色、势力、时间线、视觉设定与关联检索，逐步形成完整的内容生态。',
+    chineseTitle: '',
+    description: '',
     status: '规划中',
     visual: 'ecosystem',
-    tags: ['Content Architecture', 'Worldbuilding', 'Web Experience'],
+    tags: [],
     links: [],
   },
 ]
