@@ -187,10 +187,14 @@ body:has(:is(.flow-dialog,.vg-dialog)[open]) { overflow:hidden; }
   .exhibition-title span, .vg-live-title > span { font-size:.64rem; }
   .exhibition-switch { top:12px; right:10px; }
   .exhibition-switch button { padding-inline:10px; min-height:38px; }
-  .vg-live-actions { top:10px; right:6px; gap:2px; }
+  .vg-live-stage { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto minmax(165px,1fr) auto; }
+  .vg-live-title { position:static; align-self:center; padding:9px 0 5px 10px; }
+  .vg-live-title h3 { font-size:clamp(1rem,4.3vw,1.3rem); margin-top:4px; }
+  .vg-live-actions { position:static; align-self:center; padding-right:5px; gap:2px; }
   .vg-live-actions button { padding-inline:6px; min-height:40px; background:#121019d9; font-size:.68rem; gap:3px; }
   .vg-live-actions button svg { width:13px; }
-  .vg-live-foot { inset:auto 7px 0 9px; }
+  .vg-live-art { position:relative; grid-column:1/-1; }
+  .vg-live-foot { position:static; grid-column:1/-1; padding:0 8px; }
   .vg-live-foot p, .vg-flow-project { font-size:.66rem; }
   .vg-live-hint { gap:4px; }
   .vg-live-hint svg { display:none; }
@@ -213,12 +217,16 @@ body:has(:is(.flow-dialog,.vg-dialog)[open]) { overflow:hidden; }
   .print-edition span { font-size:.66rem; }
   .print-preview { width:min(100%,450px); max-width:none; }
   .print-preview img { width:100%; max-height:none; height:auto; aspect-ratio:1.6; object-fit:cover; }
+  .print-surface[data-view='overview'] .print-preview img { aspect-ratio:600 / 237; object-fit:contain; }
   .fold-tone { bottom:6px; }
   .vg-dialog { width:100%; height:100dvh; border:none; }
   .flow-dialog-actions button { min-height:42px; padding-inline:9px; }
 }
 @media (max-width:360px) {
-  .vg-live-title h3 { font-size:1.07rem; }
-  .vg-live-foot { align-items:flex-start; flex-direction:column; gap:0; bottom:3px; }
-  .vg-flow-project { min-height:32px; }
+  .vg-live-title h3 { font-size:1rem; }
+  .vg-live-title { padding-left:7px; }
+  .vg-live-foot p, .vg-flow-project { font-size:.61rem; }
+  .vg-flow-project { min-height:36px; }
+  .print-edition strong { font-size:.79rem; white-space:normal; }
+  .print-edition b { display:block; }
 }

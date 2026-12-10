@@ -8,13 +8,13 @@ export const vaultViews = [
   },
   {
     id: 'overview', title: '收藏估值', src: '/media/mtg-overview.webp', width: 1585, height: 892,
-    mobile: '/media/mtg-value-detail.webp',
+    mobile: '/media/mtg-value-detail.webp?v=2',
     alt: '示例收藏参考总值 2,400 元，4 张卡中有 2 张已计价，下方折线记录历次估值。',
     detail: '示例收藏中，2 张已取得参考价的卡合计 ¥2,400.00。',
   },
   {
     id: 'pnl', title: '参考盈亏', src: '/media/mtg-pnl.webp', width: 1424, height: 862,
-    mobile: '/media/mtg-pnl-detail.webp',
+    mobile: '/media/mtg-pnl-detail.webp?v=2',
     alt: '持仓参考盈亏走势图，在有记录的日期标注盈亏；选中日期的参考盈亏为 400 元。',
     detail: '选中日期有 2 张卡可核算盈亏，参考收益为 ¥400.00。',
   },
