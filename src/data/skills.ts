@@ -17,18 +17,18 @@ export const skillCategoryLabels: Record<SkillFilter, string> = {
 }
 
 export const skills: Skill[] = [
-  { name: '分镜与调度', note: '用 KSR 分镜工作流把剧本拆成镜头，安排视线、走位和动作停顿。', category: 'visual', project: '彼岸余烬' },
-  { name: 'Blender', note: '搭建三维白模，从不同机位预演双人走位和道具交接。', category: 'tools', project: '彼岸余烬' },
-  { name: 'Midjourney', note: '为《断冠》制作长廊空景参考，在同一段表演中比较两种窗光效果。', category: 'tools', project: '彼岸余烬' },
-  { name: 'GPT Image', note: '为黑发女军官制作角色四宫格，核对不同视角下的脸型和银甲细节。', category: 'tools', project: '彼岸余烬' },
-  { name: 'Seedance 2.5', note: '将角色和场景参考图送入即梦，试拍动作镜头并检查表演节奏。', category: 'tools', project: '彼岸余烬' },
-  { name: '剪辑与声音', note: '为 68 秒开场制作有声纸剪，用对白和动作停顿确定切点。', category: 'visual', project: '彼岸余烬' },
-  { name: '镜头连续性', note: '逐帧对照前后镜头，检查人物姿势、持物手和服装能否接上。', category: 'visual', project: '彼岸余烬' },
-  { name: '二维特效合成', note: '把金尘、火焰和水流叠回同一段底片，对照接触位置、反光与折射。', category: 'visual', project: '彼岸余烬' },
-  { name: 'FFmpeg', note: '在实际剪点前后解码抽帧，制作画面对照表供审片。', category: 'tools', project: '彼岸余烬' },
-  { name: 'Python', status: '学习中', note: '为镜头交接工具编写校验脚本和回归测试，标出改剪后需要复核的记录。', category: 'programming', project: '彼岸余烬' },
-  { name: 'C', status: '学习中', note: '语言基础与编程思维', category: 'programming' },
-  { name: 'Git', status: '学习中', note: '版本管理与协作基础', category: 'tools' },
+  { name: '分镜与调度', note: '规划镜头顺序、机位和人物走位。', category: 'visual', project: '彼岸余烬' },
+  { name: 'Blender', note: '三维建模、动画与渲染。', category: 'tools', project: '彼岸余烬' },
+  { name: 'Midjourney', note: '根据文字提示生成图像，探索视觉风格。', category: 'tools', project: '彼岸余烬' },
+  { name: 'GPT Image', note: '根据描述生成图像或编辑已有图片。', category: 'tools', project: '彼岸余烬' },
+  { name: 'Seedance 2.5', note: '根据文字或参考图生成视频。', category: 'tools', project: '彼岸余烬' },
+  { name: '剪辑与声音', note: '编排画面、对白和音效，控制影片节奏。', category: 'visual', project: '彼岸余烬' },
+  { name: '镜头连续性', note: '让相邻镜头的动作、视线和空间关系保持连贯。', category: 'visual', project: '彼岸余烬' },
+  { name: '二维特效合成', note: '将多层画面和特效素材合成为一个镜头。', category: 'visual', project: '彼岸余烬' },
+  { name: 'FFmpeg', note: '音视频转码、裁切与抽帧。', category: 'tools', project: '彼岸余烬' },
+  { name: 'Python', status: '学习中', note: '编写自动化脚本、处理数据和开发应用。', category: 'programming', project: '彼岸余烬' },
+  { name: 'C', status: '学习中', note: '开发系统软件和嵌入式程序。', category: 'programming' },
+  { name: 'Git', status: '学习中', note: '记录代码变更，支持分支管理和多人协作。', category: 'tools' },
 ]
 
 export function getSkillsView(items: Skill[], filter: SkillFilter, expanded: boolean, limit = 6) {
