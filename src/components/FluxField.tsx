@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { observeArtworkExposure } from '../lib/artworkExposure'
 import './FluxField.css'
 
 import type { Palette } from '../hooks/usePalette'
@@ -41,6 +42,7 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
   let frontDepth = new Float32Array(0)
   let laneLight = new Float32Array(0)
   let lightRidge = new Float32Array(0)
+  let depthContrast = 0
   let depthWidth = 1,
     depthHeight = 1,
     gridScale = 1
@@ -50,6 +52,7 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
     last = 0,
     elapsed = 0,
     visible = false,
+    exposed = true,
     disposed = false
   let vortexX = 0.5,
     vortexY = 0.5,
@@ -275,7 +278,8 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
     const b = clip(1 - (frontDepth[cell + 1] - limit) * 7, 0.14, 1)
     const c = clip(1 - (frontDepth[cell + depthWidth] - limit) * 7, 0.14, 1)
     const d = clip(1 - (frontDepth[cell + depthWidth + 1] - limit) * 7, 0.14, 1)
-    return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy
+    const visible = (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy
+    return visible * (1 - depthContrast * (1 - visible) * 0.68)
   }
   function drawFilaments(unit: number) {
     const depthBands = 5,
@@ -322,8 +326,9 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
         const z = (depths[a] + depths[b]) * 0.5
         const front = clip(0.52 + z * 0.78, 0, 1)
         const visibility = transmission((x + endX) * 0.5, (y + endY) * 0.5, z)
+        const depthLight = 1 + depthContrast * (front - 0.56) * 0.38
         const exposure =
-          visibility *
+          visibility * depthLight *
           (laneLight[lane] * (0.63 + 0.51 * front) * (0.32 + 0.68 * coverage) +
             0.48 * spine +
             (litEdge ? 0.08 : 0))
@@ -335,7 +340,7 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
         else path.lineTo(endX, endY)
         previousBucket = bucket
         if (litEdge) {
-          const glowBand = Math.round(visibility * (0.5 + front * 0.5) * (lightBands - 1))
+          const glowBand = Math.round(visibility * Math.min(1, (0.5 + front * 0.5) * depthLight) * (lightBands - 1))
           const glow = glows[glowBand] ?? (glows[glowBand] = new Path2D())
           if (previousGlow !== glowBand) glow.moveTo(x, y)
           glow.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, endX, endY)
@@ -345,7 +350,8 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
           // Grazing angles collect light along a narrow caustic. Its envelope
           // follows the folds and the same depth test as the foreground fibers.
           const folded = 1 - Math.min(1, coverage * 1.7)
-          const band = Math.round(folded * folded * visibility * (lightBands - 1))
+          const rearShadow = 1 - depthContrast * (1 - front) * 0.54
+          const band = Math.round(folded * folded * visibility * rearShadow * (lightBands - 1))
           if (band > 0) {
             const caustic = caustics[band] ?? (caustics[band] = new Path2D())
             if (previousCaustic !== band) caustic.moveTo(x, y)
@@ -397,6 +403,10 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
   function draw(dt: number) {
     if (!positions.length) return
     const strength = clip(options.strength > 1 ? options.strength / 100 : options.strength, 0, 1)
+    // As the vortex tightens, suppress backlit spill behind the foremost fold.
+    // Keep the default exposure, full-strength deformation and all sample counts.
+    const highStrength = clip((strength - 0.68) / 0.32, 0, 1)
+    depthContrast = highStrength * highStrength * (3 - 2 * highStrength)
     geometry(strength)
     buildDepthBuffer()
     const unit = clip(scale / 245, 0.65, 1.4)
@@ -456,7 +466,7 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
   }
   function tick(now: number) {
     frame = 0
-    if (disposed || !visible || document.hidden) {
+    if (disposed || !visible || !exposed || document.hidden) {
       last = 0
       return
     }
@@ -473,10 +483,10 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
     if (options.running) frame = requestAnimationFrame(tick)
   }
   function invalidate() {
-    if (!frame && !disposed && visible && !document.hidden) frame = requestAnimationFrame(tick)
+    if (!frame && !disposed && visible && exposed && !document.hidden) frame = requestAnimationFrame(tick)
   }
   function activity() {
-    if (!visible || document.hidden) {
+    if (!visible || !exposed || document.hidden) {
       if (frame) cancelAnimationFrame(frame)
       frame = 0
       last = 0
@@ -536,6 +546,10 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
     activity()
   })
   const sizeObserver = new ResizeObserver(resize)
+  const stopExposure = observeArtworkExposure(canvas, value => {
+    exposed = value
+    activity()
+  })
   observer.observe(canvas)
   sizeObserver.observe(canvas)
   document.addEventListener('visibilitychange', activity)
@@ -560,6 +574,7 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
       cancelAnimationFrame(frame)
       sizeObserver.disconnect()
       observer.disconnect()
+      stopExposure()
       document.removeEventListener('visibilitychange', activity)
       canvas.removeEventListener('pointerdown', pointerDown)
       canvas.removeEventListener('pointermove', pointerMove)

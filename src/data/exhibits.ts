@@ -1,35 +1,24 @@
-import { mtg } from './mtg'
 import type { Palette } from '../hooks/usePalette'
 
-const vaultViews = [
+export const vaultViews = [
   {
-    id: 'overview',
-    title: '收藏概览',
-    description: '把收藏规模、参考总值和价值走势放在同一屏，先读全貌，再查看每张卡牌的记录。',
-    src: '/media/mtg-overview.webp',
-    alt: '秘藏的收藏概览界面，上方并列展示参考总值、盈亏与卡牌数量，下方呈现价值走势。',
-    width: 1585,
-    height: 892,
+    id: 'printings', title: '印次对照', src: '/media/mtg-printings.webp', width: 580, height: 464,
+    alt: '双星大师的 Mox Opal，标准边框编号 275，无边框编号 362。',
+    detail: '同一张 Mox Opal，在双星大师中有两种插画与边框。',
   },
   {
-    id: 'collection',
-    title: '卡牌清单',
-    description: '按系列展开收藏，逐张核对卡牌的印次、语言、闪面和品相。',
-    src: '/media/mtg-collection.webp',
-    alt: '我的卡牌界面将评级卡与裸卡分组，逐行列出版本、收藏规格、数量和价格依据。',
-    width: 1585,
-    height: 892,
+    id: 'overview', title: '收藏估值', src: '/media/mtg-overview.webp', width: 1585, height: 892,
+    mobile: '/media/mtg-value-detail.webp',
+    alt: '示例收藏参考总值 2,400 元，4 张卡中有 2 张已计价，下方折线记录历次估值。',
+    detail: '示例收藏中，2 张已取得参考价的卡合计 ¥2,400.00。',
   },
   {
-    id: 'pnl',
-    title: '资产与盈亏',
-    description: '按日期核对批次成本与参考盈亏，缺少报价的日期保留空白。',
-    src: '/media/mtg-pnl.webp',
-    alt: '资产与盈亏界面用时间走势图展示已有历史报价，保留缺少报价的日期。',
-    width: 1424,
-    height: 862,
+    id: 'pnl', title: '参考盈亏', src: '/media/mtg-pnl.webp', width: 1424, height: 862,
+    mobile: '/media/mtg-pnl-detail.webp',
+    alt: '持仓参考盈亏走势图，在有记录的日期标注盈亏；选中日期的参考盈亏为 400 元。',
+    detail: '选中日期有 2 张卡可核算盈亏，参考收益为 ¥400.00。',
   },
-]
+] as const
 
 export type PhaseAngle = 'front' | 'side'
 
@@ -71,44 +60,14 @@ export function phaseViews(palette: Palette) {
   ] as const
 }
 
-export function getExhibits(palette: Palette) {
-  const sculptureViews = phaseViews(palette)
-  return {
-    flow: {
-      id: 'flow',
-      title: 'Vector Bloom',
-      thumbnail: `/media/vector-bloom-${palette}.webp`,
-    },
-    mtg: {
-      id: 'mtg',
-      title: mtg.title,
-      subtitle: mtg.chineseTitle,
-      medium: '产品界面 / 示例数据',
-      thumbnail: vaultViews[0].src,
-      views: vaultViews,
-      link: '#mtg-vault',
-      linkLabel: '项目详情',
-    },
-    parallax: {
-      id: 'parallax',
-      title: 'ZY Parallax',
-      subtitle: '个人作品集网站',
-      medium: '网页设计 / 交互作品',
-      thumbnail: parallaxViews[palette].src,
-      views: Object.values(parallaxViews),
-      link: '#zy-parallax',
-      linkLabel: '项目详情',
-    },
-    phase: {
-      id: 'phase',
-      title: 'Phase Form',
-      subtitle: '曲壳雕塑',
-      medium: '数字艺术 / 三维渲染',
-      thumbnail: sculptureViews[0].src,
-      views: sculptureViews,
-    },
-  } as const
-}
+export const galleryAnchors = { flow: 'gallery-flow', fold: 'gallery-fold', mtg: 'gallery-mtg' } as const
+export const galleryAliases = { 'gallery-phase': 'fold', 'gallery-parallax': 'fold' } as const
+export type ExhibitId = keyof typeof galleryAnchors
 
-export type ExhibitId = keyof ReturnType<typeof getExhibits>
-export type Exhibit = ReturnType<typeof getExhibits>[Exclude<ExhibitId, 'flow'>]
+export function getExhibits(palette: Palette) {
+  return [
+    { id: 'flow', label: 'Vector Bloom', thumbnail: '/media/exhibit-flow-' + palette + '-thumb.webp' },
+    { id: 'fold', label: '折面光场', thumbnail: '/media/exhibit-fold-' + palette + '-thumb.webp' },
+    { id: 'mtg', label: '印次之间', thumbnail: '/media/exhibit-print-thumb.webp' },
+  ] as const
+}

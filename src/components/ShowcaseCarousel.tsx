@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
-import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Link2, Pause, Play, X } from 'lucide-react'
 import './ShowcaseCarousel.css'
 
 const dwell = 8000
@@ -8,12 +8,14 @@ const reducedMotion = '(prefers-reduced-motion: reduce)'
 const ownsGesture = 'button,a,input,select,textarea,label,summary,canvas,video,dialog,[role="tab"],[role="slider"],[contenteditable="true"]'
 
 type ChangeReason = 'auto' | 'manual'
-type Item<Id extends string> = { id: Id; label: string; thumbnail?: string }
+type Item<Id extends string> = { id: Id; label: string; thumbnail?: string; autoplay?: boolean }
 type Props<Id extends string> = {
   items: readonly Item<Id>[]
   activeId: Id
   onChange: (id: Id, reason: ChangeReason) => void
   ariaLabel: string
+  deepLinkVersion?: number
+  getShareHash?: (id: Id) => string
   children: ReactNode
   className?: string
 }
@@ -36,30 +38,43 @@ function lastFrame(slide: HTMLElement) {
   return snapshot
 }
 
-export default function ShowcaseCarousel<Id extends string>({ items, activeId, onChange, ariaLabel, children, className = '' }: Props<Id>) {
+export default function ShowcaseCarousel<Id extends string>({
+  items, activeId, onChange, ariaLabel, deepLinkVersion = 0, getShareHash, children, className = '',
+}: Props<Id>) {
   const stage = useRef<HTMLDivElement>(null)
   const slide = useRef<HTMLDivElement>(null)
   const ghost = useRef<HTMLDivElement>(null)
   const toolbar = useRef<HTMLDivElement>(null)
+  const share = useRef<HTMLDialogElement>(null)
   const stageId = useId()
+  const shareId = useId()
   const index = items.findIndex(item => item.id === activeId)
   const transition = useRef<{ next: Id; direction: number; height: number; snapshot: HTMLElement } | null>(null)
   const swipe = useRef<{ id: number; x: number; y: number } | null>(null)
   const [reduced, setReduced] = useState(() => window.matchMedia(reducedMotion).matches)
-  const [autoplay, setAutoplay] = useState(() => !window.matchMedia(reducedMotion).matches)
+  const [playback, setPlayback] = useState(() => !window.matchMedia(reducedMotion).matches)
+  const [playedLinkVersion, setPlayedLinkVersion] = useState(0)
   const [visible, setVisible] = useState(false)
   const [available, setAvailable] = useState(false)
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   const [touching, setTouching] = useState(false)
   const [announcement, setAnnouncement] = useState('')
-  const running = autoplay && visible && available && !hovered && !focused && !touching && items.length > 1
+  const [copiedId, setCopiedId] = useState<Id | null>(null)
+  const [shareURL, setShareURL] = useState('')
+  const copyReset = useRef<number | undefined>(undefined)
+  const selectableCount = items.filter(item => item.autoplay !== false).length
+  const manualOnly = items[index]?.autoplay === false
+  const autoplay = playback && playedLinkVersion === deepLinkVersion
+  const running = autoplay && !manualOnly && visible && available && !hovered && !focused && !touching && selectableCount > 1
+
+  useEffect(() => () => window.clearTimeout(copyReset.current), [])
 
   useEffect(() => {
     const media = window.matchMedia(reducedMotion)
     const onMotion = () => {
       setReduced(media.matches)
-      if (media.matches) setAutoplay(false)
+      if (media.matches) setPlayback(false)
     }
     const updatePage = () => setAvailable(!document.hidden && !document.querySelector('dialog[open]'))
     const dialogs = new MutationObserver(updatePage)
@@ -67,15 +82,31 @@ export default function ShowcaseCarousel<Id extends string>({ items, activeId, o
     document.addEventListener('visibilitychange', updatePage)
     media.addEventListener('change', onMotion)
     updatePage()
-    const observer = new IntersectionObserver(([entry]) => {
-      const readableHeight = Math.min(entry.boundingClientRect.height, entry.rootBounds?.height ?? window.innerHeight)
-      setVisible(entry.isIntersecting && entry.intersectionRect.height >= readableHeight * .35)
-    }, {
-      threshold: [0, .1, .2, .3, .35, .5, .75, 1], rootMargin: '-82px 0px 0px',
-    })
+    let frame = 0
+    const header = document.querySelector('.site-header')
+    const updateStage = () => {
+      frame = 0
+      const rect = stage.current?.getBoundingClientRect()
+      if (!rect) return
+      const viewport = window.innerHeight
+      const headerBottom = header?.getBoundingClientRect().bottom ?? 0
+      const readableHeight = Math.min(rect.height, viewport - headerBottom)
+      const onscreen = Math.min(rect.bottom, viewport) - Math.max(rect.top, headerBottom)
+      setVisible(readableHeight > 0 && rect.top < viewport * .5 && onscreen >= readableHeight * .55)
+    }
+    const scheduleStage = () => {
+      if (!frame) frame = window.requestAnimationFrame(updateStage)
+    }
+    const observer = new ResizeObserver(scheduleStage)
     if (stage.current) observer.observe(stage.current)
+    window.addEventListener('scroll', scheduleStage, { passive: true })
+    window.addEventListener('resize', scheduleStage)
+    scheduleStage()
     return () => {
       observer.disconnect()
+      window.cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', scheduleStage)
+      window.removeEventListener('resize', scheduleStage)
       dialogs.disconnect()
       document.removeEventListener('visibilitychange', updatePage)
       media.removeEventListener('change', onMotion)
@@ -97,8 +128,12 @@ export default function ShowcaseCarousel<Id extends string>({ items, activeId, o
   }, [items, activeId, reduced, onChange])
 
   const advance = useCallback((step: number, reason: ChangeReason) => {
-    select((index + step + items.length) % items.length, step, reason)
-  }, [index, items.length, select])
+    let next = (index + step + items.length) % items.length
+    if (reason === 'auto') {
+      while (next !== index && items[next].autoplay === false) next = (next + 1) % items.length
+    }
+    select(next, step, reason)
+  }, [index, items, select])
 
   useEffect(() => {
     if (!running) return
@@ -137,7 +172,7 @@ export default function ShowcaseCarousel<Id extends string>({ items, activeId, o
   function keys(event: KeyboardEvent<HTMLElement>) {
     const target = event.target as HTMLElement
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
-    if (target !== stage.current && !toolbar.current?.contains(target)) return
+    if (target !== stage.current && !target.closest('.showcase-index, .showcase-controls')) return
     const count = items.length
     let next: number, direction: number
     switch (event.key) {
@@ -167,8 +202,25 @@ export default function ShowcaseCarousel<Id extends string>({ items, activeId, o
     if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.5) advance(dx < 0 ? 1 : -1, 'manual')
   }
 
+  async function copyLink() {
+    if (!getShareHash) return
+    const url = new URL(location.href)
+    url.hash = getShareHash(activeId)
+    try {
+      await navigator.clipboard.writeText(url.href)
+      setCopiedId(activeId)
+      setAnnouncement(`已复制 ${items[index].label} 的链接`)
+      window.clearTimeout(copyReset.current)
+      copyReset.current = window.setTimeout(() => setCopiedId(null), 2200)
+    } catch {
+      setShareURL(url.href)
+      share.current?.showModal()
+    }
+  }
+
   if (index < 0) return null
-  const status = !autoplay ? '已暂停' : touching || focused ? '操作中暂停' : hovered ? '悬停暂停' : '每 8 秒'
+  const status = manualOnly ? '手动浏览' : !autoplay ? '已暂停' : touching || focused ? '操作中暂停' : hovered ? '悬停暂停' : '每 8 秒'
+  const playLabel = autoplay ? '暂停轮播' : '播放轮播'
   return (
     <div className={`showcase-carousel ${className}`.trim()} role="region" aria-roledescription="轮播" aria-label={ariaLabel}
       data-active={activeId} data-autoplay={autoplay} data-running={running} onKeyDown={keys}
@@ -185,14 +237,21 @@ export default function ShowcaseCarousel<Id extends string>({ items, activeId, o
           ))}
         </div>
         <div className="showcase-transport">
+          {getShareHash && <button type="button" className="showcase-share" aria-label="复制当前作品链接" onClick={() => void copyLink()}>
+            {copiedId === activeId ? <Check size={15} aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}
+            <span>{copiedId === activeId ? '已复制' : '复制链接'}</span>
+          </button>}
           <span className="showcase-state">{status}</span>
           <div className="showcase-controls" role="group" aria-label="轮播控制">
-          <button type="button" aria-label="上一项" aria-controls={stageId} title="上一项" onClick={() => advance(-1, 'manual')}><ChevronLeft size={17} /></button>
-          <button type="button" aria-label={autoplay ? '暂停自动切换' : '播放自动切换'}
-            title={autoplay ? '暂停自动切换（每 8 秒）' : '播放自动切换（每 8 秒）'} onClick={() => { setAutoplay(!autoplay); setFocused(false) }}>
-            {autoplay ? <Pause size={14} /> : <Play size={14} />}
-          </button>
-          <button type="button" aria-label="下一项" aria-controls={stageId} title="下一项" onClick={() => advance(1, 'manual')}><ChevronRight size={17} /></button>
+            <button type="button" aria-label="上一项" aria-controls={stageId} title="上一项" onClick={() => advance(-1, 'manual')}><ChevronLeft size={17} /></button>
+            <button type="button" className="showcase-play" aria-label={manualOnly ? '手动浏览' : playLabel} aria-controls={stageId}
+              title={manualOnly ? '此项目可手动浏览' : `${playLabel}（每 8 秒）`}
+              disabled={manualOnly || selectableCount < 2}
+              onClick={() => { setPlayback(!autoplay); setPlayedLinkVersion(deepLinkVersion); setFocused(false) }}>
+              {autoplay ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+              <span>{manualOnly ? '手动浏览' : playLabel}</span>
+            </button>
+            <button type="button" aria-label="下一项" aria-controls={stageId} title="下一项" onClick={() => advance(1, 'manual')}><ChevronRight size={17} /></button>
           </div>
         </div>
       </div>
@@ -205,6 +264,15 @@ export default function ShowcaseCarousel<Id extends string>({ items, activeId, o
         <div ref={slide} className="showcase-slide" key={activeId}>{children}</div>
         <div ref={ghost} className="showcase-ghost" aria-hidden="true" inert />
       </div>
+      {getShareHash && <dialog className="showcase-share-dialog" ref={share} aria-labelledby={shareId}>
+        <form method="dialog">
+          <div>
+            <h3 id={shareId}>当前作品链接</h3>
+            <button type="submit" aria-label="关闭链接窗口"><X size={18} aria-hidden="true" /></button>
+          </div>
+          <input aria-label="作品链接，选择后可复制" value={shareURL} readOnly onFocus={event => event.target.select()} />
+        </form>
+      </dialog>}
       <span className="sr-only" role="status">{announcement}</span>
     </div>
   )

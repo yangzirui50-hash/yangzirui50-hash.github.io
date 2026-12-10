@@ -14,6 +14,11 @@ export type Project = {
   visual: 'site' | 'ecosystem' | 'generic' | 'product'
   tags: string[]
   links: ProjectLink[]
+  caseStudy?: {
+    audience: string
+    problem: string
+    outcome: string
+  }
 }
 
 export type Artwork = {
@@ -48,7 +53,14 @@ export const practiceAreas = [
 export const artworks: Artwork[] = []
 
 export const projects: Project[] = [
-  mtg,
+  {
+    ...mtg,
+    caseStudy: {
+      audience: '需要盘点实物卡的万智牌收藏者。',
+      problem: '同名卡有不同印次与价格，多次买入后很难核对成本。',
+      outcome: '按系列和编号区分印次，从持仓盈亏追溯每个购入批次。',
+    },
+  },
   {
     id: 'zy-parallax',
     title: 'ZY Parallax',
@@ -63,6 +75,11 @@ export const projects: Project[] = [
         href: 'https://github.com/yangzirui50-hash/yangzirui50-hash.github.io',
       },
     ],
+    caseStudy: {
+      audience: '想了解我的开发与视觉作品的访客。',
+      problem: '一张静态截图很难解释流线怎样运动、金属折面怎样受光。',
+      outcome: '用 Canvas 和 Three.js 在浏览器实时绘制，让访客直接改变涡旋和观察视角。',
+    },
   },
   {
     id: 'dragon-universe',

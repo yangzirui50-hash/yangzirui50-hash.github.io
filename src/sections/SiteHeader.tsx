@@ -30,13 +30,17 @@ export default function SiteHeader() {
       .map((item) => document.getElementById(item.href.slice(1)))
       .filter((section): section is HTMLElement => Boolean(section))
     let frame = 0
+    let lastScroll = window.scrollY
+    let scrollInputUntil = 0
 
     const updateActiveSection = () => {
       const marker = Math.max(110, window.innerHeight * 0.3)
       let current = ''
       let nearest = -Infinity
+      let chosenInView = false
       for (const section of sections) {
-        const top = section.getBoundingClientRect().top
+        const { top, bottom } = section.getBoundingClientRect()
+        if (section.id === chosen.current) chosenInView = Math.min(bottom, window.innerHeight) > Math.max(top, 110)
         // Side-by-side chapters share a start line. An explicit anchor selects either one.
         if (top <= marker && top > nearest + 1) {
           nearest = top
@@ -45,6 +49,11 @@ export default function SiteHeader() {
       }
       const atPageBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 8
       if (atPageBottom) current = 'contact'
+      // Reaching a scroll boundary can still emit input events. Only movement out
+      // of the selected chapter should discard an explicit choice.
+      const moved = Math.abs(window.scrollY - lastScroll) > 0.5
+      if (moved && performance.now() < scrollInputUntil && !chosenInView) chosen.current = ''
+      lastScroll = window.scrollY
       setActiveSection(chosen.current || current)
       frame = 0
     }
@@ -57,36 +66,35 @@ export default function SiteHeader() {
       const target = document.getElementById(location.hash.slice(1))
       const section = target?.closest('section[id]')
       chosen.current = section?.id || ''
+      scrollInputUntil = 0
       scheduleUpdate()
     }
-    const followScroll = () => {
-      if (!chosen.current) return
-      chosen.current = ''
-      scheduleUpdate()
+    const registerScrollInput = () => {
+      scrollInputUntil = performance.now() + 450
     }
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || (event.target as Element)?.closest('input,button,[role="tab"],canvas,dialog')) return
-      if (['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(event.key)) followScroll()
+      if (['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(event.key)) registerScrollInput()
     }
     syncAnchor()
     window.addEventListener('scroll', scheduleUpdate, { passive: true })
     window.addEventListener('resize', scheduleUpdate)
     window.addEventListener('hashchange', syncAnchor)
     window.addEventListener('pageshow', syncAnchor)
-    window.addEventListener('wheel', followScroll, { passive: true })
-    window.addEventListener('touchmove', followScroll, { passive: true })
+    window.addEventListener('wheel', registerScrollInput, { passive: true })
+    window.addEventListener('touchmove', registerScrollInput, { passive: true })
     window.addEventListener('keydown', onKey)
     document.documentElement.addEventListener('pointerdown', onScrollbar)
     function onScrollbar(event: PointerEvent) {
-      if (event.clientX >= document.documentElement.clientWidth) followScroll()
+      if (event.clientX >= document.documentElement.clientWidth) registerScrollInput()
     }
     return () => {
       window.removeEventListener('scroll', scheduleUpdate)
       window.removeEventListener('resize', scheduleUpdate)
       window.removeEventListener('hashchange', syncAnchor)
       window.removeEventListener('pageshow', syncAnchor)
-      window.removeEventListener('wheel', followScroll)
-      window.removeEventListener('touchmove', followScroll)
+      window.removeEventListener('wheel', registerScrollInput)
+      window.removeEventListener('touchmove', registerScrollInput)
       window.removeEventListener('keydown', onKey)
       document.documentElement.removeEventListener('pointerdown', onScrollbar)
       if (frame) window.cancelAnimationFrame(frame)

@@ -1,36 +1,48 @@
 import { useCallback, useEffect, useState } from 'react'
 
+const noAliases = {}
+
 // Automatic rotation is local to a section. A visitor's explicit selection is shareable.
 export function useShowcaseAnchor<Id extends string>(
   sectionId: string, anchors: Readonly<Record<Id, string>>, firstId: Id,
+  aliases: Readonly<Partial<Record<string, Id>>> = noAliases,
 ) {
   const resolve = useCallback(() => {
     const fragment = location.hash.slice(1)
-    if (fragment === sectionId) return firstId
     return (Object.keys(anchors) as Id[]).find(id => anchors[id] === fragment)
-  }, [anchors, firstId, sectionId])
-  const [activeId, setActiveId] = useState<Id>(() => resolve() ?? firstId)
+      ?? (Object.hasOwn(aliases, fragment) ? aliases[fragment] : undefined)
+  }, [anchors, aliases])
+  const [initialLink] = useState(resolve)
+  const [activeId, setActiveId] = useState<Id>(initialLink ?? firstId)
+  const [deepLinkVersion, setDeepLinkVersion] = useState(initialLink === undefined ? 0 : 1)
 
   useEffect(() => {
     const follow = () => {
       const next = resolve()
-      if (next !== undefined) setActiveId(next)
+      if (next !== undefined) {
+        setActiveId(next)
+        setDeepLinkVersion(version => version + 1)
+      } else if (location.hash === '#' + sectionId) setActiveId(firstId)
     }
-    // Reopening the same deep link after autoplay has moved on emits no hashchange.
+    const followHash = (event: HashChangeEvent) => {
+      // Local selections update the URL without treating them as new deep links.
+      if (event.isTrusted) follow()
+    }
+    const followRestore = (event: PageTransitionEvent) => { if (event.persisted) follow() }
     const repeat = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
       const link = event.target instanceof Element ? event.target.closest('a[href]') : null
       if (link instanceof HTMLAnchorElement && link.href === location.href && !link.target) follow()
     }
-    window.addEventListener('hashchange', follow)
-    window.addEventListener('pageshow', follow)
+    window.addEventListener('hashchange', followHash)
+    window.addEventListener('pageshow', followRestore)
     document.addEventListener('click', repeat)
     return () => {
-      window.removeEventListener('hashchange', follow)
-      window.removeEventListener('pageshow', follow)
+      window.removeEventListener('hashchange', followHash)
+      window.removeEventListener('pageshow', followRestore)
       document.removeEventListener('click', repeat)
     }
-  }, [resolve])
+  }, [resolve, firstId, sectionId])
 
   const select = useCallback((next: Id, reason: 'manual' | 'auto') => {
     setActiveId(next)
@@ -43,5 +55,5 @@ export function useShowcaseAnchor<Id extends string>(
       }
     }
   }, [anchors])
-  return [activeId, select] as const
+  return [activeId, select, deepLinkVersion] as const
 }
