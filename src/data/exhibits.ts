@@ -1,4 +1,5 @@
 import type { Palette } from '../hooks/usePalette'
+import { artworks } from './portfolio'
 
 export const vaultViews = [
   {
@@ -60,14 +61,18 @@ export function phaseViews(palette: Palette) {
   ] as const
 }
 
-export const galleryAnchors = { flow: 'gallery-flow', fold: 'gallery-fold', mtg: 'gallery-mtg' } as const
+export const galleryArtworks = new Map(artworks.map(art => ['art-' + art.id, art] as const))
+export const galleryAnchors: Record<string, string> = {
+  flow: 'gallery-flow', fold: 'gallery-fold', mtg: 'gallery-mtg',
+  ...Object.fromEntries(Array.from(galleryArtworks.keys(), id => [id, 'gallery-' + id])),
+}
 export const galleryAliases = { 'gallery-phase': 'fold', 'gallery-parallax': 'fold' } as const
-export type ExhibitId = keyof typeof galleryAnchors
 
 export function getExhibits(palette: Palette) {
   return [
     { id: 'flow', label: 'Vector Bloom', thumbnail: '/media/exhibit-flow-' + palette + '-thumb.webp' },
     { id: 'fold', label: '折面光场', thumbnail: '/media/exhibit-fold-' + palette + '-thumb.webp' },
     { id: 'mtg', label: '印次之间', thumbnail: '/media/exhibit-print-thumb.webp' },
+    ...Array.from(galleryArtworks, ([id, art]) => ({ id, label: art.title })),
   ] as const
 }

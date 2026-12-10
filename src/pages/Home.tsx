@@ -1,4 +1,5 @@
 import { useLayoutEffect } from 'react'
+import { currentAnchorId } from '../lib/anchor'
 import '../App.css'
 import '../sections.css'
 import '../interactions.css'
@@ -18,7 +19,7 @@ export default function Home() {
     // On a direct visit React may mount the target after the browser resolves the fragment.
     const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
     if (!location.hash || navigation?.type === 'back_forward') return
-    const target = document.getElementById(location.hash.slice(1))
+    const target = document.getElementById(currentAnchorId())
     target?.scrollIntoView({ block: 'start', behavior: 'instant' })
   }, [])
   return (

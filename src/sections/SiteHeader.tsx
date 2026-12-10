@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { profile } from '../data/portfolio'
+import { currentAnchorId } from '../lib/anchor'
 import { palettes, usePalette } from '../hooks/usePalette'
 import BrandGlyph from '../components/BrandGlyph'
 
@@ -63,7 +64,7 @@ export default function SiteHeader() {
     }
 
     const syncAnchor = () => {
-      const target = document.getElementById(location.hash.slice(1))
+      const target = document.getElementById(currentAnchorId())
       const section = target?.closest('section[id]')
       chosen.current = section?.id || ''
       scrollInputUntil = 0

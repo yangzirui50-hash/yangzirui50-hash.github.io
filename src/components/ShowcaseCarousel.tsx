@@ -14,6 +14,7 @@ type Props<Id extends string> = {
   activeId: Id
   onChange: (id: Id, reason: ChangeReason) => void
   ariaLabel: string
+  heading?: ReactNode
   deepLinkVersion?: number
   getShareHash?: (id: Id) => string
   children: ReactNode
@@ -39,12 +40,12 @@ function lastFrame(slide: HTMLElement) {
 }
 
 export default function ShowcaseCarousel<Id extends string>({
-  items, activeId, onChange, ariaLabel, deepLinkVersion = 0, getShareHash, children, className = '',
+  items, activeId, onChange, ariaLabel, heading, deepLinkVersion = 0, getShareHash, children, className = '',
 }: Props<Id>) {
   const stage = useRef<HTMLDivElement>(null)
   const slide = useRef<HTMLDivElement>(null)
   const ghost = useRef<HTMLDivElement>(null)
-  const toolbar = useRef<HTMLDivElement>(null)
+  const directory = useRef<HTMLDivElement>(null)
   const share = useRef<HTMLDialogElement>(null)
   const stageId = useId()
   const shareId = useId()
@@ -69,6 +70,27 @@ export default function ShowcaseCarousel<Id extends string>({
   const running = autoplay && !manualOnly && visible && available && !hovered && !focused && !touching && selectableCount > 1
 
   useEffect(() => () => window.clearTimeout(copyReset.current), [])
+
+  // Scroll only the directory. A deep link or an automatic change must never
+  // move the page, even when the carousel is below the current viewport.
+  useLayoutEffect(() => {
+    const row = directory.current
+    const button = row?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')
+    if (!row || !button) return
+    const revealSelection = () => {
+      if (row.scrollWidth <= row.clientWidth) return
+      const track = row.getBoundingClientRect()
+      const selection = button.getBoundingClientRect()
+      const peek = Math.max(0, Math.min(20, (track.width - selection.width) / 2))
+      if (selection.left < track.left + peek) row.scrollLeft += selection.left - track.left - peek
+      else if (selection.right > track.right - peek) row.scrollLeft += selection.right - track.right + peek
+    }
+    revealSelection()
+    const resize = new ResizeObserver(revealSelection)
+    resize.observe(row)
+    resize.observe(button)
+    return () => resize.disconnect()
+  }, [activeId, items])
 
   useEffect(() => {
     const media = window.matchMedia(reducedMotion)
@@ -184,7 +206,7 @@ export default function ShowcaseCarousel<Id extends string>({
     }
     event.preventDefault()
     select(next, direction, 'manual')
-    if (target.closest('.showcase-index')) toolbar.current?.querySelectorAll<HTMLButtonElement>('.showcase-index button')[next]?.focus()
+    if (target.closest('.showcase-index')) directory.current?.querySelectorAll('button')[next]?.focus({ preventScroll: true })
   }
 
   function pointerDown(event: PointerEvent<HTMLDivElement>) {
@@ -205,7 +227,7 @@ export default function ShowcaseCarousel<Id extends string>({
   async function copyLink() {
     if (!getShareHash) return
     const url = new URL(location.href)
-    url.hash = getShareHash(activeId)
+    url.hash = encodeURIComponent(getShareHash(activeId))
     try {
       await navigator.clipboard.writeText(url.href)
       setCopiedId(activeId)
@@ -219,41 +241,38 @@ export default function ShowcaseCarousel<Id extends string>({
   }
 
   if (index < 0) return null
-  const status = manualOnly ? '手动浏览' : !autoplay ? '已暂停' : touching || focused ? '操作中暂停' : hovered ? '悬停暂停' : '每 8 秒'
+  const status = touching || focused ? '操作中暂停' : hovered ? '悬停暂停' : '每 8 秒'
   const playLabel = autoplay ? '暂停轮播' : '播放轮播'
   return (
     <div className={`showcase-carousel ${className}`.trim()} role="region" aria-roledescription="轮播" aria-label={ariaLabel}
       data-active={activeId} data-autoplay={autoplay} data-running={running} onKeyDown={keys}
       onFocusCapture={event => setFocused(Boolean(stage.current?.contains(event.target)) || event.target.matches(':focus-visible'))}
       onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false) }}>
-      <div className="showcase-toolbar" ref={toolbar}>
-        <div className="showcase-index" role="group" aria-label="选择展示项">
-          {items.map((item, i) => (
-            <button key={item.id} type="button" aria-pressed={item.id === activeId} aria-controls={stageId}
-              onClick={() => select(i, i > index ? 1 : -1, 'manual')}>
-              {item.thumbnail && <img src={item.thumbnail} alt="" loading="lazy" />}
-              <span>{item.label}</span>
-            </button>
-          ))}
-        </div>
+      <div className="showcase-heading-line">
+        {heading}
         <div className="showcase-transport">
-          {getShareHash && <button type="button" className="showcase-share" aria-label="复制当前作品链接" onClick={() => void copyLink()}>
-            {copiedId === activeId ? <Check size={15} aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}
-            <span>{copiedId === activeId ? '已复制' : '复制链接'}</span>
-          </button>}
-          <span className="showcase-state">{status}</span>
-          <div className="showcase-controls" role="group" aria-label="轮播控制">
-            <button type="button" aria-label="上一项" aria-controls={stageId} title="上一项" onClick={() => advance(-1, 'manual')}><ChevronLeft size={17} /></button>
-            <button type="button" className="showcase-play" aria-label={manualOnly ? '手动浏览' : playLabel} aria-controls={stageId}
-              title={manualOnly ? '此项目可手动浏览' : `${playLabel}（每 8 秒）`}
-              disabled={manualOnly || selectableCount < 2}
-              onClick={() => { setPlayback(!autoplay); setPlayedLinkVersion(deepLinkVersion); setFocused(false) }}>
-              {autoplay ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
-              <span>{manualOnly ? '手动浏览' : playLabel}</span>
-            </button>
-            <button type="button" aria-label="下一项" aria-controls={stageId} title="下一项" onClick={() => advance(1, 'manual')}><ChevronRight size={17} /></button>
-          </div>
+          {autoplay && !manualOnly && <span className="showcase-state">{status}</span>}
+          <button type="button" className="showcase-play" aria-label={manualOnly ? '手动浏览' : playLabel} aria-controls={stageId}
+            title={manualOnly ? '此项目可手动浏览' : `${playLabel}（每 8 秒）`}
+            disabled={manualOnly || selectableCount < 2}
+            onClick={() => { setPlayback(!autoplay); setPlayedLinkVersion(deepLinkVersion); setFocused(false) }}>
+            {autoplay && !manualOnly ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+            <span>{manualOnly ? '手动浏览' : playLabel}</span>
+          </button>
         </div>
+      </div>
+      <div className="showcase-index" role="group" aria-label="选择展示项" ref={directory}
+        onPointerMove={event => { if (event.pointerType === 'mouse' || event.pointerType === 'pen') setHovered(true) }}
+        onPointerLeave={() => setHovered(false)} onTouchStart={() => setTouching(true)}
+        onTouchEnd={() => setTouching(false)} onTouchCancel={() => setTouching(false)}>
+        {items.map((item, i) => (
+          <button key={item.id} type="button" aria-pressed={item.id === activeId} aria-controls={stageId}
+            title={item.label} tabIndex={item.id === activeId ? 0 : -1}
+            onClick={() => select(i, i > index ? 1 : -1, 'manual')}>
+            {item.thumbnail && <img src={item.thumbnail} alt="" loading="lazy" />}
+            <span>{item.label}</span>
+          </button>
+        ))}
       </div>
       <div className="showcase-stage" id={stageId} ref={stage} tabIndex={0} role="group"
         aria-roledescription="展示页" aria-label={`${items[index].label}，${index + 1} / ${items.length}`}
@@ -263,6 +282,17 @@ export default function ShowcaseCarousel<Id extends string>({
         onPointerCancelCapture={() => { swipe.current = null; setTouching(false) }}>
         <div ref={slide} className="showcase-slide" key={activeId}>{children}</div>
         <div ref={ghost} className="showcase-ghost" aria-hidden="true" inert />
+      </div>
+      <div className="showcase-footer">
+        {getShareHash && <button type="button" className="showcase-share" aria-label="复制当前作品链接" onClick={() => void copyLink()}>
+          {copiedId === activeId ? <Check size={15} aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}
+          <span>{copiedId === activeId ? '已复制' : '复制链接'}</span>
+        </button>}
+        <div className="showcase-controls" role="group" aria-label="轮播控制">
+          <button type="button" aria-label="上一项" aria-controls={stageId} title="上一项" onClick={() => advance(-1, 'manual')}><ChevronLeft size={17} /></button>
+          <span className="showcase-position" aria-label={`第 ${index + 1} 项，共 ${items.length} 项`}>{index + 1} / {items.length}</span>
+          <button type="button" aria-label="下一项" aria-controls={stageId} title="下一项" onClick={() => advance(1, 'manual')}><ChevronRight size={17} /></button>
+        </div>
       </div>
       {getShareHash && <dialog className="showcase-share-dialog" ref={share} aria-labelledby={shareId}>
         <form method="dialog">

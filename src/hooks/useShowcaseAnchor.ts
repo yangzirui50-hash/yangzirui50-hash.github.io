@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { currentAnchorId } from '../lib/anchor'
 
 const noAliases = {}
 
@@ -8,7 +9,7 @@ export function useShowcaseAnchor<Id extends string>(
   aliases: Readonly<Partial<Record<string, Id>>> = noAliases,
 ) {
   const resolve = useCallback(() => {
-    const fragment = location.hash.slice(1)
+    const fragment = currentAnchorId()
     return (Object.keys(anchors) as Id[]).find(id => anchors[id] === fragment)
       ?? (Object.hasOwn(aliases, fragment) ? aliases[fragment] : undefined)
   }, [anchors, aliases])
@@ -47,8 +48,8 @@ export function useShowcaseAnchor<Id extends string>(
   const select = useCallback((next: Id, reason: 'manual' | 'auto') => {
     setActiveId(next)
     if (reason === 'manual') {
-      const hash = '#' + anchors[next]
-      if (hash !== location.hash) {
+      if (anchors[next] !== currentAnchorId()) {
+        const hash = '#' + encodeURIComponent(anchors[next])
         const oldURL = location.href
         window.history.replaceState(window.history.state, '', hash)
         window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL, newURL: location.href }))

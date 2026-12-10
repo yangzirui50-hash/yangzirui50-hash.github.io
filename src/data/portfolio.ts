@@ -14,6 +14,14 @@ export type Project = {
   visual: 'site' | 'ecosystem' | 'generic' | 'product'
   tags: string[]
   links: ProjectLink[]
+  preview?: {
+    src: string
+    alt: string
+    width: number
+    height: number
+    link?: ProjectLink
+  }
+  reserved?: boolean
   caseStudy?: {
     audience: string
     problem: string
@@ -83,6 +91,7 @@ export const projects: Project[] = [
   },
   {
     id: 'dragon-universe',
+    reserved: true,
     title: 'Dragon Universe',
     chineseTitle: '',
     description: '',

@@ -12,6 +12,7 @@ export default function PrintExhibit({ selected, select, split, setSplit }: Prop
   const inspector = useRef<HTMLDialogElement>(null)
   const imageViewport = useRef<HTMLDivElement>(null)
   const returnTo = useRef<HTMLButtonElement | null>(null)
+  const viewOriginal = useRef<HTMLButtonElement>(null)
   const press = useRef<{ x: number; y: number } | null>(null)
   const swiped = useRef(false)
   const [inspecting, setInspecting] = useState(false)
@@ -72,7 +73,7 @@ export default function PrintExhibit({ selected, select, split, setSplit }: Prop
     <div className="exhibition-caption">
       <p>{view.id === 'printings' ? '拖动卡面，对照 Mox Opal 的两种插画与边框。' : view.detail}</p>
       <div className="exhibition-links">
-        <button type="button" aria-haspopup="dialog" onClick={event => inspect(event.currentTarget)}><Expand size={15} />查看全图</button>
+        <button type="button" ref={viewOriginal} aria-haspopup="dialog" onClick={event => inspect(event.currentTarget)}><Expand size={15} />查看全图</button>
         <a href="#mtg-vault">所属项目 · MTG Vault <ArrowUpRight size={14} /></a>
       </div>
     </div>
@@ -83,7 +84,12 @@ export default function PrintExhibit({ selected, select, split, setSplit }: Prop
           choose(offset(event.key === 'ArrowRight' ? 1 : -1))
         }
       }}
-      onClose={() => { setInspecting(false); setZoomed(false); returnTo.current?.focus({ preventScroll:true }) }}
+      onClose={() => {
+        setInspecting(false)
+        setZoomed(false)
+        const target = returnTo.current?.isConnected ? returnTo.current : viewOriginal.current
+        target?.focus({ preventScroll:true })
+      }}
       onClick={event => {
         if (event.target !== inspector.current) return
         const rect = event.currentTarget.getBoundingClientRect()

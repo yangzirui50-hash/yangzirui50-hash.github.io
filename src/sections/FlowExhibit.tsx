@@ -1,18 +1,18 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowUpRight, Expand, Move, Pause, Play, RotateCcw, Settings2, X } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, Expand, Move, Pause, Play, RotateCcw, Settings2, X } from 'lucide-react'
 import FluxField from '../components/FluxField'
 import { palettes, usePalette } from '../hooks/usePalette'
 import type { useFlowSettings } from '../hooks/useFlowSettings'
 
 type Settings = ReturnType<typeof useFlowSettings>
 
-function FlowControls({ settings }: { settings: Settings }) {
+function FlowControls({ settings, id }: { settings: Settings; id?: string }) {
   const { strength, setStrength, reset } = settings
   const { palette, setPalette } = usePalette()
   const uid = useId()
   const percent = Math.round(strength * 100)
-  return <div className="vg-live-controls">
+  return <div className="vg-live-controls" id={id}>
     <div className="vg-intensity">
       <label htmlFor={uid}>涡旋强度</label>
       <input id={uid} type="range" min="0" max="100" step="1" value={percent}
@@ -43,6 +43,8 @@ export default function FlowExhibit({ settings }: { settings: Settings }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
   const [immersive, setImmersive] = useState(false)
+  const [parametersOpen, setParametersOpen] = useState(false)
+  const controlsId = useId()
   const [mount] = useState(() => {
     const node = document.createElement('div')
     node.className = 'flow-canvas-mount'
@@ -61,11 +63,13 @@ export default function FlowExhibit({ settings }: { settings: Settings }) {
     setImmersive(true)
   }
 
-  return <article className="vg-live" aria-labelledby="vg-live-name" data-palette={palette} data-running={running}>
+  return <article className="vg-live" aria-labelledby="vg-live-name" data-palette={palette}
+    data-running={running} data-parameters-open={parametersOpen}>
     <div className="vg-live-stage">
       <div className="vg-live-title"><span>实时生成艺术</span><h3 id="vg-live-name">Vector <em>Bloom</em></h3></div>
-      <div className="vg-live-actions"><FlowPlayback settings={settings} />
+      <div className="vg-live-actions">
         <button ref={opener} type="button" aria-haspopup="dialog" onClick={enter}><Expand size={15} />沉浸观看</button>
+        <FlowPlayback settings={settings} />
       </div>
       <div className="vg-live-art" ref={inline} />
       <div className="vg-live-foot"><p className="vg-live-hint"><Move size={15} />拖动或按方向键，移动涡旋中心。</p>
@@ -73,7 +77,11 @@ export default function FlowExhibit({ settings }: { settings: Settings }) {
         <a className="vg-flow-project" href="#zy-parallax">所属项目 · ZY Parallax <ArrowUpRight size={14} /></a>
       </div>
     </div>
-    <FlowControls settings={settings} />
+    <button className="vg-parameters-toggle" type="button" aria-expanded={parametersOpen} aria-controls={controlsId}
+      onClick={() => setParametersOpen(open => !open)}>
+      <Settings2 size={15} aria-hidden="true" />流场参数<ChevronDown size={13} aria-hidden="true" />
+    </button>
+    <FlowControls settings={settings} id={controlsId} />
     <dialog ref={dialog} className="flow-dialog" aria-labelledby="flow-dialog-title"
       onClose={() => { inline.current?.append(mount); setImmersive(false); opener.current?.focus({ preventScroll:true }) }}>
       <header><h3 id="flow-dialog-title">Vector <em>Bloom</em></h3>
