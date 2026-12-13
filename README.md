@@ -8,20 +8,22 @@
 
 | 入口 | 内容与交互 |
 | --- | --- |
-| [Iris Loop](https://yangzirui50-hash.github.io/#iris-loop) | 十二层沿空间曲线翻折的珠光薄片。移动指针调光，在三维展台旋转、缩放或调整层间距。首页也可切换至 Phase Form。 |
-| [Vector Bloom](https://yangzirui50-hash.github.io/#gallery-flow) | 选择涡旋、星环或双翼，拖动或用方向键改变中心，调整强度。可在沉浸模式继续操作并保存 PNG。 |
+| [Iris Loop](https://yangzirui50-hash.github.io/#iris-loop) | 由十二层珠光薄片构成的曲面雕塑。移动指针调光，在三维展台切换视角、调整层间距或开启环绕。拖动或缩放会停止环绕。首页可切换至 Phase Form。 |
+| [Vector Bloom](https://yangzirui50-hash.github.io/#gallery-flow) | 选择涡旋、星环或双翼，用拖动或方向键改变涡旋中心。进入沉浸模式可拖动时间轴，保存高清 PNG 或分享[定格画面](https://yangzirui50-hash.github.io/#gallery-flow?shape=wings&color=solar&strength=94&t=13.2&x=0.4&y=0.5&spin=-0.96)。 |
 | [折面光场](https://yangzirui50-hash.github.io/#gallery-fold) | 切换雕塑和视角，拖动分界线对照离子紫与日冕橙两种光色。 |
 | [印次之间](https://yangzirui50-hash.github.io/#gallery-mtg) | 对照同一张卡的两种印次，查看 MTG Vault 的收藏估值与参考盈亏界面。 |
-| 精选项目 | [MTG Vault](https://yangzirui50-hash.github.io/#mtg-vault) 和 [ZY Parallax](https://yangzirui50-hash.github.io/#zy-parallax) 分别说明目标用户、问题与实现，附演示或源码。 |
+| 精选项目 | [MTG Vault](https://yangzirui50-hash.github.io/#mtg-vault) 提供四个演示章节，可在视频和可放大的截图之间切换。[ZY Parallax](https://yangzirui50-hash.github.io/#zy-parallax) 介绍创作思路和实现，并链接至作品与源码。 |
 | [能力与工具](https://yangzirui50-hash.github.io/#capabilities) | 按交互与前端开发、生成视觉与实时图形、影像设计与制作分组，展开查看简要用途和对应作品。 |
 
 按 `Ctrl / ⌘ + K` 或 `/` 搜索作品和工具。目录支持左右方向键与 Home、End。画廊与精选项目可以单独暂停，自动播放时每 8 秒切换一次。作品链接可直接定位到对应展项。Dragon Universe 只预留手动浏览入口。
 
-两种主题贯穿页面、画廊与三维展台。网站会记住配色，遵循系统的减少动态效果设置，在三维渲染不可用时提供正面和侧面静帧。
+网站会记住手动选择的主题，遵循系统的减少动态效果设置。三维渲染不可用时，可以浏览正侧面静帧，或在展台中重试。视频在打开演示后才加载。
+
+分享链接把画廊参数放在 `#` 后，由浏览器在本地还原。流场链接会暂停在指定时刻，采用分享者的配色，保留访客原来的主题偏好。不同屏幕会按可用画幅重新构图。需要固定构图时可保存 PNG。
 
 ## 本地运行
 
-使用 Node.js 20.19+ 或 22.12+，在仓库根目录运行以下命令。
+使用 Node.js 24 和 npm，在仓库根目录运行以下命令。
 
 ```sh
 npm ci
@@ -31,19 +33,20 @@ npm run dev
 ## 内容维护
 
 - `src/data/portfolio.ts` 管理个人资料、项目与新增图片作品。使用稳定的 `id` 可保留分享链接。
-- `src/data/mtg.ts` 维护 MTG Vault 案例与演示地址。
+- `src/data/mtg.ts` 维护 MTG Vault 案例、视频地址、章节起点与对应截图。
 - `src/data/exhibits.ts` 管理展项锚点、图像尺寸、替代文字及旧链接映射。
 - `src/data/skills.ts` 按领域维护工具、简要用途及学习状态。站内索引读取同一份数据。
 - `src/lib/irisForm.ts` 生成曲面与着色器，`src/lib/phaseViewer.ts` 负责 Three.js 展台、灯光、交互和资源释放。
-- `src/components/FluxField.tsx` 负责流场绘制、景深遮挡和指针操作。
+- `src/components/FluxField.tsx` 负责流场绘制、遮挡、指针操作和导出。`src/lib/galleryLinks.ts` 读写分享参数。
 - `public/media/` 存放公开的模型、渲染图、演示和单页作品集。更新个人资料和项目后也需检查 PDF 内容、链接和二维码。
 
 ## 验证与发布
 
 ```sh
-npm run lint
-npm run build
+npm run check
 npm run preview
 ```
 
-发布前检查窄屏和宽屏布局、两种主题、减少动态效果、弹窗焦点恢复、作品直链、演示播放和 PDF 下载。推送至 `main` 后，GitHub Actions 根据 `.github/workflows/deploy.yml` 构建并将 `dist/` 部署至 GitHub Pages。
+`npm run check` 依次执行代码检查、类型检查、正式构建、资源校验和浏览器测试。Windows 默认使用已安装的 Edge，其他系统默认使用 Chrome，也可设置环境变量 `CHROME_PATH` 指向本机浏览器可执行文件。仅构建并校验静态文件可运行 `npm run build`。
+
+主站使用 GitHub Pages 静态托管。向 `main` 推送后，GitHub Actions 按锁文件安装依赖，在 390、768 和 1440 像素宽度测试正式产物。通过检查后仅发布 `dist/`，随后比对线上首页和 PDF 的 SHA-256。工作流定义位于 [deploy.yml](.github/workflows/deploy.yml)。
