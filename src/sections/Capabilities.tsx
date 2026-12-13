@@ -1,36 +1,59 @@
-import { ArrowUpRight, ChevronDown } from 'lucide-react'
+import { useLayoutEffect } from 'react'
+import { Aperture, ArrowUpRight, ChevronDown, Code2, Film } from 'lucide-react'
 import SectionHeader from '../components/SectionHeader'
 import { skillAreas } from '../data/skills'
+import { currentAnchorId } from '../lib/anchor'
 import './capabilities.css'
 
+const icons = [Code2, Aperture, Film]
 export default function Capabilities() {
+  useLayoutEffect(() => {
+    function reveal() {
+      const target = document.getElementById(currentAnchorId())
+      if (!(target instanceof HTMLDetailsElement) || !target.classList.contains('cap-details')) return
+      target.open = true
+    }
+    reveal()
+    window.addEventListener('hashchange', reveal)
+    return () => window.removeEventListener('hashchange', reveal)
+  }, [])
+
   return (
     <section id="capabilities" className="content-section chapter" aria-label="Capabilities · 能力与工具">
       <SectionHeader title="Capabilities" chineseTitle="能力与工具" />
       <div className="cap-areas">
-        {skillAreas.map((area, index) => (
-          <div className="cap-area" key={area.title}>
-            <details className="cap-details" name="capability-area" open={index === 0}>
-              <summary>
-                <h3><span>{area.title}</span><span className="cap-count">{area.skills.length} 项</span><ChevronDown size={15} aria-hidden="true" /></h3>
-              </summary>
-              <dl className="cap-tools" aria-label={area.title}>
-                {area.skills.map(skill => (
-                  <div key={skill.name}>
-                    <dt>{skill.name}{skill.status && <small>{skill.status}</small>}</dt>
-                    <dd>{skill.note}</dd>
-                  </div>
-                ))}
-              </dl>
-            </details>
+        {skillAreas.map((area, index) => {
+          const Icon = icons[index] ?? Code2
+          return <details id={'skills-' + index} key={area.title} className="cap-details" name="capability-area" open={index === 0}
+            onToggle={e => {
+              const row = e.currentTarget
+              if (!row.open || !row.contains(document.activeElement)) return
+              const header = document.querySelector('.site-header')
+              if (header && row.getBoundingClientRect().top < header.getBoundingClientRect().bottom) row.scrollIntoView({ block:'start' })
+            }}>
+            <summary>
+              <h3>
+                <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
+                <span>{area.title}</span><span className="cap-count">{area.skills.length} 项</span>
+                <ChevronDown size={16} aria-hidden="true" />
+              </h3>
+            </summary>
+            <dl className="cap-tools" aria-label={area.title}>
+              {area.skills.map(skill => (
+                <div key={skill.name}>
+                  <dt>{skill.name}{skill.status && <small>{skill.status}</small>}</dt>
+                  <dd>{skill.note}</dd>
+                </div>
+              ))}
+            </dl>
             <p className="cap-example">
-              <span>作品</span>
+              <span>关联作品</span>
               {area.example.href ? (
-                <a href={area.example.href}>{area.example.label}<ArrowUpRight size={13} aria-hidden="true" /></a>
+                <a href={area.example.href}>{area.example.label}<ArrowUpRight size={14} aria-hidden="true" /></a>
               ) : area.example.label}
             </p>
-          </div>
-        ))}
+          </details>
+        })}
       </div>
     </section>
   )

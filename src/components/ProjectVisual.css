@@ -1,114 +1,23 @@
 .project-visual {
-  margin: 0 1.5rem;
-  overflow: hidden;
-  border-radius: 12px;
-  color: #edece6;
-  background: #111111;
+  display:grid; place-items:center; isolation:isolate; position:relative; width:100%;
+  aspect-ratio:1.72; overflow:hidden; perspective:1200px;
+  --case-key:var(--signal); --case-rim:var(--glint); --case-shadow:var(--surface);
+  background:
+    radial-gradient(ellipse at 86% 92%,color-mix(in srgb,var(--case-rim) 36%,transparent),transparent 60%),
+    radial-gradient(ellipse at 4% 0%,color-mix(in srgb,var(--case-key) 43%,transparent),transparent 69%),
+    var(--case-shadow);
 }
-
-.visual-caption {
-  margin: 0;
-  padding: 0.8rem 1rem;
-  border-bottom: 1px solid rgba(237, 236, 230, 0.06);
-  color: #9b9b9b;
-  font-size: 0.55rem;
-  letter-spacing: 0.1em;
+[data-project="mtg-vault"] .project-visual { --case-key:#ffbd60; --case-rim:#ffe69f; --case-shadow:#211b17; }
+.project-lines { position:absolute; inset:0; z-index:-1; width:100%; height:100%; color:var(--case-rim); opacity:.83; }
+.project-visual :is(.case-overview-preview,.case-site-preview) {
+  width:83%; position:relative; display:grid; border-radius:9px;
+  overflow:hidden; border:1px solid #ffffff36; box-shadow:0 24px 52px #0006,0 6px 20px #0004;
+  transform:rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg));
+  transition:transform .38s cubic-bezier(.14,.7,.22,1);
 }
-
-.site-map {
-  display: grid;
-  grid-template-columns: minmax(130px, 0.6fr) minmax(0, 1.4fr);
-  align-items: center;
-  gap: 1.5rem;
-  min-height: 150px;
-  padding: 1.25rem;
-}
-
-.site-map > strong {
-  color: var(--accent);
-  font-size: clamp(0.85rem, 1.5vw, 1.15rem);
-  font-weight: 500;
-  letter-spacing: -0.01em;
-}
-
-.site-nodes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.55rem;
-}
-
-.site-nodes span,
-.ecosystem-nodes span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.55rem 0.7rem;
-  border-radius: 8px;
-  color: #c4c4c4;
-  background: #202020;
-  font-size: 0.62rem;
-}
-
-.site-nodes i {
-  color: var(--accent);
-  font-size: 0.5rem;
-  font-style: normal;
-}
-
-.ecosystem-map {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(130px, 0.6fr) minmax(0, 1.4fr);
-  align-items: center;
-  gap: 1.5rem;
-  min-height: 150px;
-  padding: 1.25rem;
-}
-
-.ecosystem-map::before {
-  position: absolute;
-  top: 50%;
-  left: 24%;
-  width: 16%;
-  height: 1px;
-  background: rgba(223, 255, 79, 0.35);
-  content: '';
-}
-
-.ecosystem-map > strong {
-  font-size: clamp(0.85rem, 1.5vw, 1.1rem);
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  line-height: 1.5;
-}
-
-.ecosystem-nodes {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.55rem;
-}
-
-.ecosystem-nodes span::before {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--accent);
-  content: '';
-}
-
-@media (max-width: 600px) {
-  .project-visual {
-    margin: 0 1.25rem;
-  }
-
-  .site-map,
-  .ecosystem-map {
-    grid-template-columns: 1fr;
-    gap: 1rem;
-    min-height: 190px;
-  }
-
-  .ecosystem-map::before {
-    display: none;
-  }
+.project-visual .case-site-preview { width:79%; }
+.project-visual img { width:100%; height:auto; display:block; }
+@media (max-width:960px) {
+  .project-visual :is(.case-overview-preview,.case-site-preview) { width:90%; border-radius:6px; }
+  .project-visual { aspect-ratio:1.55; }
 }

@@ -16,7 +16,7 @@ function getPalette(): Palette {
 function applyPalette(palette: Palette) {
   if (getPalette() === palette) return
   document.documentElement.dataset.palette = palette
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', palette === 'solar' ? '#151214' : '#101016')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', palette === 'solar' ? '#100b0b' : '#090910')
   listeners.forEach(listener => listener())
 }
 

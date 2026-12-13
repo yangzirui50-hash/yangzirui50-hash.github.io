@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { ArrowUpRight, Check, Copy, Github, Mail } from 'lucide-react'
 import SectionHeader from '../components/SectionHeader'
+import LightRibbon from '../components/LightRibbon'
 import { profile } from '../data/portfolio'
 
 async function copyText(text: string) {
@@ -12,15 +14,18 @@ async function copyText(text: string) {
     }
   }
 
+  const active = document.activeElement
   const textarea = document.createElement('textarea')
   textarea.value = text
   textarea.style.position = 'fixed'
   textarea.style.opacity = '0'
   document.body.appendChild(textarea)
   textarea.select()
-  const copied = document.execCommand('copy')
-  textarea.remove()
-  return copied
+  try { return document.execCommand('copy') }
+  finally {
+    textarea.remove()
+    if (active instanceof HTMLElement) active.focus({preventScroll:true})
+  }
 }
 
 export default function Contact() {
@@ -43,20 +48,19 @@ export default function Contact() {
   }
 
   return (
-    <section id="contact" className="content-section" aria-label="Contact · 联系">
-      <SectionHeader title="Contact" chineseTitle="联系" />
-      <p>欢迎围绕软件开发、项目合作与视觉创作进行交流。</p>
+    <section id="contact" className="content-section chapter" aria-label="Contact · 联系">
+      <div className="contact-art"><LightRibbon /></div>
+      <SectionHeader title="Contact" chineseTitle="联系我" />
+      <p>想聊聊软件开发、视觉创作，或是一起做个项目？</p>
       <address className="contact-links">
-        <div className="contact-email">
-          <span>EMAIL</span>
-          <a href={`mailto:${profile.email}`}>{profile.email}</a>
-        </div>
+        <a className="contact-email" href={`mailto:${profile.email}`}>{profile.email}<ArrowUpRight strokeWidth={1.6} aria-hidden="true" /></a>
         <div className="contact-actions">
-          <a className="contact-primary" href={`mailto:${profile.email}`}>发送邮件 <span aria-hidden="true">↗</span></a>
-          <a className="contact-secondary" href={profile.github} target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+          <a className="contact-primary" href={`mailto:${profile.email}`}><Mail size={16} aria-hidden="true" />发送邮件</a>
           <button type="button" className="copy-email" onClick={copyEmail}>
-            {copyStatus === 'success' ? '已复制 ✓' : copyStatus === 'error' ? '复制失败，请手动复制' : '复制邮箱'}
+            {copyStatus === 'success' ? <Check size={16} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+            {copyStatus === 'success' ? '已复制' : copyStatus === 'error' ? '请手动复制' : '复制邮箱'}
           </button>
+          <a className="contact-secondary" href={profile.github} target="_blank" rel="noreferrer"><Github size={17} aria-hidden="true" />GitHub <ArrowUpRight size={14} aria-hidden="true" /></a>
         </div>
         <span className="sr-only" aria-live="polite">
           {copyStatus === 'success' ? '邮箱地址已复制' : copyStatus === 'error' ? '邮箱复制失败' : ''}

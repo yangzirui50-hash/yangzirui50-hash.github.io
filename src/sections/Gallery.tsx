@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { galleryAliases, galleryAnchors, galleryArtworks, getExhibits } from '../data/exhibits'
-import type { PhaseAngle } from '../data/exhibits'
+import type { PhaseAngle, Sculpture } from '../data/exhibits'
 import { usePalette } from '../hooks/usePalette'
 import { useFlowSettings } from '../hooks/useFlowSettings'
 import { useShowcaseAnchor } from '../hooks/useShowcaseAnchor'
@@ -17,6 +17,7 @@ export default function Gallery() {
   const items = useMemo(() => getExhibits(palette), [palette])
   const artwork = galleryArtworks.get(id)
   const [angle, setAngle] = useState<PhaseAngle>('front')
+  const [model, setModel] = useState<Sculpture>('phase')
   const [foldSplit, setFoldSplit] = useState(50)
   const [printView, setPrintView] = useState(0)
   const [printSplit, setPrintSplit] = useState(50)
@@ -25,10 +26,10 @@ export default function Gallery() {
     {[...Object.values(galleryAnchors), ...Object.keys(galleryAliases)].map(anchor =>
       <span className="vg-anchor" key={anchor} id={anchor} aria-hidden="true" />)}
     <ShowcaseCarousel items={items} activeId={id} onChange={select} ariaLabel="画廊作品"
-      heading={<header className="section-header vg-heading"><h2 id="gallery-heading">Visual Gallery</h2><p>交互作品展厅</p></header>}
+      heading={<header className="section-header vg-heading"><h2 id="gallery-heading">Visual Gallery</h2><p>视觉画廊</p></header>}
       deepLinkVersion={deepLinkVersion} getShareHash={item => galleryAnchors[item]}>
       {id === 'flow' && <FlowExhibit settings={flow} />}
-      {id === 'fold' && <FoldExhibit angle={angle} setAngle={setAngle} split={foldSplit} setSplit={setFoldSplit} />}
+      {id === 'fold' && <FoldExhibit work={model} setWork={setModel} angle={angle} setAngle={setAngle} split={foldSplit} setSplit={setFoldSplit} />}
       {id === 'mtg' && <PrintExhibit selected={printView} select={setPrintView} split={printSplit} setSplit={setPrintSplit} />}
       {artwork && <figure className="gallery-image-work">
         <a href={artwork.src} aria-label={`查看《${artwork.title}》原图`}><img src={artwork.src} alt={artwork.alt} /></a>

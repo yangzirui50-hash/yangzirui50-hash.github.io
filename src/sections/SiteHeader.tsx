@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, Github } from 'lucide-react'
 import { profile } from '../data/portfolio'
 import { currentAnchorId } from '../lib/anchor'
 import { palettes, usePalette } from '../hooks/usePalette'
 import BrandGlyph from '../components/BrandGlyph'
+import QuickIndex from '../components/QuickIndex'
 
 const navigation = [
   { href: '#gallery', label: 'Gallery', short: '画廊' },
@@ -50,10 +51,11 @@ export default function SiteHeader() {
       }
       const atPageBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 8
       if (atPageBottom) current = 'contact'
-      // Reaching a scroll boundary can still emit input events. Only movement out
-      // of the selected chapter should discard an explicit choice.
+      // Only actual movement should override the anchor. On taller screens
+      // the final chapter can share the viewport with About and Capabilities.
       const moved = Math.abs(window.scrollY - lastScroll) > 0.5
-      if (moved && performance.now() < scrollInputUntil && !chosenInView) chosen.current = ''
+      const crossedFooter = atPageBottom ? window.scrollY > lastScroll : chosen.current === 'contact'
+      if (moved && performance.now() < scrollInputUntil && (!chosenInView || crossedFooter)) chosen.current = ''
       lastScroll = window.scrollY
       setActiveSection(chosen.current || current)
       frame = 0
@@ -103,7 +105,7 @@ export default function SiteHeader() {
   }, [])
 
   return (
-    <header className="site-header">
+    <header className="site-header" data-scrolled={!!activeSection}>
       <a className="wordmark" href="#top" aria-label="ZY Parallax · 返回首屏"><BrandGlyph /><span className="brand-name">Parallax</span></a>
       <nav id="main-navigation" aria-label="主导航">
         <ul className="navigation-list">
@@ -128,13 +130,16 @@ export default function SiteHeader() {
         <fieldset className="header-palette">
           <legend className="sr-only">网站配色主题</legend>
           {palettes.map(tone => (
-            <label key={tone.id} data-tone={tone.id}>
+            <label key={tone.id} data-tone={tone.id} title={tone.name}>
               <input type="radio" name="site-palette" value={tone.id} checked={palette === tone.id} onChange={() => setPalette(tone.id)} />
-              <span className="header-swatch" aria-hidden="true" />{tone.name}
+              <span className="header-swatch" aria-hidden="true" /><span className="tone-name">{tone.name}</span>
             </label>
           ))}
         </fieldset>
-        <a className="header-github" href={profile.github} target="_blank" rel="noreferrer">GitHub <ArrowUpRight size={15} aria-hidden="true" /></a>
+        <QuickIndex />
+        <a className="header-github" href={profile.github} target="_blank" aria-label="打开 GitHub 主页" rel="noreferrer">
+          <Github size={18} strokeWidth={1.8} aria-hidden="true" /><span>GitHub</span><ArrowUpRight size={14} aria-hidden="true" />
+        </a>
       </div>
     </header>
   )

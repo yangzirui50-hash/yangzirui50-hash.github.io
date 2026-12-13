@@ -3,9 +3,11 @@ import { observeArtworkExposure } from '../lib/artworkExposure'
 import './FluxField.css'
 
 import type { Palette } from '../hooks/usePalette'
+import type { FlowShape } from '../hooks/useFlowSettings'
 interface FluxProps {
   running: boolean
   strength: number
+  shape?: FlowShape
   palette: Palette
   resetKey: number
   className?: string
@@ -52,6 +54,7 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
     last = 0,
     elapsed = 0,
     visible = false,
+    inFrame = false,
     exposed = true,
     disposed = false
   let vortexX = 0.5,
@@ -96,9 +99,9 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
       h * 0.5,
       Math.max(w, h) * 0.62,
     )
-    background.addColorStop(0, options.palette === 'ion' ? '#201424' : '#281817')
-    background.addColorStop(0.58, options.palette === 'ion' ? '#12121e' : '#181316')
-    background.addColorStop(1, '#0c0c14')
+    background.addColorStop(0, options.palette === 'ion' ? '#1a1026' : '#30160e')
+    background.addColorStop(0.56, options.palette === 'ion' ? '#0a0a16' : '#140d10')
+    background.addColorStop(1, options.palette === 'ion' ? '#10101f' : '#201112')
   }
   function resize() {
     const bounds = canvas.getBoundingClientRect()
@@ -147,19 +150,35 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
       const t = (tau * j) / steps
       const c = Math.cos(t),
         s = Math.sin(t)
-      const curl =
+      let curl =
         2.03 * Math.sin(t - 0.58) +
         1.12 * Math.sin(2 * t + phase * 0.6) +
         0.63 +
         0.42 * Math.sin(phase)
-      const ca = Math.cos(curl),
-        sa = Math.sin(curl)
       const radius = 0.94 + 0.14 * Math.cos(2 * t - 0.7) + 0.1 * Math.sin(3 * t + 0.52 * phase)
-      const cx = radius * c + 0.164 * Math.cos(2 * t + 0.63)
-      const cy =
+      let cx = radius * c + 0.164 * Math.cos(2 * t + 0.63)
+      let cy =
         0.57 * radius * s + 0.235 * Math.sin(2 * t - 0.51) + 0.1 * Math.sin(3 * t + 0.29 * phase)
-      const cz = 0.31 * c + 0.17 * Math.cos(2 * t + 0.54)
-      const spread = (0.4 + 0.15 * Math.sin(2 * t + 0.82)) * (0.84 + 0.38 * strength)
+      let cz = 0.31 * c + 0.17 * Math.cos(2 * t + 0.54)
+      let width = 0.4 + 0.15 * Math.sin(2 * t + 0.82)
+      // All three paths are periodic. Use a shared phase, particle population
+      // and depth buffer so the same drag works before and after a shape change.
+      if (options.shape === 'halo') {
+        const lobe = 3 * t - .6 * phase
+        cx = c * (.94 + .17 * Math.sin(lobe))
+        cy = .62 * s + .21 * Math.cos(lobe)
+        cz = .47 * Math.sin(lobe + .68)
+        width = .32 + .105 * Math.cos(lobe + 1.1)
+        curl = 3 * t + .94 * Math.sin(2 * t + phase) + phase * .38
+      } else if (options.shape === 'wings') {
+        cx = 1.25 * c + .1 * Math.sin(3 * t + phase)
+        cy = .59 * Math.sin(2 * t) + .11 * Math.cos(t - .43 * phase)
+        cz = .65 * s
+        width = .38 + .18 * Math.cos(2 * t - .35 * Math.sin(phase))
+        curl = 2 * t + .87 * Math.sin(2 * t + .41 * phase) - .28 * phase
+      }
+      const ca = Math.cos(curl), sa = Math.sin(curl)
+      const spread = width * (0.84 + 0.38 * strength)
       for (let i = 0; i < lanes; i++) {
         const u = (2 * i) / (lanes - 1) - 1
         const r = u * spread
@@ -415,6 +434,18 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
     ctx.globalAlpha = 1
     ctx.fillStyle = background
     ctx.fillRect(0, 0, w, h)
+      // A quiet dust field reveals the negative space between crossings.
+      for (let i = 0; i < 156; i++) {
+        const p = particles[i]
+        const x = w * hash(400 + i) + 6 * Math.sin(elapsed * .12 + i)
+        const y = h * hash(1200 + i) + 5 * Math.cos(elapsed * .09 + i * .4)
+        ctx.globalAlpha = .09 + p.weight * .28
+        ctx.fillStyle = stops[options.palette][i % 5]
+        ctx.beginPath()
+        ctx.arc(x, y, .36 + .66 * p.weight, 0, tau)
+        ctx.fill()
+      }
+      ctx.globalAlpha = 1
     ctx.lineJoin = 'round'
     ctx.lineCap = 'round'
     drawFilaments(unit)
@@ -470,17 +501,19 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
       last = 0
       return
     }
-    // Limit the simulation to 30 fps and avoid integrating elapsed background time.
-    if (options.running && last && now - last < 31) {
+    // A narrow glimpse below the hero only needs a still. Reuse the live
+    // renderer for that frame instead of fetching a separate poster.
+    const animate = options.running && inFrame
+    if (animate && last && now - last < 31) {
       frame = requestAnimationFrame(tick)
       return
     }
-    const dt = options.running && last ? Math.min((now - last) / 1000, 0.075) : 0
-    last = options.running ? now : 0
+    const dt = animate && last ? Math.min((now - last) / 1000, 0.075) : 0
+    last = animate ? now : 0
     elapsed += dt
     if (pointer === null && dt) impulse = Math.max(0, impulse - dt * 0.43)
     draw(dt)
-    if (options.running) frame = requestAnimationFrame(tick)
+    if (animate) frame = requestAnimationFrame(tick)
   }
   function invalidate() {
     if (!frame && !disposed && visible && exposed && !document.hidden) frame = requestAnimationFrame(tick)
@@ -541,10 +574,12 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
     impulse = 0.96
     invalidate()
   }
+  const threshold = 0.25
   const observer = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting
+    inFrame = entry.intersectionRatio >= threshold
     activity()
-  })
+  }, { threshold: [0, threshold] })
   const sizeObserver = new ResizeObserver(resize)
   const stopExposure = observeArtworkExposure(canvas, value => {
     exposed = value

@@ -11,6 +11,8 @@ import Projects from '../sections/Projects'
 import Capabilities from '../sections/Capabilities'
 import Contact from '../sections/Contact'
 import ScrollProgress from '../components/ScrollProgress'
+import BrandGlyph from '../components/BrandGlyph'
+import { ArrowUp } from 'lucide-react'
 import { useSectionReveal } from '../hooks/useSectionReveal'
 
 export default function Home() {
@@ -38,8 +40,8 @@ export default function Home() {
         <Contact />
       </main>
       <footer className="site-footer">
-        <p><span className="footer-brand">ZY PARALLAX</span>© 2026 Zane Yang · 杨梓睿</p>
-        <a href="#top">返回顶部 ↑</a>
+        <p><BrandGlyph />© 2026 Zane Yang · 杨梓睿</p>
+        <a href="#top">返回顶部 <ArrowUp size={15} aria-hidden="true" /></a>
       </footer>
     </div>
   )

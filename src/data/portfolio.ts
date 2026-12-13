@@ -64,9 +64,9 @@ export const projects: Project[] = [
   {
     ...mtg,
     caseStudy: {
-      audience: '需要盘点实物卡的万智牌收藏者。',
-      problem: '同名卡有不同印次与价格，多次买入后很难核对成本。',
-      outcome: '按系列和编号区分印次，从持仓盈亏追溯每个购入批次。',
+      audience: '管理实体卡牌的万智牌收藏者。',
+      problem: '同一张牌有多个印次，多次买入后很难核对各自的成本。',
+      outcome: '用系列和收藏编号区分印次，从持仓盈亏逐笔追溯买入记录。',
     },
   },
   {
@@ -84,9 +84,9 @@ export const projects: Project[] = [
       },
     ],
     caseStudy: {
-      audience: '想了解我的开发与视觉作品的访客。',
-      problem: '一张静态截图很难解释流线怎样运动、金属折面怎样受光。',
-      outcome: '用 Canvas 和 Three.js 在浏览器实时绘制，让访客直接改变涡旋和观察视角。',
+      audience: '想了解我的软件和视觉作品的访客。',
+      problem: '静态截图很难呈现流线的运动和曲面随光线变化的细节。',
+      outcome: '用 Canvas 和 Three.js 实时绘制，让访客改变涡旋、调节曲面间距并保存画面。',
     },
   },
   {

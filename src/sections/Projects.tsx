@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { ArrowUpRight, BookOpen, Play, X } from 'lucide-react'
 import ShowcaseCarousel from '../components/ShowcaseCarousel'
+import ProjectVisual from '../components/ProjectVisual'
 import { parallaxViews } from '../data/exhibits'
 import { mtg } from '../data/mtg'
 import { projects } from '../data/portfolio'
@@ -17,15 +18,16 @@ const anchors = Object.fromEntries(items.map(({ id }) => [id, id]))
 function VaultPreview({ openFilm }: { openFilm: () => void }) {
   return (
     <button className="case-film-trigger" type="button" onClick={openFilm}
-      aria-label="打开 MTG Vault 项目演示视频，2 分 54 秒" aria-haspopup="dialog">
-      <span className="case-overview-preview">
+      aria-label="观看项目演示 02:54 · MTG Vault" aria-haspopup="dialog">
+      <ProjectVisual><span className="case-overview-preview">
         <img src="/media/mtg-overview.webp" width="1585" height="892" loading="lazy" decoding="async"
           alt="MTG Vault 收藏概览，展示卡牌数量、参考估值及走势。" />
-      </span>
+      </span></ProjectVisual>
       <span className="case-film-bar">
         <span className="case-play-icon"><Play size={15} fill="currentColor" strokeWidth={0} aria-hidden="true" /></span>
         <span>观看项目演示</span>
         <span className="case-film-time">02:54</span>
+        <ArrowUpRight size={17} aria-hidden="true" />
       </span>
     </button>
   )
@@ -39,7 +41,7 @@ function ProjectImage({ preview }: { preview: NonNullable<Project['preview']> })
   const external = /^https?:\/\//i.test(preview.link.href)
   return (
     <a className="case-film-trigger" href={preview.link.href} target={external ? '_blank' : undefined} rel={external ? 'noreferrer' : undefined}>
-      {picture}
+      <ProjectVisual>{picture}</ProjectVisual>
       <span className="case-film-bar">{preview.link.label}<ArrowUpRight size={16} aria-hidden="true" /></span>
     </a>
   )
@@ -70,12 +72,12 @@ export default function Projects() {
       {items.map(({ id }) => <span key={id} id={id} className="case-anchor" aria-hidden="true" />)}
       <ShowcaseCarousel items={items} activeId={activeId} onChange={select} deepLinkVersion={deepLinkVersion}
         getShareHash={id => anchors[id]} ariaLabel="项目轮播" className="case-carousel"
-        heading={<header className="section-header case-heading"><h2 id="projects-heading">Selected Projects</h2><p>项目选集</p></header>}>
+        heading={<header className="section-header case-heading"><h2 id="projects-heading">Selected Projects</h2><p>精选项目</p></header>}>
         <article className="case-feature" aria-labelledby={titleId} data-project={current.id} data-reserved={reserved || undefined}
           data-text-only={!hasMedia || undefined}>
           <div className="case-feature-copy">
             <p className="case-edition">
-              {isVault || isParallax ? <>独立开发 <span aria-hidden="true">/</span> {isVault ? `作品集版 ${mtg.edition}` : current.status}</> : current.status}
+              {isVault || isParallax ? <>独立开发 <span aria-hidden="true">/</span> {isVault ? `演示版 ${mtg.edition}` : current.status}</> : current.status}
             </p>
             <h3 id={titleId}>{current.title}</h3>
             {current.chineseTitle && <p className="case-name">{current.chineseTitle}</p>}
@@ -85,24 +87,22 @@ export default function Projects() {
             <div className="case-reserved-preview" aria-hidden="true" />
           ) : isParallax ? (
             <a href="#gallery-flow" className="case-film-trigger case-site-link">
-              <span className="case-site-preview">
-                <span className="case-site-crop">
-                  <img src={sitePreview.src} width={sitePreview.width} height={sitePreview.height}
-                    alt={'ZY Parallax 首页的' + (palette === 'ion' ? '离子紫' : '日冕橙') + '配色和金属雕塑。'} loading="lazy" decoding="async" />
-                </span>
-              </span>
+              <ProjectVisual><span className="case-site-preview">
+                <img src={sitePreview.src} width={sitePreview.width} height={sitePreview.height}
+                  alt={sitePreview.alt} loading="lazy" decoding="async" />
+              </span></ProjectVisual>
               <span className="case-film-bar">
                 <span className="case-play-icon"><ArrowUpRight size={17} aria-hidden="true" /></span>
-                <span>体验 Vector Bloom</span>
+                <span>体验 Vector Bloom</span><span className="case-film-time">实时交互</span>
               </span>
             </a>
           ) : current.preview ? <ProjectImage preview={current.preview} /> : null}
           {!reserved && (current.caseStudy || current.tags.length > 0 || current.links.length > 0) && (
             <div className="case-details">
               {current.caseStudy && <dl className="case-facts">
-                <div><dt>面向谁</dt><dd>{current.caseStudy.audience}</dd></div>
-                <div><dt>问题</dt><dd>{current.caseStudy.problem}</dd></div>
-                <div><dt>成果</dt><dd>{current.caseStudy.outcome}</dd></div>
+                <div><dt>用户</dt><dd>{current.caseStudy.audience}</dd></div>
+                <div><dt>难点</dt><dd>{current.caseStudy.problem}</dd></div>
+                <div><dt>实现</dt><dd>{current.caseStudy.outcome}</dd></div>
               </dl>}
               {current.tags.length > 0 && <ul className="case-tags" aria-label="技术栈">
                 {current.tags.map(tag => <li key={tag}>{tag}</li>)}

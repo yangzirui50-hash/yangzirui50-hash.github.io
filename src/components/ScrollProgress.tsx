@@ -8,7 +8,7 @@ export default function ScrollProgress() {
 
     const update = () => {
       const scrollable = document.documentElement.scrollHeight - window.innerHeight
-      const progress = scrollable > 0 ? Math.min(window.scrollY / scrollable, 1) : 0
+      const progress = scrollable > 0 ? Math.max(0, Math.min(window.scrollY / scrollable, 1)) : 0
       if (barRef.current) barRef.current.style.transform = `scaleX(${progress})`
       frame = 0
     }
@@ -18,9 +18,12 @@ export default function ScrollProgress() {
     }
 
     update()
+    const observer = new ResizeObserver(scheduleUpdate)
+    observer.observe(document.body)
     window.addEventListener('scroll', scheduleUpdate, { passive: true })
     window.addEventListener('resize', scheduleUpdate)
     return () => {
+      observer.disconnect()
       window.removeEventListener('scroll', scheduleUpdate)
       window.removeEventListener('resize', scheduleUpdate)
       if (frame) window.cancelAnimationFrame(frame)

@@ -1,0 +1,24 @@
+.index-trigger,.index-field button { border:0; background:transparent; width:40px; height:40px; padding:0; display:grid; place-items:center; color:var(--soft-ink); border-radius:50%; }
+.index-trigger:hover,.index-field button:hover { background:var(--surface-raised); color:var(--ink); }
+.quick-index { width:min(580px,calc(100% - 32px)); max-height:85dvh; margin:clamp(20px,13dvh,160px) auto auto; color:var(--ink); padding:0; border:1px solid var(--edge); background:var(--surface); border-radius:24px; }
+.index-field, .index-wrap footer, .index-wrap footer span { display:flex; align-items:center; gap:12px; }
+.index-field { padding:12px 14px 12px 24px; border-bottom:1px solid var(--line); }
+.index-field>svg { color:var(--accent); flex:none; }
+.index-field input { flex:1; min-width:0; padding:0; background:transparent; border:none; outline:none; font:inherit; font-size:16px; }
+.index-field input::placeholder { color:var(--muted); }
+.index-wrap [role=listbox] { max-height:52dvh; overflow:auto; padding:8px; overscroll-behavior:contain; scrollbar-width:thin; }
+.index-wrap [role=option] { padding:14px; display:grid; align-items:center; grid-template-columns:auto 1fr auto auto; gap:12px; font-size:.92rem; cursor:pointer; border-radius:14px; }
+.index-wrap [role=option] span, .index-wrap small, .index-wrap p, .index-wrap footer { color:var(--muted); font-size:.77rem; }
+.index-wrap small { display:block; margin-top:4px; line-height:1.5; }
+.index-wrap [role=option][aria-selected=true] { background:var(--tint); }
+.index-wrap [role=option] svg { color:var(--accent); }
+.index-wrap p { margin:0; padding:28px; text-align:center; }
+.index-wrap footer { padding:14px 22px; border-top:1px solid var(--line); }
+.index-wrap footer span { gap:5px; }
+.index-wrap footer span:first-child { margin-right:auto; }
+@media (max-width:600px) {
+  .quick-index { margin-top:18px; }
+  .index-field { padding:6px 10px 6px 16px; }
+  .index-wrap [role=option] { gap:9px; padding:12px 8px; }
+  .index-wrap footer { display:none; }
+}

@@ -19,11 +19,10 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three'
-import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { Palette } from '../hooks/usePalette'
-import type { PhaseAngle } from '../data/exhibits'
+import type { PhaseAngle, Sculpture } from '../data/exhibits'
+import { createIris } from './irisForm'
 
 // Orthographic framing from the studio plates, in glTF coordinates.
 const cameras = {
@@ -43,6 +42,7 @@ const cameras = {
 const plateAspect = 1320 / 1020
 
 export interface PhaseOptions {
+  work?: Sculpture
   inputTarget?: HTMLElement
   onContextLost?: () => void
   active?: boolean
@@ -55,7 +55,8 @@ async function loadAsset(path: string, signal: AbortSignal) {
   return response.arrayBuffer()
 }
 
-function studioTexture(lighting: ArrayBuffer) {
+async function studioTexture(lighting: ArrayBuffer) {
+  const { HDRLoader } = await import('three/examples/jsm/loaders/HDRLoader.js')
   const hdr = new HDRLoader().parse(lighting)
   const texture = new DataTexture(hdr.data, hdr.width, hdr.height, RGBAFormat, hdr.type)
   texture.colorSpace = LinearSRGBColorSpace
@@ -80,8 +81,11 @@ function releaseModel(model: Group) {
   textures.forEach((texture) => texture.dispose())
 }
 
-function studioPose(angle: PhaseAngle) {
-  const pose = cameras[angle]
+function studioPose(angle: PhaseAngle, iris: boolean) {
+  const pose = iris ? {
+    direction: angle === 'front' ? [0, 0, 1] : [-.84, .28, .55],
+    target: [0, 0, 0], roll: 0, width: angle === 'front' ? 5.85 : 6.82,
+  } : cameras[angle]
   const direction = new Vector3().fromArray(pose.direction).normalize()
   const view = new OrthographicCamera()
   view.position.copy(direction)
@@ -102,17 +106,24 @@ async function mountStudio(
   preview: boolean,
   options: PhaseOptions,
 ) {
-  const [geometry, lighting] = await Promise.all([
-    loadAsset('/media/vesper-form.glb', signal),
-    loadAsset(`/media/phase-${initialPalette}-studio.hdr`, signal),
-  ])
-  signal.throwIfAborted()
-  const { scene: model } = await new GLTFLoader().parseAsync(geometry, '/media/')
+  const iris = options.work === 'iris' ? createIris(initialPalette) : null
+  let model: Group
   let renderer: WebGLRenderer
   let initialStudio: DataTexture | undefined
+  if (iris) model = iris.group
+  else {
+    const [geometry, lighting, { GLTFLoader }] = await Promise.all([
+      loadAsset('/media/vesper-form.glb', signal),
+      loadAsset(`/media/phase-${initialPalette}-studio.hdr`, signal),
+      import('three/examples/jsm/loaders/GLTFLoader.js'),
+    ])
+    signal.throwIfAborted()
+    model = (await new GLTFLoader().parseAsync(geometry, '/media/')).scene
+    try { initialStudio = await studioTexture(lighting) }
+    catch (error) { releaseModel(model); throw error }
+  }
   try {
     signal.throwIfAborted()
-    initialStudio = studioTexture(lighting)
     renderer = new WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' })
   } catch (error) {
     initialStudio?.dispose()
@@ -135,10 +146,11 @@ async function mountStudio(
   }
 
   const scene = new Scene()
-  const studios = new Map<Palette, DataTexture>([[initialPalette, initialStudio]])
+  const studios = new Map<Palette, DataTexture>()
+  if (initialStudio) studios.set(initialPalette, initialStudio)
   let palette = initialPalette
   let studioRequest: AbortController | undefined
-  scene.environment = initialStudio
+  scene.environment = initialStudio ?? null
   scene.environmentIntensity = 1.12
 
   // Revolve around the physical center. Moving the HDR separately slides
@@ -191,7 +203,7 @@ async function mountStudio(
   }
 
   let angle = initialAngle
-  const poses = { front: studioPose('front'), side: studioPose('side') }
+  const poses = { front: studioPose('front', !!iris), side: studioPose('side', !!iris) }
   const focus = poses[angle].focus.clone()
   const rotation = new Quaternion().copy(poses[angle].rotation)
   let frameWidth = poses[angle].width
@@ -265,12 +277,12 @@ async function mountStudio(
     height = host.clientHeight
     if (!width || !height) return false
     aspect = width / height
-    const cap = preview ? 1.5 : 1.75
+    const cap = preview ? 1.75 : 2
     const pixels = preview ? 850_000 : 1_600_000
     renderer.setDrawingBufferSize(
       width,
       height,
-      Math.min(window.devicePixelRatio || 1, cap, Math.sqrt(pixels / (width * height))),
+      Math.min(Math.max(iris ? 1.4 : 1, window.devicePixelRatio || 1), cap, Math.sqrt(pixels / (width * height))),
     )
     const frameHeight = Math.max(frameWidth / plateAspect, frameWidth / aspect)
     camera.top = frameHeight / 2
@@ -316,7 +328,10 @@ async function mountStudio(
       lightY = targetY
     }
     scene.environmentRotation.set(lightY * 0.012, lightX * 0.029, lightX * 0.0026)
-    if ((aimPending || (hover && (running || transitioning))) && now - lastAim > 74) {
+    if (iris) {
+      iris.uniforms.light.value.set(lightX, lightY)
+      aimPending = false
+    } else if ((aimPending || (hover && (running || transitioning))) && now - lastAim > 74) {
       aimGlint()
       lastAim = now
     }
@@ -367,10 +382,13 @@ async function mountStudio(
     aimPending = hover
     schedule()
   }
+  // A sliver of the preview can sit behind the sticky header even after
+  // navigating to the gallery. Stop rendering before it leaves the screen.
+  const threshold = preview ? 0.15 : 0
   const visibility = new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting
+    visible = entry.isIntersecting && entry.intersectionRatio >= threshold
     syncActivity()
-  })
+  }, { threshold })
   const resize = new ResizeObserver(() => {
     resizeNeeded = true
     schedule()
@@ -434,6 +452,12 @@ async function mountStudio(
     async setPalette(next: Palette, switchSignal?: AbortSignal) {
       studioRequest?.abort()
       if (disposed || switchSignal?.aborted || next === palette) return
+      if (iris) {
+        iris.uniforms.solar.value = next === 'solar' ? 1 : 0
+        palette = next
+        schedule()
+        return
+      }
       const request = new AbortController()
       studioRequest = request
       const cancel = () => request.abort()
@@ -443,7 +467,8 @@ async function mountStudio(
         if (!texture) {
           const data = await loadAsset(`/media/phase-${next}-studio.hdr`, request.signal)
           if (disposed || request.signal.aborted) return
-          texture = studioTexture(data)
+          texture = await studioTexture(data)
+          if (disposed || request.signal.aborted) { texture.dispose(); return }
           studios.set(next, texture)
         }
         scene.environment = texture
@@ -455,6 +480,11 @@ async function mountStudio(
         switchSignal?.removeEventListener('abort', cancel)
         if (studioRequest === request) studioRequest = undefined
       }
+    },
+    setAperture(value: number) {
+      if (!iris || disposed) return
+      iris.uniforms.aperture.value = (value - 50) / 100
+      schedule()
     },
     setAngle(next: PhaseAngle) {
       if (disposed || next === angle) return
