@@ -1,35 +1,59 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { applyPalette, usePalette } from './usePalette'
+import { galleryAnchors } from '../data/exhibits'
+import { firstMoment, flowLink, readGalleryLink, type FlowShape, type FlowView, type Moment } from '../lib/galleryLinks'
 
 const motionPreference = '(prefers-reduced-motion: reduce)'
 const defaultStrength = .6
-export const flowShapes = [
-  { id: 'bloom', label: '涡旋' },
-  { id: 'halo', label: '星环' },
-  { id: 'wings', label: '双翼' },
-] as const
-export type FlowShape = (typeof flowShapes)[number]['id']
 
-export function useFlowSettings() {
-  const [running, setRunning] = useState(() => !window.matchMedia(motionPreference).matches)
-  const [strength, setStrength] = useState(defaultStrength)
-  const [shape, setShape] = useState<FlowShape>('bloom')
+export function useFlowSettings(initial?: FlowView) {
+  const { palette } = usePalette()
+  const [running, setRunning] = useState(() => !initial && !window.matchMedia(motionPreference).matches)
+  const [strength, setStrength] = useState(initial?.strength ?? defaultStrength)
+  const [shape, setShape] = useState<FlowShape>(initial?.shape ?? 'bloom')
   const [resetKey, setResetKey] = useState(0)
+  const moment = useRef<Moment>(initial?.moment ?? firstMoment())
+  const renderStill = useRef<(() => HTMLCanvasElement) | null>(null)
 
   useEffect(() => {
+    if (initial) applyPalette(initial.palette)
     const media = window.matchMedia(motionPreference)
-    const respectMotion = (event: MediaQueryListEvent) => {
-      if (event.matches) setRunning(false)
+    const respectMotion = () => { if (media.matches) setRunning(false) }
+    function follow() {
+      const link = readGalleryLink()
+      if (link?.id !== 'flow') return
+      setRunning(false)
+      setShape(link.view.shape)
+      setStrength(link.view.strength)
+      applyPalette(link.view.palette)
+      moment.current = link.view.moment
+      setResetKey(n => n + 1)
     }
+    window.addEventListener('hashchange', follow)
     media.addEventListener('change', respectMotion)
-    return () => media.removeEventListener('change', respectMotion)
-  }, [])
+    return () => {
+      window.removeEventListener('hashchange', follow)
+      media.removeEventListener('change', respectMotion)
+    }
+  }, [initial])
 
   function reset() {
     setRunning(!window.matchMedia(motionPreference).matches)
     setStrength(defaultStrength)
     setShape('bloom')
-    setResetKey(key => key + 1)
+    moment.current = firstMoment()
+    setResetKey(n => n + 1)
   }
 
-  return { running, strength, shape, resetKey, setRunning, setStrength, setShape, reset }
+  function seek(time: number) {
+    setRunning(false)
+    moment.current = { ...moment.current, time }
+    setResetKey(n => n + 1)
+  }
+  function share() {
+    if (!renderStill.current) return galleryAnchors.flow
+    return flowLink({ shape, strength, palette, moment: moment.current })
+  }
+
+  return { running, strength, shape, resetKey, moment, renderStill, setRunning, setStrength, setShape, reset, seek, share }
 }

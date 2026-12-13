@@ -45,12 +45,15 @@ export interface PhaseOptions {
   work?: Sculpture
   inputTarget?: HTMLElement
   onContextLost?: () => void
+  onInteract?: () => void
   active?: boolean
   motion?: boolean
 }
 
 async function loadAsset(path: string, signal: AbortSignal) {
-  const response = await fetch(path, { signal })
+  const response = await fetch(path, {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(18_000)]),
+  })
   if (!response.ok) throw new Error('三维素材加载失败')
   return response.arrayBuffer()
 }
@@ -225,6 +228,7 @@ async function mountStudio(
   if (!preview) {
     controls = new OrbitControls(camera, canvas)
     controls.enablePan = false
+    controls.autoRotateSpeed = 1.3
     controls.minZoom = 0.55
     controls.maxZoom = 3
     controls.target.copy(focus)
@@ -265,6 +269,7 @@ async function mountStudio(
     rotation.copy(pose.rotation)
     focus.copy(pose.focus)
     frameWidth = pose.width
+    camera.zoom = 1
     setCamera()
     transitioning = false
     if (controls) {
@@ -304,7 +309,8 @@ async function mountStudio(
     const dt = last ? Math.min(0.08, (now - last) / 1000) : 0
     const ease = 1 - Math.exp(-8.5 * (dt || 1 / 30))
     last = now
-    if (running) {
+    if (running && controls) controls.update(dt)
+    else if (running) {
       phase += dt * 0.36
       pivot.rotation.set(
         0.043 * Math.sin(phase * 0.83),
@@ -317,8 +323,12 @@ async function mountStudio(
       rotation.slerp(dest.rotation, ease)
       focus.lerp(dest.focus, ease)
       frameWidth += (dest.width - frameWidth) * ease
-      if (rotation.angleTo(dest.rotation) < 0.0015) settlePose()
-      else setCamera()
+      camera.zoom += (1 - camera.zoom) * ease
+      if (rotation.angleTo(dest.rotation) < 0.0015 && Math.abs(camera.zoom - 1) < 0.002) settlePose()
+      else {
+        setCamera()
+        controls?.target.copy(focus)
+      }
     }
     lightX += (targetX - lightX) * ease
     lightY += (targetY - lightY) * ease
@@ -382,6 +392,11 @@ async function mountStudio(
     aimPending = hover
     schedule()
   }
+  function takeControl() {
+    if (!controls) return
+    controls.autoRotate = running = transitioning = false
+    options.onInteract?.()
+  }
   // A sliver of the preview can sit behind the sticky header even after
   // navigating to the gallery. Stop rendering before it leaves the screen.
   const threshold = preview ? 0.15 : 0
@@ -401,19 +416,20 @@ async function mountStudio(
     visibility.disconnect()
     resize.disconnect()
     preference.removeEventListener('change', onPreference)
-    document.removeEventListener('visibilitychange', syncActivity)
+    if (!preview) document.removeEventListener('visibilitychange', syncActivity)
     input.removeEventListener('pointermove', onMove)
     input.removeEventListener('pointerleave', recenterLight)
     window.removeEventListener('blur', recenterLight)
     signal.removeEventListener('abort', dispose)
     canvas.removeEventListener('webglcontextlost', onContextLost)
     controls?.removeEventListener('change', orbitChanged)
+    controls?.removeEventListener('start', takeControl)
     controls?.dispose()
     glint.dispose()
     releaseModel(model)
     studios.forEach((texture) => texture.dispose())
     renderer.dispose()
-    renderer.forceContextLoss()
+    if (!renderer.getContext().isContextLost()) renderer.forceContextLoss()
     canvas.remove()
   }
   function onContextLost(event: Event) {
@@ -426,11 +442,12 @@ async function mountStudio(
     visibility.observe(host)
     resize.observe(host)
     preference.addEventListener('change', onPreference)
-    document.addEventListener('visibilitychange', syncActivity)
+    if (!preview) document.addEventListener('visibilitychange', syncActivity)
     input.addEventListener('pointermove', onMove, { passive: true })
     input.addEventListener('pointerleave', recenterLight)
     window.addEventListener('blur', recenterLight)
     controls?.addEventListener('change', orbitChanged)
+    controls?.addEventListener('start', takeControl)
     signal.addEventListener('abort', dispose, { once: true })
     canvas.addEventListener('webglcontextlost', onContextLost)
     const bounds = host.getBoundingClientRect()
@@ -487,16 +504,23 @@ async function mountStudio(
       schedule()
     },
     setAngle(next: PhaseAngle) {
-      if (disposed || next === angle) return
+      if (disposed || (preview && next === angle)) return
+      if (controls) {
+        controls.autoRotate = running = false
+        rotation.copy(camera.quaternion)
+      }
       angle = next
       aimPending = hover
-      camera.zoom = 1
-      if (preview && (!preference.matches || explicitMotion === true)) transitioning = true
+      if (!preference.matches || (preview && explicitMotion === true)) transitioning = true
       else settlePose()
       schedule()
     },
     setMotion(enabled: boolean) {
       explicitMotion = running = enabled
+      if (controls) {
+        transitioning = false
+        controls.autoRotate = enabled
+      }
       schedule()
     },
     setActive(enabled: boolean) {
@@ -505,19 +529,9 @@ async function mountStudio(
       if (!enabled) recenterLight()
       syncActivity()
     },
-    reset() {
-      if (disposed) return
-      camera.zoom = 1
-      phase = 0
-      pivot.rotation.set(0, 0, 0)
-      targetX = targetY = lightX = lightY = 0
-      hover = aimPending = hitSurface = false
-      glintAmount = 0
-      settlePose()
-      schedule()
-    },
     turn(step: number) {
       if (disposed || !controls) return
+      takeControl()
       const offset = camera.position.clone().sub(controls.target)
       camera.position.copy(
         offset.applyAxisAngle(camera.up, (step * Math.PI) / 8).add(controls.target),

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ArrowUpRight, BookOpen, Play, X } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Play } from 'lucide-react'
 import ShowcaseCarousel from '../components/ShowcaseCarousel'
 import ProjectVisual from '../components/ProjectVisual'
 import { parallaxViews } from '../data/exhibits'
@@ -8,7 +8,7 @@ import { projects } from '../data/portfolio'
 import type { Project } from '../data/portfolio'
 import { usePalette } from '../hooks/usePalette'
 import { useShowcaseAnchor } from '../hooks/useShowcaseAnchor'
-import VaultGuide from './VaultGuide'
+import VaultViewer, { type VaultMode } from './VaultViewer'
 import './projects.css'
 
 const isReserved = (project: Project) => project.reserved === true && project.status === '规划中'
@@ -19,7 +19,7 @@ function VaultPreview({ openFilm }: { openFilm: () => void }) {
   return (
     <button className="case-film-trigger" type="button" onClick={openFilm}
       aria-label="观看项目演示 02:54 · MTG Vault" aria-haspopup="dialog">
-      <ProjectVisual><span className="case-overview-preview">
+      <ProjectVisual scene="vault"><span className="case-overview-preview">
         <img src="/media/mtg-overview.webp" width="1585" height="892" loading="lazy" decoding="async"
           alt="MTG Vault 收藏概览，展示卡牌数量、参考估值及走势。" />
       </span></ProjectVisual>
@@ -50,10 +50,8 @@ function ProjectImage({ preview }: { preview: NonNullable<Project['preview']> })
 export default function Projects() {
   const { palette } = usePalette()
   const sitePreview = parallaxViews[palette]
-  const player = useRef<HTMLDialogElement>(null)
-  const guide = useRef<HTMLDialogElement>(null)
-  const [filmOpen, setFilmOpen] = useState(false)
-  const [guideOpen, setGuideOpen] = useState(false)
+  const opener = useRef<HTMLElement | null>(null)
+  const [viewer, setViewer] = useState<VaultMode | null>(null)
   const [activeId, select, deepLinkVersion] = useShowcaseAnchor('projects', anchors, mtg.id)
   const current = projects.find(project => project.id === activeId) ?? projects[0]
   const isVault = current.id === mtg.id
@@ -62,9 +60,9 @@ export default function Projects() {
   const hasMedia = isVault || isParallax || reserved || Boolean(current.preview)
   const titleId = isVault ? 'mtg-title' : `${current.id}-title`
 
-  function openFilm() {
-    player.current?.showModal()
-    setFilmOpen(true)
+  function openViewer(mode: VaultMode) {
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setViewer(mode)
   }
 
   return (
@@ -83,11 +81,11 @@ export default function Projects() {
             {current.chineseTitle && <p className="case-name">{current.chineseTitle}</p>}
             {!isVault && !isParallax && current.description && <p className="case-description">{current.description}</p>}
           </div>
-          {isVault ? <VaultPreview openFilm={openFilm} /> : reserved ? (
+          {isVault ? <VaultPreview openFilm={() => openViewer('film')} /> : reserved ? (
             <div className="case-reserved-preview" aria-hidden="true" />
           ) : isParallax ? (
             <a href="#gallery-flow" className="case-film-trigger case-site-link">
-              <ProjectVisual><span className="case-site-preview">
+              <ProjectVisual scene={palette}><span className="case-site-preview">
                 <img src={sitePreview.src} width={sitePreview.width} height={sitePreview.height}
                   alt={sitePreview.alt} loading="lazy" decoding="async" />
               </span></ProjectVisual>
@@ -108,10 +106,7 @@ export default function Projects() {
                 {current.tags.map(tag => <li key={tag}>{tag}</li>)}
               </ul>}
               {(isVault || isParallax || current.links.length > 0) && <div className="case-links">
-                {isVault ? <button className="case-gallery-link" type="button" aria-haspopup="dialog" onClick={() => {
-                  guide.current?.showModal()
-                  setGuideOpen(true)
-                }}><BookOpen size={15} aria-hidden="true" />使用说明与界面</button> : isParallax ? (
+                {isVault ? <button className="case-gallery-link" type="button" aria-haspopup="dialog" onClick={() => openViewer('guide')}><BookOpen size={15} aria-hidden="true" />界面导览</button> : isParallax ? (
                   <a className="case-gallery-link" href="#gallery-fold">探索折面光场<ArrowUpRight size={15} aria-hidden="true" /></a>
                 ) : null}
                 {current.links.map(link => (
@@ -127,24 +122,10 @@ export default function Projects() {
         </article>
       </ShowcaseCarousel>
 
-      <dialog className="case-film" ref={player} aria-labelledby="case-film-title" onClose={() => setFilmOpen(false)}
-        onClick={event => { if (event.target === event.currentTarget) player.current?.close() }}>
-        <div className="case-film-inner">
-          <header><h3 id="case-film-title">{mtg.title} <span>/ 项目演示</span></h3><button type="button" aria-label="关闭项目演示" onClick={() => player.current?.close()}><X size={21} aria-hidden="true" /></button></header>
-          {filmOpen && <video src={mtg.demo} controls playsInline preload="none" poster="/media/mtg-overview.webp" aria-label="MTG Vault 操作演示，普通话旁白，内嵌中文字幕" />}
-          <footer><span>合成账本演示 · 普通话 / 中文字幕</span><span>卡图 © Wizards of the Coast LLC · Wizards / Scryfall</span></footer>
-        </div>
-      </dialog>
-      <dialog className="case-film case-guide" ref={guide} aria-labelledby="case-guide-title" onClose={() => setGuideOpen(false)}
-        onClick={event => { if (event.target === event.currentTarget) guide.current?.close() }}>
-        <div className="case-film-inner">
-          <header>
-            <h3 id="case-guide-title">MTG Vault <span>/ 使用说明与界面</span></h3>
-            <button type="button" aria-label="关闭使用说明" onClick={() => guide.current?.close()}><X size={21} aria-hidden="true" /></button>
-          </header>
-          {guideOpen && <VaultGuide />}
-        </div>
-      </dialog>
+      {viewer && <VaultViewer initial={viewer} onClose={() => {
+        setViewer(null)
+        if (opener.current?.isConnected) opener.current.focus({ preventScroll:true })
+      }} />}
     </section>
   )
 }

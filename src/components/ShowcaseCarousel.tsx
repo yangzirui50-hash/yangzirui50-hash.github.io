@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
-import { Check, ArrowLeft, ArrowRight, Link2, Pause, Play, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Pause, Play } from 'lucide-react'
+import ShareLink from './ShareLink'
+import { observeArtworkExposure } from '../lib/artworkExposure'
 import './ShowcaseCarousel.css'
 
 const dwell = 8000
@@ -17,6 +19,7 @@ type Props<Id extends string> = {
   heading?: ReactNode
   deepLinkVersion?: number
   getShareHash?: (id: Id) => string
+  shareLabel?: string
   children: ReactNode
   className?: string
 }
@@ -40,15 +43,13 @@ function lastFrame(slide: HTMLElement) {
 }
 
 export default function ShowcaseCarousel<Id extends string>({
-  items, activeId, onChange, ariaLabel, heading, deepLinkVersion = 0, getShareHash, children, className = '',
+  items, activeId, onChange, ariaLabel, heading, deepLinkVersion = 0, getShareHash, shareLabel, children, className = '',
 }: Props<Id>) {
   const stage = useRef<HTMLDivElement>(null)
   const slide = useRef<HTMLDivElement>(null)
   const ghost = useRef<HTMLDivElement>(null)
   const directory = useRef<HTMLDivElement>(null)
-  const share = useRef<HTMLDialogElement>(null)
   const stageId = useId()
-  const shareId = useId()
   const index = items.findIndex(item => item.id === activeId)
   const transition = useRef<{ next: Id; direction: number; height: number; snapshot: HTMLElement } | null>(null)
   const swipe = useRef<{ id: number; x: number; y: number } | null>(null)
@@ -61,15 +62,10 @@ export default function ShowcaseCarousel<Id extends string>({
   const [focused, setFocused] = useState(false)
   const [touching, setTouching] = useState(false)
   const [announcement, setAnnouncement] = useState('')
-  const [copiedId, setCopiedId] = useState<Id | null>(null)
-  const [shareURL, setShareURL] = useState('')
-  const copyReset = useRef<number | undefined>(undefined)
   const selectableCount = items.filter(item => item.autoplay !== false).length
   const manualOnly = items[index]?.autoplay === false
   const autoplay = playback && playedLinkVersion === deepLinkVersion
   const running = autoplay && !manualOnly && visible && available && !hovered && !focused && !touching && selectableCount > 1
-
-  useEffect(() => () => window.clearTimeout(copyReset.current), [])
 
   // Scroll only the directory. A deep link or an automatic change must never
   // move the page, even when the carousel is below the current viewport.
@@ -98,12 +94,8 @@ export default function ShowcaseCarousel<Id extends string>({
       setReduced(media.matches)
       if (media.matches) setPlayback(false)
     }
-    const updatePage = () => setAvailable(!document.hidden && !document.querySelector('dialog[open]'))
-    const dialogs = new MutationObserver(updatePage)
-    dialogs.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['open'] })
-    document.addEventListener('visibilitychange', updatePage)
+    const stopExposure = stage.current && observeArtworkExposure(stage.current, setAvailable)
     media.addEventListener('change', onMotion)
-    updatePage()
     let frame = 0
     const header = document.querySelector('.site-header')
     const updateStage = () => {
@@ -129,8 +121,7 @@ export default function ShowcaseCarousel<Id extends string>({
       window.cancelAnimationFrame(frame)
       window.removeEventListener('scroll', scheduleStage)
       window.removeEventListener('resize', scheduleStage)
-      dialogs.disconnect()
-      document.removeEventListener('visibilitychange', updatePage)
+      stopExposure?.()
       media.removeEventListener('change', onMotion)
     }
   }, [])
@@ -224,22 +215,6 @@ export default function ShowcaseCarousel<Id extends string>({
     if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.5) advance(dx < 0 ? 1 : -1, 'manual')
   }
 
-  async function copyLink() {
-    if (!getShareHash) return
-    const url = new URL(location.href)
-    url.hash = encodeURIComponent(getShareHash(activeId))
-    try {
-      await navigator.clipboard.writeText(url.href)
-      setCopiedId(activeId)
-      setAnnouncement(`已复制 ${items[index].label} 的链接`)
-      window.clearTimeout(copyReset.current)
-      copyReset.current = window.setTimeout(() => setCopiedId(null), 2200)
-    } catch {
-      setShareURL(url.href)
-      share.current?.showModal()
-    }
-  }
-
   if (index < 0) return null
   const status = touching || focused ? '操作中暂停' : hovered ? '悬停暂停' : '每 8 秒'
   const playLabel = autoplay ? '暂停轮播' : '播放轮播'
@@ -265,10 +240,7 @@ export default function ShowcaseCarousel<Id extends string>({
         ))}
       </div>
       <div className="showcase-transport">
-        {getShareHash && <button type="button" className="showcase-share" title="复制当前作品链接" aria-label="复制当前作品链接" onClick={() => void copyLink()}>
-          {copiedId === activeId ? <Check size={17} aria-hidden="true" /> : <Link2 size={18} aria-hidden="true" />}
-          {copiedId === activeId && <span className="share-feedback">已复制</span>}
-        </button>}
+        {getShareHash && <ShareLink key={activeId} label={shareLabel} fragment={() => getShareHash(activeId)} />}
         <span className="showcase-position" aria-label={`第 ${index + 1} 项，共 ${items.length} 项`}>{index + 1} / {items.length}</span>
         <div className="showcase-controls" role="group" aria-label="轮播控制">
           <button type="button" aria-label="上一项" aria-controls={stageId} title="上一项" onClick={() => advance(-1, 'manual')}><ArrowLeft size={18} /></button>
@@ -293,15 +265,6 @@ export default function ShowcaseCarousel<Id extends string>({
         <div ref={slide} className="showcase-slide" key={activeId}>{children}</div>
         <div ref={ghost} className="showcase-ghost" aria-hidden="true" inert />
       </div>
-      {getShareHash && <dialog className="showcase-share-dialog" ref={share} aria-labelledby={shareId}>
-        <form method="dialog">
-          <div>
-            <h3 id={shareId}>当前作品链接</h3>
-            <button type="submit" aria-label="关闭链接窗口"><X size={18} aria-hidden="true" /></button>
-          </div>
-          <input aria-label="作品链接，选择后可复制" value={shareURL} readOnly onFocus={event => event.target.select()} />
-        </form>
-      </dialog>}
       <span className="sr-only" role="status">{announcement}</span>
     </div>
   )

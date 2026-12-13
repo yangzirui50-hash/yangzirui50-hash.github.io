@@ -41,7 +41,6 @@
 :root[data-palette] ::selection { color:#131016; background:var(--accent); }
 :root[data-palette] :focus-visible { outline-color:var(--highlight); }
 :root[data-palette] :is(input,progress) { accent-color:var(--accent); }
-.scroll-progress span { background:var(--spectrum); }
 .header-swatch {
   display:inline-block; width:16px; height:16px; border-radius:50%; flex:none;
   background:radial-gradient(ellipse at 29% 16%,#f5f3ff 1%,transparent 34%),linear-gradient(148deg,#fb71d5 8%,#a75eff 46%,#5c76ff 67%,#67f1ff 92%);

@@ -9,9 +9,20 @@
     <style>
       html{background:#090910;color-scheme:dark}
       html[data-palette="solar"]{background:#100b0b}
-      .static-folio{box-sizing:border-box;max-width:68rem;min-height:92vh;display:grid;align-content:center;justify-items:start;margin:auto;padding:6vw;color:#f7f4ff;font:1rem/1.75 system-ui,sans-serif;animation:folio-ready .55s step-end}
-      .static-folio h1{font:bold italic clamp(2rem,8vw,5.5rem)/1.12 system-ui,sans-serif;letter-spacing:-.06em;margin:.2em 0}
+      .static-folio{box-sizing:border-box;position:relative;isolation:isolate;max-width:78rem;min-height:96vh;display:grid;align-content:center;justify-items:start;margin:auto;padding:6vw;color:#f7f4ff;font:1rem/1.75 system-ui,sans-serif;animation:folio-ready .55s step-end}
+      .static-folio:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 70% 50%,var(--tint,#271943),transparent 60%)}
+      .static-folio h1{font:bold italic clamp(2.6rem,8vw,5.5rem)/1.12 system-ui,sans-serif;letter-spacing:-.06em;margin:.24em 0;color:var(--accent,#ddc3ff)}
       .static-folio a{display:inline-block;margin:1rem 1rem 0 0;color:#cdc1ff;text-decoration:underline;text-underline-offset:5px}
+      .static-folio img{display:block;width:min(90%,25rem);height:auto;margin:1rem auto}
+      .static-visual{width:100%}
+      @media(min-width:800px){
+        .static-folio{grid-template-columns:1fr 1fr}
+        .static-folio :is(p,h1,nav,button){grid-column:1}
+        .static-folio h1{font-size:min(6.2vw,5rem)}
+        .static-visual{grid-area:1/2/6/3;align-self:center}
+        .static-folio img{width:100%}
+      }
+      .static-folio button{margin-top:1rem;border:1px solid currentColor;color:inherit;background:transparent;border-radius:2rem;padding:.55rem 1.1rem;cursor:pointer}
       html[data-palette="solar"] .static-folio a{color:#ffc596}
       @keyframes folio-ready{from{visibility:hidden}to{visibility:visible}}
     </style>
@@ -26,7 +37,13 @@
         const poster = document.createElement('link');
         poster.rel = 'preload';
         poster.as = 'image';
-        poster.href = '/media/' + (location.hash === '#phase-form' ? 'vesper' : 'iris') + '-' + document.documentElement.dataset.palette + '-front.webp';
+        const iris = location.hash !== '#phase-form';
+        const base = '/media/' + (iris ? 'iris' : 'vesper') + '-' + document.documentElement.dataset.palette + '-front';
+        poster.href = base + '.webp';
+        if (iris) {
+          poster.imageSrcset = base + '-small.webp 704w, ' + base + '.webp 1320w';
+          poster.imageSizes = '(max-width:720px) min(79vw,440px), min(43vw,700px)';
+        }
         document.head.appendChild(poster);
       }
     </script>
@@ -50,13 +67,36 @@
         <p>杨梓睿 · Zane Yang</p>
         <h1>ZY Parallax</h1>
         <p>独立软件、交互作品与生成艺术</p>
+        <div class="static-visual"><noscript><img src="/media/iris-ion-front-small.webp" width="704" height="544" alt="Iris Loop 珠光曲面雕塑"></noscript></div>
         <nav aria-label="作品预览">
           <a href="/media/Zane-Yang-Portfolio.pdf">单页作品集 PDF</a>
           <a href="/media/mtg-vault-v1.2-demo.mp4">MTG Vault 演示</a>
           <a href="https://github.com/yangzirui50-hash">GitHub</a>
         </nav>
+        <button id="reload-folio" type="button" hidden>重新加载交互版</button>
       </main>
     </div>
+    <script>
+      {
+        const retry = document.getElementById('reload-folio');
+        const slot = document.querySelector('.static-visual');
+        const cover = document.querySelector('link[rel="preload"][as="image"]');
+        retry.addEventListener('click', () => location.reload());
+        setTimeout(() => {
+          if (!slot.isConnected) return;
+          const image = new Image(704, 544);
+          image.alt = location.hash === '#phase-form' ? 'Phase Form 曲面雕塑' : 'Iris Loop 珠光曲面雕塑';
+          if (cover?.imageSrcset) {
+            image.sizes = cover.imageSizes;
+            image.srcset = cover.imageSrcset;
+          }
+          image.src = cover?.href || '/media/iris-' + document.documentElement.dataset.palette + '-front-small.webp';
+          image.onerror = () => image.remove();
+          slot.appendChild(image);
+        }, 600);
+        setTimeout(() => { retry.hidden = false }, 4500);
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

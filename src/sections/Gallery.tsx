@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { galleryAliases, galleryAnchors, galleryArtworks, getExhibits } from '../data/exhibits'
 import type { PhaseAngle, Sculpture } from '../data/exhibits'
+import { readGalleryLink, foldLink, printLink } from '../lib/galleryLinks'
 import { usePalette } from '../hooks/usePalette'
 import { useFlowSettings } from '../hooks/useFlowSettings'
 import { useShowcaseAnchor } from '../hooks/useShowcaseAnchor'
@@ -12,22 +13,49 @@ import './Gallery.css'
 
 export default function Gallery() {
   const { palette } = usePalette()
-  const flow = useFlowSettings()
+  const [shared] = useState(readGalleryLink)
+  const flow = useFlowSettings(shared?.id === 'flow' ? shared.view : undefined)
   const [id, select, deepLinkVersion] = useShowcaseAnchor<string>('gallery', galleryAnchors, 'flow', galleryAliases)
   const items = useMemo(() => getExhibits(palette), [palette])
   const artwork = galleryArtworks.get(id)
-  const [angle, setAngle] = useState<PhaseAngle>('front')
-  const [model, setModel] = useState<Sculpture>('phase')
-  const [foldSplit, setFoldSplit] = useState(50)
-  const [printView, setPrintView] = useState(0)
-  const [printSplit, setPrintSplit] = useState(50)
+  const fold = shared?.id === 'fold' ? shared.view : undefined
+  const print = shared?.id === 'mtg' ? shared.view : undefined
+  const [angle, setAngle] = useState<PhaseAngle>(fold?.angle ?? 'front')
+  const [model, setModel] = useState<Sculpture>(fold?.work ?? 'phase')
+  const [foldSplit, setFoldSplit] = useState(fold?.split ?? 50)
+  const [printView, setPrintView] = useState(print?.selected ?? 0)
+  const [printSplit, setPrintSplit] = useState(print?.split ?? 50)
+
+  useEffect(() => {
+    const follow = () => {
+      const link = readGalleryLink()
+      if (link?.id === 'fold') {
+        setAngle(link.view.angle)
+        setModel(link.view.work)
+        setFoldSplit(link.view.split)
+      } else if (link?.id === 'mtg') {
+        setPrintView(link.view.selected)
+        setPrintSplit(link.view.split)
+      }
+    }
+    window.addEventListener('hashchange', follow)
+    return () => window.removeEventListener('hashchange', follow)
+  }, [])
+
+  function share(item: string) {
+    if (item === 'flow') return flow.share()
+    if (item === 'fold') return foldLink({ work:model, angle, split:foldSplit })
+    if (item === 'mtg') return printLink({ selected:printView, split:printSplit })
+    return encodeURIComponent(galleryAnchors[item])
+  }
 
   return <section id="gallery" className="visual-gallery chapter" aria-labelledby="gallery-heading">
     {[...Object.values(galleryAnchors), ...Object.keys(galleryAliases)].map(anchor =>
       <span className="vg-anchor" key={anchor} id={anchor} aria-hidden="true" />)}
     <ShowcaseCarousel items={items} activeId={id} onChange={select} ariaLabel="画廊作品"
       heading={<header className="section-header vg-heading"><h2 id="gallery-heading">Visual Gallery</h2><p>视觉画廊</p></header>}
-      deepLinkVersion={deepLinkVersion} getShareHash={item => galleryAnchors[item]}>
+      deepLinkVersion={deepLinkVersion} getShareHash={share}
+      shareLabel={id === 'flow' ? '复制流场定格链接' : '复制当前作品链接'}>
       {id === 'flow' && <FlowExhibit settings={flow} />}
       {id === 'fold' && <FoldExhibit work={model} setWork={setModel} angle={angle} setAngle={setAngle} split={foldSplit} setSplit={setFoldSplit} />}
       {id === 'mtg' && <PrintExhibit selected={printView} select={setPrintView} split={printSplit} setSplit={setPrintSplit} />}

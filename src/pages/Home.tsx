@@ -20,9 +20,14 @@ export default function Home() {
   useLayoutEffect(() => {
     // On a direct visit React may mount the target after the browser resolves the fragment.
     const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
-    if (!location.hash || navigation?.type === 'back_forward') return
-    const target = document.getElementById(currentAnchorId())
-    target?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    function revealAnchor() {
+      document.getElementById(currentAnchorId())?.scrollIntoView({ block:'start', behavior:'instant' })
+    }
+    if (location.hash && navigation?.type !== 'back_forward') revealAnchor()
+    // A fragment carrying gallery settings has no exact matching DOM ID.
+    function linkedView() { if (location.hash.includes('?')) revealAnchor() }
+    window.addEventListener('hashchange', linkedView)
+    return () => window.removeEventListener('hashchange', linkedView)
   }, [])
   return (
     <div className="site-shell">

@@ -157,7 +157,9 @@ export default function PhaseSculpture() {
         title={state === 'ready' ? '移动鼠标调光，点击进入三维展台' : '打开三维展台'}
         aria-haspopup="dialog" aria-label={'在三维展台中查看 ' + sculptureTitles[work]} onClick={() => setExploring(true)}>
         <span className="phase-aura" aria-hidden="true" />
-        <img className="phase-cover" src={view.src} width={view.width} height={view.height} alt={view.alt} fetchPriority="high" />
+        <img className="phase-cover" src={view.src} width={view.width} height={view.height} alt={view.alt} fetchPriority="high"
+          srcSet={work === 'iris' ? '/media/iris-' + palette + '-front-small.webp 704w, ' + view.src + ' 1320w' : undefined}
+          sizes={work === 'iris' ? '(max-width:720px) min(79vw,440px), min(43vw,700px)' : undefined} />
         <span ref={surface} className="phase-preview-surface" aria-hidden="true" />
       </button>
       <figcaption className="phase-caption">

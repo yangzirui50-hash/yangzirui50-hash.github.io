@@ -13,7 +13,8 @@ function getPalette(): Palette {
   return document.documentElement.dataset.palette === 'solar' ? 'solar' : 'ion'
 }
 
-function applyPalette(palette: Palette) {
+// A shared artwork can preview a palette without changing the saved preference.
+export function applyPalette(palette: Palette) {
   if (getPalette() === palette) return
   document.documentElement.dataset.palette = palette
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', palette === 'solar' ? '#100b0b' : '#090910')

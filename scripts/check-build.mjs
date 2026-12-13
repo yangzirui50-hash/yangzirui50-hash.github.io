@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { gzipSync } from 'node:zlib'
+
+const root = process.argv[2] ?? 'dist'
+const read = path => readFileSync(join(root, path))
+const files = new Set(readdirSync(root, {recursive:true}).map(path => path.replaceAll('\\', '/')))
+const html = read('index.html').toString()
+const urls = new Set()
+const entry = html.match(/<script\b[^>]*src="\.?\/(assets\/[^"]+\.js)"/)?.[1]
+assert(entry, 'The production entry module is missing')
+assert.match(html, /<main class="static-folio">/, 'The static fallback is missing')
+assert.match(html, /href="\/media\/Zane-Yang-Portfolio\.pdf"/, 'The fallback must offer the PDF')
+
+for (const file of files) {
+  if (!/\.(html|js|css)$/.test(file)) continue
+  const source = read(file).toString()
+  const base = new URL(file, 'https://build.invalid/')
+  // Include split modules referenced by relative imports in the entry bundle.
+  for (const match of source.matchAll(/["'(](\.\/[\w.-]+\.js|[./]*?(?:assets|fonts|media)\/[\w./-]+\.(?:woff2|pdf|jpg|png|webp|mp4|glb|hdr|js|css))(?=["')?#])/g)) {
+    urls.add(new URL(match[1], base).pathname.slice(1))
+  }
+}
+// Models, lighting, and themed images have runtime-composed URLs.
+for (const tone of ['ion', 'solar']) {
+  for (const name of ['iris', 'vesper']) {
+    for (const angle of ['front', 'side']) urls.add('media/' + name + '-' + tone + '-' + angle + '.webp')
+  }
+  for (const model of ['fold', 'flow']) urls.add('media/exhibit-' + model + '-' + tone + '-thumb.webp')
+  urls.add('media/phase-' + tone + '-studio.hdr')
+  urls.add('media/iris-' + tone + '-front-small.webp')
+}
+urls.add('media/zy-parallax-cover.jpg')
+urls.add('favicon.svg')
+const signatures = { pdf:'%PDF-', webp:'RIFF', woff2:'wOF2', glb:'glTF', hdr:'#?' }
+
+// The MP4 header alone also survives a partially copied movie.
+function verifyMovie(data, url) {
+  const boxes = new Set()
+  for (let start = 0; start < data.length;) {
+    assert(start + 8 <= data.length, 'Incomplete MP4 header: ' + url)
+    const size = data.readUInt32BE(start)
+    const bytes = size === 1 ? Number(data.readBigUInt64BE(start + 8)) : size || data.length - start
+    assert(bytes >= (size === 1 ? 16 : 8) && bytes <= data.length - start, 'Truncated MP4: ' + url)
+    boxes.add(data.toString('ascii', start + 4, start + 8))
+    start += bytes
+  }
+  for (const type of ['ftyp', 'moov', 'mdat']) assert(boxes.has(type), 'Missing MP4 ' + type + ': ' + url)
+}
+
+for (const url of urls) {
+  // Exact case matters on the published host even when testing on Windows.
+  assert(files.has(url), 'Missing or misnamed resource: ' + url)
+  const data = read(url)
+  const ext = url.split('.').pop()
+  assert(data.length, 'Empty resource: ' + url)
+  const signature = signatures[ext]
+  if (signature) assert.equal(data.toString('ascii', 0, signature.length), signature, url)
+  if (ext === 'mp4') verifyMovie(data, url)
+  if (ext === 'woff2') assert.equal(data.readUInt32BE(8), data.length, 'Truncated font: ' + url)
+  if (ext === 'jpg') assert.equal(data.readUInt16BE(data.length - 2), 0xffd9, 'Truncated JPEG: ' + url)
+  if (ext === 'webp') assert.equal(data.readUInt32LE(4) + 8, data.length, 'Truncated WebP: ' + url)
+  if (ext === 'glb') assert.equal(data.readUInt32LE(8), data.length, 'Truncated glTF: ' + url)
+  if (ext === 'pdf') assert(data.subarray(-128).includes('%%EOF'), 'Incomplete PDF: ' + url)
+}
+assert(!/rel="modulepreload"[^>]+(?:three-core|phaseViewer)/.test(html), '3D code must stay lazy')
+console.log('Verified', urls.size, 'resources. Entry gzip:', gzipSync(read(entry)).length, 'bytes.')

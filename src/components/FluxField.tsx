@@ -1,15 +1,18 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import { observeArtworkExposure } from '../lib/artworkExposure'
 import './FluxField.css'
 
 import type { Palette } from '../hooks/usePalette'
-import type { FlowShape } from '../hooks/useFlowSettings'
+import type { FlowShape, Moment } from '../lib/galleryLinks'
 interface FluxProps {
   running: boolean
   strength: number
   shape?: FlowShape
   palette: Palette
   resetKey: number
+  moment: RefObject<Moment>
+  renderStill: RefObject<(() => HTMLCanvasElement) | null>
+  onTime?: (time: number) => void
   className?: string
   interactive?: boolean
 }
@@ -31,7 +34,7 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
     canvas.setAttribute('aria-label', 'Vector Bloom，流场作品静帧。')
     return
   }
-  const ctx: CanvasRenderingContext2D = context
+  let ctx: CanvasRenderingContext2D = context
   let options = initial
   let w = 1,
     h = 1,
@@ -70,23 +73,20 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
     lane: hash(i + 310),
     weight: hash(i + 735),
   }))
-  function reset() {
+  function restore(moment: Moment) {
     if (pointer !== null && canvas.hasPointerCapture(pointer)) canvas.releasePointerCapture(pointer)
     pointer = null
-    pointerStartX = 0
-    pointerStartY = 0
+    pointerStartX = pointerStartY = 0
     moved = false
-    direction = 1
-    vortexX = 0.5
-    vortexY = 0.5
-    elapsed = 0
-    impulse = 0
+    vortexX = moment.x
+    vortexY = moment.y
+    direction = moment.spin < 0 ? -1 : 1
+    impulse = Math.abs(moment.spin)
+    elapsed = moment.time
     last = 0
-    particles.forEach((p, i) => {
-      p.angle = hash(i + 2)
-      p.lane = hash(i + 310)
-    })
   }
+  restore(initial.moment.current)
+
   function paintSetup() {
     const halfSpan = Math.min(w * 0.42, h * 0.66)
     gradient = ctx.createLinearGradient(w * 0.5 - halfSpan, h * 0.65, w * 0.5 + halfSpan, h * 0.35)
@@ -135,7 +135,7 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
   }
 
   function geometry(strength: number) {
-    const phase = elapsed * (0.21 + strength * 0.13)
+    const phase = elapsed * .288
     // Each streamline follows the same folded annulus. Changing the phase
     // changes its torsion, while the actual particles advect across this frame.
     const rotation = -0.24 + 0.06 * Math.sin(phase * 0.72)
@@ -419,7 +419,7 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
       ctx.stroke(path)
     }
   }
-  function draw(dt: number) {
+  function draw() {
     if (!positions.length) return
     const strength = clip(options.strength > 1 ? options.strength / 100 : options.strength, 0, 1)
     // As the vortex tightens, suppress backlit spill behind the foremost fold.
@@ -433,39 +433,36 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
     ctx.globalCompositeOperation = 'source-over'
     ctx.globalAlpha = 1
     ctx.fillStyle = background
-    ctx.fillRect(0, 0, w, h)
-      // A quiet dust field reveals the negative space between crossings.
-      for (let i = 0; i < 156; i++) {
-        const p = particles[i]
-        const x = w * hash(400 + i) + 6 * Math.sin(elapsed * .12 + i)
-        const y = h * hash(1200 + i) + 5 * Math.cos(elapsed * .09 + i * .4)
-        ctx.globalAlpha = .09 + p.weight * .28
-        ctx.fillStyle = stops[options.palette][i % 5]
-        ctx.beginPath()
-        ctx.arc(x, y, .36 + .66 * p.weight, 0, tau)
-        ctx.fill()
-      }
-      ctx.globalAlpha = 1
+    // Cover the outer device pixels even when CSS layout uses fractional sizes.
+    ctx.fillRect(0, 0, Math.ceil(w) + 1, Math.ceil(h) + 1)
+    // A quiet dust field reveals the negative space between crossings.
+    for (let i = 0; i < 156; i++) {
+      const p = particles[i]
+      const x = w * hash(400 + i) + 6 * Math.sin(elapsed * .12 + i)
+      const y = h * hash(1200 + i) + 5 * Math.cos(elapsed * .09 + i * .4)
+      ctx.globalAlpha = .09 + p.weight * .28
+      ctx.fillStyle = stops[options.palette][i % 5]
+      ctx.beginPath()
+      ctx.arc(x, y, .36 + .66 * p.weight, 0, tau)
+      ctx.fill()
+    }
+    ctx.globalAlpha = 1
     ctx.lineJoin = 'round'
     ctx.lineCap = 'round'
     drawFilaments(unit)
-    // Integrate the angular and transverse velocities on the folded ribbon.
-    // Multiplying transverse velocity by u(1-u) keeps particles on the surface.
+    // Analytic particle paths make a shared moment reproducible regardless
+    // of refresh rate or the path taken to arrive at that frame.
     const n = w < 480 ? 188 : particles.length
     ctx.strokeStyle = gradient
     for (let i = 0; i < n; i++) {
-      const p = particles[i],
-        a = tau * p.angle,
-        u = p.lane
-      if (dt) {
-        const wavePhase = 2 * a - elapsed * 0.48
-        const angularSpeed = 0.027 + 0.042 * p.weight + 0.012 * (1 - 2 * u) * Math.sin(wavePhase)
-        const transverseSpeed = -0.089 * u * (1 - u) * Math.cos(wavePhase) * strength
-        p.angle = fract(p.angle + dt * angularSpeed * (1 + 0.65 * strength))
-        p.lane = clip(u + dt * transverseSpeed, 0, 1)
-      }
-      const row = Math.min(lanes - 1, Math.round(p.lane * (lanes - 1)))
-      const sample = p.angle * steps,
+      const p = particles[i]
+      const seed = tau * p.angle
+      const drift = elapsed * (.037 + .058 * p.weight)
+      const angle = fract(p.angle + drift + .013 * (Math.sin(seed + elapsed * .47) - Math.sin(seed)))
+      const u = p.lane
+      const lane = u + .27 * u * (1 - u) * (Math.sin(seed * 2 + elapsed * .36) - Math.sin(seed * 2))
+      const row = Math.round(lane * (lanes - 1))
+      const sample = angle * steps,
         col = Math.floor(sample),
         blend = sample - col
       const k0 = (row * steps + col) * 2,
@@ -510,9 +507,11 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
     }
     const dt = animate && last ? Math.min((now - last) / 1000, 0.075) : 0
     last = animate ? now : 0
-    elapsed += dt
+    elapsed += dt * (.21 + options.strength * .13) / .288
     if (pointer === null && dt) impulse = Math.max(0, impulse - dt * 0.43)
-    draw(dt)
+    draw()
+    options.moment.current = { time:elapsed, x:vortexX, y:vortexY, spin:direction * impulse }
+    options.onTime?.(elapsed)
     if (animate) frame = requestAnimationFrame(tick)
   }
   function invalidate() {
@@ -532,8 +531,8 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
     pointerStartX = e.clientX
     pointerStartY = e.clientY
     moved = false
-    vortexX = (e.clientX - b.left) / w
-    vortexY = (e.clientY - b.top) / h
+    vortexX = clip((e.clientX - b.left) / w, 0, 1)
+    vortexY = clip((e.clientY - b.top) / h, 0, 1)
     direction = 1
     impulse = 0.68
     canvas.setPointerCapture(e.pointerId)
@@ -548,8 +547,8 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
       direction = dx + 0.38 * dy >= 0 ? 1 : -1
       moved = true
     }
-    vortexX = (e.clientX - b.left) / w
-    vortexY = (e.clientY - b.top) / h
+    vortexX = clip((e.clientX - b.left) / w, 0, 1)
+    vortexY = clip((e.clientY - b.top) / h, 0, 1)
     impulse = clip(0.68 + (Math.hypot(dx, dy) / Math.max(w, h)) * 2, 0.68, 1.47)
     invalidate()
   }
@@ -574,6 +573,30 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
     impulse = 0.96
     invalidate()
   }
+  // Render at export resolution with the same world coordinates. The live
+  // buffer stays untouched and the offscreen buffer is only held during export.
+  function renderStill() {
+    const target = document.createElement('canvas')
+    const density = Math.min(2560 / Math.max(w, h), Math.sqrt(4800000 / (w * h)))
+    target.width = Math.round(w * density)
+    target.height = Math.round(h * density)
+    // Keep the PNG rasterizer independent of the live canvas GPU's antialiasing.
+    const highRes = target.getContext('2d', { alpha:false, willReadFrequently:true })
+    if (!highRes) return canvas
+    const originalContext = ctx, originalRatio = ratio
+    try {
+      ctx = highRes
+      ratio = density
+      paintSetup()
+      draw()
+      return target
+    } finally {
+      ctx = originalContext
+      ratio = originalRatio
+      paintSetup()
+    }
+  }
+  initial.renderStill.current = renderStill
   const threshold = 0.25
   const observer = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting
@@ -587,7 +610,6 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
   })
   observer.observe(canvas)
   sizeObserver.observe(canvas)
-  document.addEventListener('visibilitychange', activity)
   canvas.addEventListener('pointerdown', pointerDown)
   canvas.addEventListener('pointermove', pointerMove)
   canvas.addEventListener('pointerup', pointerUp)
@@ -597,7 +619,7 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
   resize()
   return {
     update(next: FluxProps) {
-      if (next.resetKey !== options.resetKey) reset()
+      if (next.resetKey !== options.resetKey) restore(next.moment.current)
       const changedPalette = next.palette !== options.palette
       if (next.running !== options.running) last = 0
       options = next
@@ -606,11 +628,11 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
     },
     dispose() {
       disposed = true
+      initial.renderStill.current = null
       cancelAnimationFrame(frame)
       sizeObserver.disconnect()
       observer.disconnect()
       stopExposure()
-      document.removeEventListener('visibilitychange', activity)
       canvas.removeEventListener('pointerdown', pointerDown)
       canvas.removeEventListener('pointermove', pointerMove)
       canvas.removeEventListener('pointerup', pointerUp)
@@ -634,7 +656,7 @@ export default function FluxField(props: FluxProps) {
       field.current = undefined
     }
   }, [])
-  useEffect(() => {
+  useLayoutEffect(() => {
     field.current?.update(props)
   }, [props])
   return (
