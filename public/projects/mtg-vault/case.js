@@ -1,0 +1,252 @@
+(() => {
+  'use strict'
+  const $ = id => document.getElementById(id)
+  const catalog = {
+    brief: {
+      title:'一张牌，两种价格', detail:'中文字幕', duration:'00:45',
+      note:'一张非闪卡、一张闪卡。看看为什么要分开计价，以及缺了四天行情时，曲线应当怎么画。',
+      chapters:[[0,'两种价格'],[10,'核对入库'],[20,'补查行情'],[35,'收藏总值']]
+    },
+    story: {
+      title:'每一笔，都有来处', detail:'产品片 · 中文字幕', duration:'01:15',
+      note:'一盒 60 张牌值多少钱？跟一张卡查报价、补收据，再算出扣掉手续费后能拿到多少。金额是示例。',
+      chapters:[[0,'整盒估值'],[10,'确认规格'],[24,'补查历史'],[39,'补一张收据'],[56,'卖出试算']]
+    },
+    lesson: {
+      title:'补录买价，回算盈亏', detail:'普通话 · 中文字幕', duration:'01:40',
+      note:'在 v1.2 合成账本里找到原批次，补录 800 元收据。跳到 00:48 看操作，01:09 核对两组结果。普通话配音。',
+      chapters:[[0,'启动演示'],[15,'核对估值'],[32,'找到卡牌'],[48,'补录买价'],[69,'复核盈亏']]
+    },
+    gallery: {
+      title:'藏于光中', detail:'音乐 · 中文字幕', duration:'00:48',
+      note:'从三张地牌的光影展柜走进数字卡册。观察印次编号、系列筛选和五幅黑白插画是怎样对应的。',
+      chapters:[[0,'三张地牌'],[19,'系列筛选'],[24,'墨色侧影'],[34,'五幅连作'],[39,'双色界面']]
+    }
+  }
+  const links = [...document.querySelectorAll('.films a')]
+  const originalTitle = document.title
+  const device = matchMedia('(max-width: 680px) and (orientation: portrait)')
+  let selected = ''
+  let portrait = device.matches
+  let media = null
+  let captions = []
+  let cueIndex = -1
+  let requested = 0
+  let shareTimer = 0
+  const stamp = s => [Math.floor(s / 60), Math.floor(s % 60)].map(i => String(i).padStart(2, '0')).join(':')
+  const parse = t => t.split(':').reduce((value, n) => value * 60 + Number(n), 0)
+  const movie = () => selected === 'brief' && portrait ? 'brief-portrait' : selected
+
+  function cueButton(time, label, className) {
+    const b = document.createElement('button')
+    const mark = document.createElement(className === 'cue' ? 'time' : 'span')
+    b.type = 'button'
+    b.className = className
+    mark.textContent = stamp(time)
+    b.append(mark, document.createTextNode(label))
+    b.addEventListener('click', () => play(time, true))
+    return b
+  }
+  async function transcript() {
+    const id = selected
+    const version = ++requested
+    const area = $('transcript')
+    area.replaceChildren()
+    captions = []
+    cueIndex = -1
+    if (!$('notes').open) return
+    try {
+      const result = await fetch('media/' + id + '.zh.vtt')
+      if (!result.ok) throw Error('Missing transcript')
+      const vtt = await result.text()
+      if (version !== requested || id !== selected) return
+      for (const raw of vtt.trim().split(/\r?\n\r?\n/).slice(1)) {
+        const [time, ...lines] = raw.split(/\r?\n/)
+        const [start, end] = time.split(' --> ').map(parse)
+        if (!Number.isFinite(start + end)) continue
+        const button = cueButton(start, lines.join(' '), 'cue')
+        captions.push({ start, end, button })
+        area.append(button)
+      }
+      if (!captions.length) throw Error('Empty transcript')
+      markCue()
+    } catch {
+      if (version !== requested) return
+      const alt = document.createElement('a')
+      alt.href = 'media/' + id + '.zh.vtt'
+      alt.textContent = '打开中文字幕文件'
+      area.replaceChildren(alt)
+    }
+  }
+  function markCue() {
+    const time = media?.currentTime ?? -1
+    const index = captions.findIndex(c => time >= c.start && time < c.end)
+    if (index === cueIndex) return
+    captions[cueIndex]?.button.removeAttribute('aria-current')
+    captions[index]?.button.setAttribute('aria-current', 'true')
+    cueIndex = index
+  }
+  function labelFormat() {
+    $('format').hidden = selected !== 'brief'
+    $('format').textContent = portrait ? '换横版' : '换竖版'
+    $('poster').href = $('fallback').href = 'media/' + movie() + '.mp4'
+  }
+  function stop() {
+    const old = media
+    media = null
+    if (old) {
+      old.pause()
+      old.removeAttribute('src')
+      old.load()
+    }
+    $('screen').replaceChildren()
+    $('stage').classList.remove('tall')
+    $('error').hidden = true
+    $('poster').hidden = false
+  }
+  function choose(id) {
+    if (!Object.hasOwn(catalog, id) || id === selected) return
+    stop()
+    selected = id
+    const info = catalog[id]
+    document.title = id === 'brief' ? originalTitle : info.title + ' · MTG Vault · 杨梓睿'
+    for (const link of links) {
+      if (id === link.dataset.id) link.setAttribute('aria-current','true')
+      else link.removeAttribute('aria-current')
+    }
+    $('cover').src = 'media/' + id + '.webp'
+    $('cover').alt = info.title + ' · 影片封面'
+    $('poster').setAttribute('aria-label', '播放' + info.title + '，时长 ' + info.duration)
+    const tail = document.createElement('span')
+    tail.textContent = '· ' + info.detail
+    $('track').replaceChildren(document.createTextNode(info.title),tail)
+    $('synopsis').textContent = info.note
+    $('chapters').replaceChildren(...info.chapters.map(([time,label]) => cueButton(time, label, 'chapter')))
+    labelFormat()
+    transcript()
+  }
+  function reveal() {
+    const box = $('stage').getBoundingClientRect()
+    if (box.top < 0 || box.bottom > innerHeight - 10) $('stage').scrollIntoView({ block:'center', behavior:'instant' })
+  }
+  function play(at = 0, bringIntoView = false) {
+    if (!media || media.error) {
+      if (media) stop()
+      const key = movie()
+      const player = document.createElement('video')
+      player.playsInline = true
+      player.controls = true
+      player.preload = 'none'
+      player.setAttribute('aria-label', catalog[selected].title + ' · ' + catalog[selected].detail)
+      player.poster = 'media/' + key + '.webp'
+      player.src = 'media/' + key + '.mp4'
+      for (const [lang,label] of [['zh','简体中文'],['en','English']]) {
+        const track = document.createElement('track')
+        Object.assign(track, { kind:'subtitles', src:'media/' + selected + '.' + lang + '.vtt', srclang:lang, label })
+        player.append(track)
+      }
+      player.addEventListener('timeupdate', markCue)
+      player.addEventListener('error', () => {
+        if (media === player) $('error').hidden = false
+      })
+      media = player
+      $('screen').replaceChildren(player)
+      $('poster').hidden = true
+      $('stage').classList.toggle('tall', key === 'brief-portrait')
+    }
+    const ref = media
+    if (at !== null) ref.currentTime = at
+    else if (ref.ended) ref.currentTime = 0
+    ref.play().catch(() => {
+      if (ref === media && ref.error) $('error').hidden = false
+    })
+    if (bringIntoView || movie() === 'brief-portrait') reveal()
+  }
+  function openHash() {
+    const key = location.hash.slice(1)
+    if (!key) choose('brief')
+    else if (Object.hasOwn(catalog, key)) {
+      choose(key)
+      if (window.innerWidth < 881 || $('stage').getBoundingClientRect().top < 0) $('cinema').scrollIntoView({behavior:'instant', block:'start'})
+    }
+  }
+  $('poster').addEventListener('click', e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    play(0,true)
+    if (e.detail === 0) media.focus({preventScroll:true})
+  })
+  for (const link of links) {
+    link.href = '#' + link.dataset.id
+    link.addEventListener('click', e => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
+      e.preventDefault()
+      const id = link.dataset.id
+      if (location.hash !== '#' + id) history.pushState(null, '', '#' + id)
+      choose(id)
+      play(null,true)
+    })
+  }
+  $('format').addEventListener('click', () => {
+    const at = media?.currentTime ?? 0
+    const paused = media?.paused ?? false
+    const muted = media?.muted ?? false
+    portrait = !portrait
+    stop()
+    labelFormat()
+    play(at,true)
+    media.muted = muted
+    if (paused) media.pause()
+  })
+  $('share').hidden = false
+  $('share').textContent = '复制直达链接'
+  $('share').addEventListener('click', async () => {
+    const link = new URL(location.href)
+    link.hash = selected
+    try {
+      if (!navigator.clipboard) throw Error('clipboard unavailable')
+      await navigator.clipboard.writeText(link.href)
+      $('share').textContent = '已复制'
+      window.clearTimeout(shareTimer)
+      shareTimer = window.setTimeout(() => { $('share').textContent = '复制直达链接' }, 1800)
+    } catch {
+      window.prompt('复制这条影片链接', link.href)
+    }
+  })
+  $('show-lesson').addEventListener('click', e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    if (location.hash !== '#lesson') history.pushState(null, '', '#lesson')
+    choose('lesson')
+    play(48,true)
+    media.focus({preventScroll:true})
+  })
+  $('notes').hidden = false
+  $('notes').addEventListener('toggle', transcript)
+  window.addEventListener('hashchange', openHash)
+  document.addEventListener('visibilitychange', () => { if (document.hidden) media?.pause() })
+  window.addEventListener('pagehide', () => media?.pause())
+  const hash = location.hash.slice(1)
+  choose(Object.hasOwn(catalog, hash) ? hash : 'brief')
+  if (Object.hasOwn(catalog, hash)) requestAnimationFrame(openHash)
+
+  // Only two states from the synthetic receipt fixture. Never request the live ledger.
+  const cash = n => '¥' + n.toLocaleString('en-US')
+  const choices = [...$('control').querySelectorAll('button')]
+  for (const button of choices) {
+    button.addEventListener('click', () => {
+      const amount = Number(button.dataset.amount)
+      const total = 800 + amount
+      for (const b of choices) b.setAttribute('aria-pressed', String(b === button))
+      $('basis').textContent = amount === 800 ? '实付成本' : '参考成本'
+      $('cost').textContent = cash(amount)
+      $('combined').textContent = cash(total)
+      $('today').textContent = '+' + cash(2400 - total)
+      $('past').textContent = '+' + cash(2000 - total)
+      $('explanation').textContent = amount === 800
+        ? '成本少了 200 元。总估值仍是 2,400 元，今天的参考盈亏变为 800 元，历史那天变为 400 元。'
+        : '今天估值 2,400 元，历史那天估值 2,000 元。分别扣除 1,800 元，得到 600 元和 200 元。'
+    })
+  }
+  $('control').hidden = false
+})()

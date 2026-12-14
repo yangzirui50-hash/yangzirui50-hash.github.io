@@ -1,0 +1,84 @@
+WEBVTT
+
+00:00:00.630 --> 00:00:04.450 line:12%
+Can this 800-yuan receipt help us
+correct an earlier entry?
+
+00:00:05.240 --> 00:00:09.299 line:12%
+In the project folder, install the
+dependencies and build the demo.
+
+00:00:10.100 --> 00:00:14.110 line:12%
+Run pnpm demo. Open the address
+shown in your terminal.
+
+00:00:15.140 --> 00:00:18.681 line:12%
+Select CNY at the top right.
+Open Assets and P&L on the left.
+
+00:00:19.090 --> 00:00:23.740 line:12%
+The overview shows ¥400 on known costs.
+Together the two cards show ¥600.
+
+00:00:24.100 --> 00:00:27.609 line:12%
+Open P&L history
+and choose an earlier date.
+
+00:00:28.190 --> 00:00:31.500 line:12%
+Note the ¥200 profit for that day.
+Then close the chart.
+
+00:00:32.230 --> 00:00:35.435 line:12%
+Expand Purchase cost
+to see the breakdown.
+
+00:00:36.120 --> 00:00:39.789 line:12%
+One card has a provisional cost of ¥1,000.
+Follow the link on the right.
+
+00:00:40.080 --> 00:00:43.789 line:12%
+Find Mox Opal, 2XM #275.
+Click the card name.
+
+00:00:44.240 --> 00:00:47.435 line:12%
+In the card details,
+click Add purchase cost.
+
+00:00:48.220 --> 00:00:52.339 line:12%
+Keep the original lot.
+Select Confirmed cost.
+
+00:00:53.360 --> 00:00:57.987 line:12%
+Enter 800 as the price per card.
+The currency code for yuan is CNY.
+
+00:00:59.230 --> 00:01:04.443 line:12%
+Expand Date and source. Enter December 12
+and use “Card shop receipt” as the source.
+
+00:01:05.160 --> 00:01:08.775 line:12%
+Check the ¥800 total and click
+Save changes at the bottom right.
+
+00:01:09.370 --> 00:01:12.279 line:12%
+Return to Assets and P&L on the left.
+
+00:01:13.090 --> 00:01:17.710 line:12%
+The value stays at ¥2,400.
+Estimated profit rises from ¥600 to ¥800.
+
+00:01:18.205 --> 00:01:21.542 line:12%
+Reopen P&L history.
+Choose the same date as before.
+
+00:01:22.130 --> 00:01:26.741 line:12%
+Profit for that day is recalculated too.
+It rises from ¥200 to ¥400.
+
+00:01:27.190 --> 00:01:31.950 line:12%
+The value is unchanged. With costs down
+by ¥200, estimated profit is up by ¥200.
+
+00:01:32.860 --> 00:01:39.122 line:12%
+The demo runs in memory. Stop the server
+and run pnpm demo again to start over.

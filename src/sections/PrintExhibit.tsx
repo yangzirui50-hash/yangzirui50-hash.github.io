@@ -79,7 +79,8 @@ export default function PrintExhibit({ selected, select, split, setSplit }: Prop
       <p>{view.id === 'printings' ? '拖动卡面，对照 Mox Opal 的两种插画与边框。' : view.detail}</p>
       <div className="exhibition-links">
         <button type="button" ref={viewOriginal} aria-haspopup="dialog" onClick={event => inspect(event.currentTarget)}><Expand size={15} />查看全图</button>
-        <a href="#mtg-vault">所属项目 · MTG Vault <ArrowUpRight size={14} /></a>
+        <a href="/projects/mtg-vault/#gallery">藏于光中 · 00:48</a>
+        <a href="#mtg-vault">MTG Vault <ArrowUpRight size={14} /></a>
       </div>
     </div>
     <dialog className="vg-dialog" ref={inspector} aria-labelledby={uid + '-dialog'}

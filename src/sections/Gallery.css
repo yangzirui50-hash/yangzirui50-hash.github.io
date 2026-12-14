@@ -394,3 +394,9 @@ body:has(:is(.flow-dialog,.vg-dialog)[open]) { overflow:hidden; }
   .flow-dialog header { gap:4px; }
   .print-edition strong { font-size:.79rem; white-space:normal; }
 }
+
+.print-exhibit .exhibition-links { flex-wrap:wrap; row-gap:0; }
+@media (max-width:640px) {
+  .print-exhibit .exhibition-links { column-gap:6px; }
+  .print-exhibit .exhibition-links :is(a,button) { min-height:44px; font-size:.8rem; }
+}

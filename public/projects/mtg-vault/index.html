@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0a1521">
+  <title>MTG Vault 秘藏 · 杨梓睿的万智牌收藏账本</title>
+  <meta name="description" content="同一张万智牌，闪面不同，报价也不同。在 45 秒短片里看版本核对，在合成账本里补一张收据，观察今天与过去的参考盈亏为什么会一起改变。">
+  <link rel="canonical" href="https://yangzirui50-hash.github.io/projects/mtg-vault/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="MTG Vault · 秘藏｜杨梓睿的个人项目">
+  <meta property="og:description" content="从两张同名卡到一张旧收据。看 45 秒速览，亲手核对一笔成本。">
+  <meta property="og:image" content="https://yangzirui50-hash.github.io/projects/mtg-vault/share.jpg">
+  <meta property="og:image:alt" content="MTG Vault 的两张同名卡分别有普通与闪面版本">
+  <meta property="og:url" content="https://yangzirui50-hash.github.io/projects/mtg-vault/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../../favicon.svg">
+  <link rel="stylesheet" href="case.css">
+  <script src="case.js" defer></script>
+</head>
+<body>
+<a href="#demo" class="skip">跳到收据试算</a>
+<header class="shell site-head">
+  <a class="moniker" href="../../#mtg-vault" aria-label="返回杨梓睿的精选项目"><b>ZY</b> Parallax</a>
+  <nav aria-label="页面导航">
+    <a href="#demo">试算</a><a href="#engineering">实现</a>
+    <a href="MTG-Vault-Zane-Yang.pdf" class="pdf" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>项目单页<span> PDF</span></a>
+  </nav>
+</header>
+<main>
+<section class="shell showcase" aria-labelledby="lead">
+  <div class="intro">
+    <p class="byline">杨梓睿 <span></span> 个人软件项目</p>
+    <h1 id="lead">MTG Vault</h1>
+    <p class="name">秘藏 <i></i> 万智牌收藏账本</p>
+    <p class="deck">示例里，同一张牌的闪卡比非闪卡贵 26.45 美元。<br>我把印次、报价和购买记录连在一起，让收藏者能查清每笔盈亏。</p>
+    <div class="stack" lang="en">React <span>TypeScript</span> Cloudflare D1</div>
+    <div class="jump"><a href="#demo">试着补一张收据</a><a href="#engineering">查看技术细节</a></div>
+  </div>
+  <div class="cinema" id="cinema">
+    <div class="stage" id="stage">
+      <a class="poster" id="poster" href="media/brief.mp4" aria-label="播放一张牌，两种价格，45 秒">
+        <img src="media/brief.webp" id="cover" alt="同一张牌，两种价格。卡册里的一张非闪和一张闪卡。" width="1440" height="810" fetchpriority="high">
+        <span class="play"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 5v22l17-11Z"/></svg></span>
+      </a>
+      <div id="screen"></div>
+      <p id="error" class="error" hidden>影片加载中断。<a href="media/brief.mp4" id="fallback">单独打开视频</a> 或 <a href="#demo">体验收据试算</a></p>
+    </div>
+    <div class="trackbar">
+      <p id="track" aria-live="polite">一张牌，两种价格 <span>· 中文字幕</span></p>
+      <div class="tools"><button type="button" id="format" hidden>换竖版</button><button type="button" id="share" hidden>复制直达链接</button></div>
+    </div>
+    <nav class="films" aria-label="选择影片">
+      <a href="media/brief.mp4" data-id="brief" aria-current="true">项目速览 <time>00:45</time></a>
+      <a href="media/story.mp4" data-id="story">产品主片 <time>01:15</time></a>
+      <a href="media/lesson.mp4" data-id="lesson">配音实操 <time>01:40</time></a>
+      <a href="media/gallery.mp4" data-id="gallery">画廊展映 <time>00:48</time></a>
+    </nav>
+    <div class="film-info">
+      <p id="synopsis">一张非闪卡、一张闪卡。看看为什么要分开计价，以及缺了四天行情时，曲线应当怎么画。</p>
+      <details id="notes" hidden><summary>章节与文字稿</summary><div class="chapters" id="chapters"></div><div id="transcript"></div></details>
+    </div>
+  </div>
+</section>
+<section class="sheet" id="demo" aria-labelledby="demotitle">
+  <div class="shell proof">
+    <div class="why">
+      <p class="kicker">收据试算 <span>合成账本 · 人民币</span></p>
+      <h2 id="demotitle">一张旧收据，<br>改了什么？</h2>
+      <p>四张牌中有两张能查到报价，合计估值 2,400 元。一张买入价是 800 元，另一张缺了收据，暂按入库时的 1,000 元计算。</p>
+      <p>后来，收据找到了。第二张也只花了 800 元。点一下“补录”，看看今天和过去的账怎么算。</p>
+      <a class="lesson-link" href="media/lesson.mp4#t=48" id="show-lesson"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z"/></svg>看原批次的补录过程 <span>00:48</span></a>
+    </div>
+    <div class="ledger">
+      <div class="lot">
+        <img src="../../media/mtg-275.webp" width="56" height="78" alt="蛋白玛珂标准版">
+        <div><strong>蛋白玛珂</strong><p>Mox Opal <span>· 2XM #275</span></p></div>
+        <div class="value"><span id="basis">参考成本</span><strong id="cost">¥1,000</strong></div>
+      </div>
+      <div id="control" class="control" role="group" aria-label="更换批次的成本依据" hidden>
+        <button aria-pressed="true" type="button" data-amount="1000">补录前</button>
+        <button aria-pressed="false" type="button" data-amount="800">补录 ¥800 收据</button>
+      </div>
+      <dl class="numbers">
+        <div><dt>两张牌的总估值</dt><dd>¥2,400</dd></div>
+        <div><dt>两张牌的总成本</dt><dd id="combined">¥1,800</dd></div>
+        <div><dt>今天的参考盈亏</dt><dd class="profit" id="today">+¥600</dd></div>
+        <div><dt>所选日期的参考盈亏</dt><dd class="profit" id="past">+¥200</dd></div>
+      </dl>
+      <p class="formula" role="status" id="explanation">今天估值 2,400 元，历史那天估值 2,000 元。分别扣除 1,800 元，得到 600 元和 200 元。</p>
+      <noscript>补录后总成本降到 1,600 元。总估值不变，今天和历史那天的参考盈亏分别为 800 元和 400 元。</noscript>
+    </div>
+    <p class="boundary">试算复现了 v1.2 演示中的两种状态，只在当前页面计算。实际回算要能匹配原批次，并且有当日的价格与数量。另两张牌缺少报价，始终不计入估值。</p>
+  </div>
+</section>
+<section class="shell craft" id="engineering" aria-labelledby="decisions">
+  <p class="kicker">项目实现 <span>产品设计与验收</span></p>
+  <h2 id="decisions">每笔估值，如何核对？</h2>
+  <div class="spread">
+    <figure>
+      <a href="media/overview.webp" target="_blank" rel="noopener"><img src="media/overview.webp" alt="应用 v35 的收藏概览界面，展示 60 张示例牌的估值、行情走势与持仓排名" loading="lazy" decoding="async" width="1440" height="900"></a>
+      <figcaption>应用 v35 · 60 张演示卡，美元计价。与收据试算使用不同的样例。</figcaption>
+    </figure>
+    <div class="choices">
+      <article><h3>按印次和闪面核价</h3><p>先核对系列、编号、语种、闪面与品相。按印次与闪面查到的参考价，不一定代表某个语种或品相的成交价。找不到成交记录时，成交栏留空。</p><a href="../../#gallery-mtg?image=printings&amp;split=50">拖动对比两种印次</a></article>
+      <article><h3>合并持仓，保留每笔成本</h3><p>一张牌分两次买入，列表汇总数量。补收据时只更正对应批次，沿用历史当天的报价和数量，避免用今天的市价改写过去。</p></article>
+      <article><h3>同一天只记一次估值</h3><p>按北京时间归档，同一天再次同步就更新当天记录。产品短片演示了补查 100 天、只找到 96 天报价的情形，四天空白仍然可见。</p></article>
+    </div>
+  </div>
+  <div class="engineering">
+    <div><strong>67.4%</strong><p>在 534 张持仓的固定样本中，资产首屏未压缩响应从 924,138 降至 300,830 字节。这里只衡量数据量。</p></div>
+    <div><strong>26 / 26</strong><p>v1.2 回归脚本通过。编译后再用合成账本复核补录、重复同步和访问权限。</p></div>
+    <div><strong class="auth">个人职责</strong><p>我提出收藏和估值需求，制定批次核算规则，选择交互方案并验收。开发、回归测试和影像制作使用了 AI 辅助。</p></div>
+  </div>
+  <details class="method"><summary>查看验收口径与项目分工</summary>
+    <div><p>界面使用 React 和 TypeScript，服务端使用 Cloudflare Workers，账本以 Drizzle 和 D1 管理。资产页先取摘要，详情按需读取。首屏对比来自项目开发验收记录，不能据此推算加载时长。</p>
+    <p>速览、产品片和画廊展示应用 v35。配音实操使用 v1.2 本地演示，数据仅在内存中保存。日更验收把同一天的合成行情写入两次，核对最终 3 张持仓、252 元估值、42 元参考盈亏，当天只有一条记录。</p>
+    <p>所有金额、收据与持仓均用于演示。这里可以查看影片和试算结果，不能访问个人账本。</p>
+    <a href="../../media/mtg-vault-v1.2-demo.mp4">查看早期完整操作实录 · 02:54</a></div>
+  </details>
+</section>
+</main>
+<footer class="shell tail">
+  <div><b>杨梓睿 <span>Zane Yang</span></b><p>成都理工大学 · 软件工程</p></div>
+  <nav aria-label="更多内容"><a href="../../#mtg-vault">回到作品集</a><a href="MTG-Vault-Zane-Yang.pdf" download>下载项目单页</a><a href="../../#contact">联系我</a></nav>
+  <small>个人非官方项目 · 卡图与相关标识归 Wizards of the Coast 及相应权利人所有。卡图来自 Wizards 与 Scryfall。实操旁白由 IndexTTS 2.5 合成，配乐使用即梦 SeedMusic 与自编乐段。</small>
+</footer>
+</body>
+</html>

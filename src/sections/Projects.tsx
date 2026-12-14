@@ -22,13 +22,13 @@ function VaultPreview({ open }: { open: (mode: VaultMode) => void }) {
         <BookOpen size={17} aria-hidden="true" />界面导览
       </button>
       <button className="case-film-trigger" type="button" onClick={() => open('film')}
-        aria-label="观看项目演示 02:54 · MTG Vault" aria-haspopup="dialog">
+        aria-label="观看项目速览 00:45 · MTG Vault" aria-haspopup="dialog">
         <ProjectVisual scene="vault"><span className="case-overview-preview">
-          <img src="/media/mtg-overview.webp" width="1585" height="892" loading="lazy" decoding="async"
+          <img src="/projects/mtg-vault/media/overview.webp" width="1440" height="900" loading="lazy" decoding="async"
             alt="MTG Vault 收藏概览，展示卡牌数量、参考估值及走势。" />
         </span></ProjectVisual>
         <span className="case-film-bar">
-          <Play size={15} fill="currentColor" aria-hidden="true" />演示 <span className="case-film-time">02:54</span>
+          <Play size={15} fill="currentColor" aria-hidden="true" />速览 <span className="case-film-time">00:45</span>
         </span>
       </button>
     </div>
@@ -79,7 +79,7 @@ export default function Projects() {
           data-text-only={!hasMedia || undefined}>
           <div className="case-feature-copy">
             <p className="case-edition">
-              {isVault || isParallax ? <>独立开发 <span aria-hidden="true">/</span> {isVault ? `演示版 ${mtg.edition}` : current.status}</> : current.status}
+              {isVault || isParallax ? <>{isVault ? '个人项目' : '独立开发'} <span aria-hidden="true">/</span> {isVault ? mtg.edition : current.status}</> : current.status}
             </p>
             <h3 id={titleId}>{current.title}</h3>
             {(current.caseStudy || current.chineseTitle) && <p className="case-name">{current.caseStudy?.summary ?? current.chineseTitle}</p>}

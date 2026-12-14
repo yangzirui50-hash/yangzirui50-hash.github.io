@@ -83,3 +83,11 @@
   .vault-caption a { min-height:34px; font-size:.75rem; }
   .vault-inner>footer { grid-column:1/-1; display:flex; padding:6px var(--space); font-size:.63rem; }
 }
+
+.vault-inner > footer a { color:var(--accent); min-height:36px; font-size:.9rem; }
+.vault-inner > footer a:hover { text-decoration:underline; text-underline-offset:4px; }
+.vault-surface[data-portrait] { aspect-ratio:9/16; height:min(calc(100dvh - 252px), 172vw); max-height:none; }
+@media (max-height:540px) and (orientation:landscape) {
+  .vault-surface[data-portrait] { height:100%; aspect-ratio:auto; }
+  .vault-inner > footer a { min-height:28px; font-size:.8rem; }
+}

@@ -8,11 +8,24 @@ export const mtg = {
   status: '可演示',
   visual: 'product',
   tags: ['React', 'TypeScript', 'Cloudflare D1'],
-  links: [{ label: '对照卡牌印次', href: '#gallery-mtg?image=printings&split=50' }],
-  edition: 'v1.2',
-  demo: '/media/mtg-vault-v1.2-demo.mp4',
-  poster: '/media/mtg-printings.webp',
-} satisfies Project & { edition: string; demo: string; poster: string }
+  links: [
+    { label: '项目案例与试算', href: '/projects/mtg-vault/' },
+    { label: '对照卡牌印次', href: '#gallery-mtg?image=printings&split=50' },
+  ],
+  edition: 'v35',
+  demo: '/projects/mtg-vault/media/brief.mp4',
+  portrait: '/projects/mtg-vault/media/brief-portrait.mp4',
+  poster: '/projects/mtg-vault/media/brief.webp',
+  verticalPoster: '/projects/mtg-vault/media/brief-portrait.webp',
+} satisfies Project & { edition: string; demo: string; portrait: string; poster: string; verticalPoster: string }
+
+// The v35 film and v1.2 screenshots tell separate stories.
+export const filmChapters = [
+  { time: 0, title: '两种价格' },
+  { time: 10, title: '核对入库' },
+  { time: 20, title: '补查行情' },
+  { time: 35, title: '收藏总值' },
+]
 
 export const vaultSteps = [
   {

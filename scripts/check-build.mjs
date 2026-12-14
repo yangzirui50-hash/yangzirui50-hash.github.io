@@ -32,6 +32,27 @@ for (const tone of ['ion', 'solar']) {
   urls.add('media/iris-' + tone + '-front-small.webp')
 }
 urls.add('media/zy-parallax-cover.jpg')
+
+// The case study chooses its media at runtime. Validate every rendition,
+// including the mobile film and the unselected captions.
+const dossier = 'projects/mtg-vault/'
+for (const file of ['index.html','case.css','case.js','MTG-Vault-Zane-Yang.pdf','media/overview.webp','share.jpg']) {
+  urls.add(dossier + file)
+}
+for (const [key, cues] of Object.entries({brief:15,story:17,lesson:21,gallery:11,'brief-portrait':0})) {
+  const base = dossier + 'media/' + key
+  const movie = read(base + '.mp4')
+  assert(movie.indexOf('moov') > 0 && movie.indexOf('moov') < movie.indexOf('mdat'), 'MP4 must be streamable: ' + key)
+  urls.add(base + '.mp4')
+  urls.add(base + '.webp')
+  if (!cues) continue
+  for (const language of ['zh', 'en']) {
+    const caption = base + '.' + language + '.vtt'
+    urls.add(caption)
+    const body = read(caption).toString()
+    assert(body.startsWith('WEBVTT') && body.split(' --> ').length - 1 === cues, caption)
+  }
+}
 urls.add('favicon.svg')
 const signatures = { pdf:'%PDF-', webp:'RIFF', woff2:'wOF2', glb:'glTF', hdr:'#?' }
 
