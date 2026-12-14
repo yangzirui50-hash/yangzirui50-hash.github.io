@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Download, Github } from 'lucide-react'
 import { portfolioFile, profile } from '../data/portfolio'
 import { currentAnchorId } from '../lib/anchor'
@@ -18,6 +18,13 @@ export default function SiteHeader() {
   const { palette, setPalette } = usePalette()
   const [activeSection, setActiveSection] = useState('')
   const chosen = useRef('')
+  const scrollInputUntil = useRef(0)
+
+  const selectSection = useCallback((id: string) => {
+    chosen.current = id
+    scrollInputUntil.current = 0
+    setActiveSection(id)
+  }, [])
 
   useEffect(() => {
     const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
@@ -27,13 +34,12 @@ export default function SiteHeader() {
     if (icon.href !== url.href) icon.href = url.href
   }, [palette])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const sections = navigation
       .map((item) => document.getElementById(item.href.slice(1)))
       .filter((section): section is HTMLElement => Boolean(section))
     let frame = 0
     let lastScroll = window.scrollY
-    let scrollInputUntil = 0
 
     const updateActiveSection = () => {
       const marker = Math.max(110, window.innerHeight * 0.3)
@@ -55,7 +61,7 @@ export default function SiteHeader() {
       // the final chapter can share the viewport with About and Capabilities.
       const moved = Math.abs(window.scrollY - lastScroll) > 0.5
       const crossedFooter = atPageBottom ? window.scrollY > lastScroll : chosen.current === 'contact'
-      if (moved && performance.now() < scrollInputUntil && (!chosenInView || crossedFooter)) chosen.current = ''
+      if (moved && performance.now() < scrollInputUntil.current && (!chosenInView || crossedFooter)) chosen.current = ''
       lastScroll = window.scrollY
       setActiveSection(chosen.current || current)
       frame = 0
@@ -67,13 +73,12 @@ export default function SiteHeader() {
 
     const syncAnchor = () => {
       const target = document.getElementById(currentAnchorId())
-      const section = target?.closest('section[id]')
-      chosen.current = section?.id || ''
-      scrollInputUntil = 0
-      scheduleUpdate()
+      // A known destination never needs to wait for a scroll measurement.
+      selectSection(target?.closest('section[id]')?.id ?? '')
+      if (!chosen.current) scheduleUpdate()
     }
     const registerScrollInput = () => {
-      scrollInputUntil = performance.now() + 450
+      scrollInputUntil.current = performance.now() + 450
     }
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || (event.target as Element)?.closest('input,button,[role="tab"],canvas,dialog')) return
@@ -82,6 +87,7 @@ export default function SiteHeader() {
     syncAnchor()
     window.addEventListener('scroll', scheduleUpdate, { passive: true })
     window.addEventListener('resize', scheduleUpdate)
+    window.addEventListener('popstate', syncAnchor)
     window.addEventListener('hashchange', syncAnchor)
     window.addEventListener('showcasechange', syncAnchor)
     window.addEventListener('pageshow', syncAnchor)
@@ -95,6 +101,7 @@ export default function SiteHeader() {
     return () => {
       window.removeEventListener('scroll', scheduleUpdate)
       window.removeEventListener('resize', scheduleUpdate)
+      window.removeEventListener('popstate', syncAnchor)
       window.removeEventListener('hashchange', syncAnchor)
       window.removeEventListener('showcasechange', syncAnchor)
       window.removeEventListener('pageshow', syncAnchor)
@@ -104,7 +111,7 @@ export default function SiteHeader() {
       document.documentElement.removeEventListener('pointerdown', onScrollbar)
       if (frame) window.cancelAnimationFrame(frame)
     }
-  }, [])
+  }, [selectSection])
 
   return (
     <header className="site-header" data-scrolled={!!activeSection}>
@@ -117,9 +124,10 @@ export default function SiteHeader() {
               <li key={item.href}>
                 <a
                   href={item.href}
-                  className={isActive ? 'is-active' : ''}
                   aria-current={isActive ? 'location' : undefined}
-                  onClick={() => { chosen.current = item.href.slice(1); setActiveSection(chosen.current) }}
+                  onClick={event => {
+                    if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) selectSection(item.href.slice(1))
+                  }}
                 >
                   <span className="nav-en">{item.label}</span><span className="nav-zh">{item.short}</span>
                 </a>
@@ -138,7 +146,7 @@ export default function SiteHeader() {
             </label>
           ))}
         </fieldset>
-        <QuickIndex />
+        <QuickIndex onNavigate={selectSection} />
         <a className="header-github" href={profile.github} target="_blank" aria-label="打开 GitHub 主页" rel="noreferrer">
           <Github size={18} strokeWidth={1.8} aria-hidden="true" /><span>GitHub</span><ArrowUpRight size={14} aria-hidden="true" />
         </a>

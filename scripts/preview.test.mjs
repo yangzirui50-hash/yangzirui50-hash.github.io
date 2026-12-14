@@ -7,6 +7,39 @@ import { preview } from 'vite'
 const server = await preview({ preview:{ port:0, host:'127.0.0.1', open:false } })
 const root = server.resolvedUrls.local[0]
 const issues = []
+
+// Sample the first frame after activation. A later locator wait would hide stale markers.
+async function search(page, term, chapter, action = 'keyboard') {
+  await page.keyboard.press('Control+k')
+  await page.locator('.quick-index input').fill(term)
+  await page.evaluate(kind => {
+    window.firstSearchFrame = null
+    document.querySelector('.quick-index').addEventListener(kind, () => {
+      requestAnimationFrame(() => {
+        const links = [...document.querySelectorAll('#main-navigation a')]
+        const underlined = link => {
+          const line = getComputedStyle(link, '::after')
+          return line.content !== 'none' && line.display !== 'none' && line.opacity !== '0' &&
+            (line.transform === 'none' || new DOMMatrix(line.transform).a >= 0.99)
+        }
+        window.firstSearchFrame = {
+          current:links.filter(a => a.matches('[aria-current="location"]')).map(a => a.hash),
+          lines:links.filter(underlined).map(a => a.hash),
+          marked:document.querySelector('[data-located]')?.id ?? '',
+        }
+      })
+    }, { once:true, capture:true })
+  }, action === 'keyboard' ? 'keydown' : 'click')
+  const result = page.locator('.quick-index [role=option]').first()
+  if (action === 'tap') await result.tap()
+  else if (action === 'click') await result.click()
+  else await page.keyboard.press('Enter')
+  const frame = await page.waitForFunction(() => window.firstSearchFrame)
+  const expected = chapter ? ['#' + chapter] : []
+  const marked = ['about','capabilities'].includes(chapter) ? decodeURIComponent(new URL(page.url()).hash.slice(1)) : ''
+  assert.deepEqual(await frame.jsonValue(), { current:expected, lines:expected, marked }, term + ' first frame')
+}
+
 let browser
 try {
   const executablePath = process.env.CHROME_PATH
@@ -32,11 +65,6 @@ try {
     assert.equal(await find('.hero-actions .primary-link').getAttribute('href'), '#projects')
     assert.equal(await find('.hero-actions .text-link').getAttribute('href'), '#gallery')
     assert.equal(await page.locator('a[download="Zane-Yang-Portfolio.pdf"]').count(), 3)
-    const search = async term => {
-      await page.keyboard.press('Control+k')
-      await find('.quick-index input').fill(term)
-      await page.keyboard.press('Enter')
-    }
     assert.equal(await page.locator('video,.phase-preview-surface canvas').count(), 0)
     for (const selector of ['.case-pair', '.case-phone']) {
       const cover = find('.project-visual')
@@ -104,7 +132,7 @@ try {
     await find('.case-feature[data-project="mtg-vault"]').waitFor()
     await page.goBack()
     await find('.print-surface[data-view="pnl"]').waitFor()
-    await search('MTG Vault')
+    await search(page, 'MTG Vault', 'projects', width === 1440 ? 'click' : 'tap')
     await page.waitForURL('**/#mtg-vault')
     await page.goto(root + '#gallery-flow?shape=wings&strength=94&color=solar&t=13.2')
     await find('.vg-live[data-palette="solar"][data-running="false"]').waitFor()
@@ -133,10 +161,24 @@ try {
       await find('.flow-dialog[open] canvas').waitFor()
     }
     await page.keyboard.press('Escape')
+    if (width === 1440) await find('nav [href="#gallery"]').hover()
     for (const [term, id] of [['Blender','skill-blender'], ['ThreeJS','skill-threejs'], ['Three.js','skill-threejs']]) {
-      await search(term)
+      await search(page, term, 'capabilities')
       await find('#skills-1[open] #' + id + '[data-located]:focus').waitFor()
     }
+    if (width === 390) {
+      await page.waitForFunction(() => getComputedStyle(document.documentElement).overscrollBehaviorY === 'none')
+      await page.mouse.wheel(0, -6000)
+      await page.waitForFunction(() => scrollY < 2 && !document.querySelector('#main-navigation [aria-current]'))
+      await search(page, 'Three.js', 'capabilities')
+      await page.waitForFunction(() => document.activeElement?.id === 'skill-threejs')
+      const row = await find('#skill-threejs').boundingBox()
+      assert(row && row.y >= 94 && row.y + row.height <= 844)
+      await page.keyboard.press('Home')
+      await page.waitForFunction(() => scrollY < 2 && getComputedStyle(document.documentElement).overscrollBehaviorY === 'auto')
+    }
+    await search(page, '杨梓睿', 'about')
+    await search(page, '联系方式', 'contact')
 
     const integrity = await page.evaluate(() => {
       const ids = [...document.querySelectorAll('[id]')].map(e => e.id)
@@ -170,6 +212,9 @@ try {
   await mobile.locator('#projects .showcase-play').tap()
   await mobile.locator('#projects [data-running="true"]').waitFor()
   assert.equal(new URL(mobile.url()).hash, '#projects')
+  await search(mobile, 'Blender', 'capabilities', 'tap')
+  await search(mobile, 'Vector Bloom', 'gallery')
+  await search(mobile, 'Iris Loop', '')
   await mobile.close()
   const fallback = await browser.newPage({javaScriptEnabled:false})
   await fallback.goto(root)

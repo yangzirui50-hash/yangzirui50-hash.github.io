@@ -44,7 +44,7 @@ function rank(item: Entry, query: string) {
   return normalize(item.area).includes(query) || (item.area !== '能力' && normalize(item.terms).includes(query)) ? 1 : 0
 }
 
-export default function QuickIndex() {
+export default function QuickIndex({ onNavigate }: { onNavigate: (sectionId: string) => void }) {
   const trigger = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const search = useRef<HTMLInputElement>(null)
@@ -94,9 +94,12 @@ export default function QuickIndex() {
       node.click()
       return
     }
+    // Select the parent chapter in the same input event, before focus and scroll move.
+    const section = node.closest<HTMLElement>('section[id]')
+    onNavigate(section?.id ?? '')
     const details = node.closest('details')
     if (details) details.open = true
-    const target = node instanceof HTMLDetailsElement ? node.querySelector('summary') : details ? node : node.closest('section')
+    const target = node instanceof HTMLDetailsElement ? node.querySelector('summary') : details ? node : section
     if (target && !target.hasAttribute('tabindex') && target.tagName !== 'SUMMARY') target.tabIndex = -1
     destination.current = target
     dialog.current?.close()

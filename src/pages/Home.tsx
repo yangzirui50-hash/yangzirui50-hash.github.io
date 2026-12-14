@@ -24,9 +24,11 @@ export default function Home() {
     // real destination on first mount as well as on in-page navigation.
     let marked: HTMLElement | null = null
     function markProfile() {
-      marked?.removeAttribute('data-located')
       const target = document.getElementById(currentAnchorId())
-      marked = target?.closest('.profile-chapters') ? target : null
+      const next = target?.closest('.profile-chapters') ? target : null
+      if (next === marked) return
+      marked?.removeAttribute('data-located')
+      marked = next
       marked?.setAttribute('data-located', '')
     }
     function revealAnchor() {
@@ -48,10 +50,12 @@ export default function Home() {
       }
     }
     document.addEventListener('click', repeat)
+    window.addEventListener('popstate', markProfile)
     window.addEventListener('hashchange', linkedView)
     window.addEventListener('showcasechange', markProfile)
     return () => {
       document.removeEventListener('click', repeat)
+      window.removeEventListener('popstate', markProfile)
       window.removeEventListener('hashchange', linkedView)
       window.removeEventListener('showcasechange', markProfile)
       marked?.removeAttribute('data-located')

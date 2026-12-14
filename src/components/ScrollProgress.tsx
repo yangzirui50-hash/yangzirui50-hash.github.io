@@ -17,6 +17,15 @@ export default function ScrollProgress() {
       if (!frame) frame = window.requestAnimationFrame(update)
     }
 
+    // Keep the boundary policy stable during a fling. A new gesture at the
+    // top can still use the browser's native pull-to-refresh.
+    const rememberPosition = () => {
+      document.documentElement.toggleAttribute('data-away-from-top', window.scrollY > 1)
+    }
+    if ('onscrollend' in document) {
+      rememberPosition()
+      document.addEventListener('scrollend', rememberPosition)
+    }
     update()
     const observer = new ResizeObserver(scheduleUpdate)
     observer.observe(document.body)
@@ -24,6 +33,8 @@ export default function ScrollProgress() {
     window.addEventListener('resize', scheduleUpdate)
     return () => {
       observer.disconnect()
+      document.removeEventListener('scrollend', rememberPosition)
+      document.documentElement.removeAttribute('data-away-from-top')
       window.removeEventListener('scroll', scheduleUpdate)
       window.removeEventListener('resize', scheduleUpdate)
       if (frame) window.cancelAnimationFrame(frame)
