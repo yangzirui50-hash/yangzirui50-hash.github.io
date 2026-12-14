@@ -13,6 +13,7 @@ interface FluxProps {
   moment: RefObject<Moment>
   renderStill: RefObject<(() => HTMLCanvasElement) | null>
   onTime?: (time: number) => void
+  onFallback?: () => void
   className?: string
   interactive?: boolean
 }
@@ -29,6 +30,7 @@ const hash = (v: number) => fract(Math.sin(v * 71.173 + 0.93) * 43329.15)
 function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
   const context = canvas.getContext('2d', { alpha: false })
   if (!context) {
+    initial.onFallback?.()
     canvas.dataset.fallback = 'true'
     canvas.tabIndex = -1
     canvas.setAttribute('aria-label', 'Vector Bloom，流场作品静帧。')
@@ -619,12 +621,16 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
   resize()
   return {
     update(next: FluxProps) {
+      // Toolbar state (e.g. opening the mobile panel) must not repaint a still.
+      const redraw = next.resetKey !== options.resetKey || next.running !== options.running ||
+        next.strength !== options.strength || next.shape !== options.shape || next.palette !== options.palette ||
+        Boolean(next.onTime) !== Boolean(options.onTime)
       if (next.resetKey !== options.resetKey) restore(next.moment.current)
       const changedPalette = next.palette !== options.palette
       if (next.running !== options.running) last = 0
       options = next
       if (changedPalette) paintSetup()
-      invalidate()
+      if (redraw) invalidate()
     },
     dispose() {
       disposed = true

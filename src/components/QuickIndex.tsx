@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { ArrowUpRight, Box, Braces, Command, CornerDownLeft, Download, Eclipse, FolderOpen, Mail, Search, UserRound, X } from 'lucide-react'
 import { projects } from '../data/portfolio'
 import { galleryAnchors, getExhibits } from '../data/exhibits'
-import { skillAreas } from '../data/skills'
+import { skillAnchor, skillAreas } from '../data/skills'
 import './QuickIndex.css'
 
 const hints: Record<string, string> = {
@@ -11,23 +11,38 @@ const hints: Record<string, string> = {
   mtg: 'MTG Vault 卡牌 万智牌 收藏 印次',
 }
 
-const entries = [
+type Entry = { title: string; area: string; anchor: string; terms: string; aliases?: string[]; Icon: typeof Eclipse }
+
+const entries: Entry[] = [
+  ...projects.filter(item => !item.reserved).map(item => ({
+    title: item.title, area: '项目', anchor: item.id, aliases: item.chineseTitle.split(' · '), terms: item.tags.join(' '), Icon: FolderOpen,
+  })),
   ...getExhibits('ion').map(({ id, label }) => ({
     title: label, area: '画廊', anchor: galleryAnchors[id], terms: hints[id] ?? '', Icon: Eclipse,
-  })),
-  ...projects.filter(item => !item.reserved).map(item => ({
-    title: item.title, area: '项目', anchor: item.id, terms: [item.chineseTitle, ...item.tags].join(' '), Icon: FolderOpen,
   })),
   { title: 'Iris Loop', area: '首页', anchor: 'iris-loop', terms: '3D 三维雕塑 光带', Icon: Box },
   { title: 'Phase Form', area: '首页', anchor: 'phase-form', terms: '3D 三维雕塑 折面光场', Icon: Box },
   ...skillAreas.map((area, index) => ({
     title: area.title, area: '能力', anchor: 'skills-' + index, terms: area.skills.map(s => s.name).join(' · '), Icon: Braces,
   })),
-  { title: '关于杨梓睿', area: '简介', anchor: 'about', terms: 'Zane Yang 成都理工大学', Icon: UserRound },
-  { title: '下载单页作品集', area: 'PDF', anchor: 'portfolio-pdf', terms: '简历 个人作品集 下载 Portfolio', Icon: Download },
+  { title: '关于杨梓睿', area: '简介', anchor: 'about', aliases: ['杨梓睿','Zane Yang'], terms: '成都理工大学 软件工程', Icon: UserRound },
+  { title: '下载单页作品集', area: 'PDF', anchor: 'portfolio-pdf', aliases: ['简历','PDF','CV','Resume'], terms: '个人作品集 下载 Portfolio', Icon: Download },
   { title: '联系方式', area: '联系', anchor: 'contact', terms: 'Email 邮箱 GitHub 合作', Icon: Mail },
+  ...skillAreas.flatMap(area => area.skills.map(skill => ({
+    title: skill.name, area: '工具', anchor: skillAnchor(skill.name), terms: skill.note, Icon: Braces,
+  }))),
 ]
-const normalize = (s: string) => s.toLowerCase().replace(/\s+/g, '')
+
+const normalize = (s: string) => s.normalize('NFKC').toLowerCase().replace(/[.\s·_-]+/g, '')
+function rank(item: Entry, query: string) {
+  const name = normalize(item.title)
+  if (name === query) return 5
+  if (name.startsWith(query)) return 4
+  if (item.aliases?.some(alias => normalize(alias).includes(query))) return 3
+  if (name.includes(query)) return 2
+  // A tool already has a precise destination. Do not repeat its parent group.
+  return normalize(item.area).includes(query) || (item.area !== '能力' && normalize(item.terms).includes(query)) ? 1 : 0
+}
 
 export default function QuickIndex() {
   const trigger = useRef<HTMLButtonElement>(null)
@@ -39,7 +54,11 @@ export default function QuickIndex() {
   const destination = useRef<HTMLElement | null>(null)
   const results = useMemo(() => {
     const term = normalize(value)
-    return entries.filter(item => normalize(item.title + item.area + item.terms).includes(term))
+    if (!term) return entries.filter(item => item.area !== '工具')
+    return entries.map(item => ({ item, score: rank(item, term) }))
+      .filter(result => result.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map(result => result.item)
   }, [value])
 
   function open() {
@@ -75,9 +94,9 @@ export default function QuickIndex() {
       node.click()
       return
     }
-    if (node instanceof HTMLDetailsElement) node.open = true
-    const section = node.closest('section')
-    const target = node instanceof HTMLDetailsElement ? node.querySelector('summary') : section
+    const details = node.closest('details')
+    if (details) details.open = true
+    const target = node instanceof HTMLDetailsElement ? node.querySelector('summary') : details ? node : node.closest('section')
     if (target && !target.hasAttribute('tabindex') && target.tagName !== 'SUMMARY') target.tabIndex = -1
     destination.current = target
     dialog.current?.close()
@@ -118,7 +137,7 @@ export default function QuickIndex() {
               onPointerMove={e => { if (e.pointerType === 'mouse') setSelected(index) }}
               onMouseDown={e => e.preventDefault()} onClick={() => go(index)}>
               <Icon size={18} strokeWidth={1.6} />
-              <div>{title}{area === '能力' && <small>{terms}</small>}</div>
+              <div>{title}{(area === '能力' || area === '工具') && <small>{terms}</small>}</div>
               <span>{area}</span><ArrowUpRight size={15} />
             </div>)}
         </div>

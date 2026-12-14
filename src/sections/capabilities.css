@@ -10,7 +10,16 @@
 .cap-details h3 svg:last-child { transition:transform .18s; }
 .cap-details[open] h3 svg:last-child { transform:rotate(180deg); }
 .cap-tools { display:grid; gap:10px; padding-block:4px 7px; }
-.cap-tools>div { display:grid; grid-template-columns:minmax(8.25rem,.87fr) minmax(0,2fr); align-items:baseline; gap:13px; }
+.cap-tools>div {
+  display:grid; grid-template-columns:minmax(8.25rem,.87fr) minmax(0,2fr); align-items:baseline; gap:13px;
+  scroll-margin-top:calc(var(--header-size) + min(41svh,350px));
+}
+.cap-tools>div:is([data-located],:focus-visible) {
+  background:var(--tint); box-shadow:0 0 0 5px var(--tint); border-radius:4px;
+  outline:1px solid var(--accent); outline-offset:5px;
+}
+.cap-tools>div:is([data-located],:focus-visible) dt { color:var(--accent); }
+.cap-tools>div:is([data-located],:focus-visible) dd { color:var(--ink); }
 .cap-tools dt { font:550 .95rem/1.5 var(--sans); overflow-wrap:anywhere; }
 .cap-tools dt small { display:inline-block; margin-inline-start:9px; font-size:.69rem; color:var(--muted); font-weight:430; }
 .cap-tools dd { font:400 .87rem/1.62 var(--sans); color:var(--muted); text-wrap:pretty; }

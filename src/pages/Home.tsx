@@ -20,14 +20,42 @@ export default function Home() {
   useLayoutEffect(() => {
     // On a direct visit React may mount the target after the browser resolves the fragment.
     const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+    // The browser can resolve :target before the React tree exists. Mark the
+    // real destination on first mount as well as on in-page navigation.
+    let marked: HTMLElement | null = null
+    function markProfile() {
+      marked?.removeAttribute('data-located')
+      const target = document.getElementById(currentAnchorId())
+      marked = target?.closest('.profile-chapters') ? target : null
+      marked?.setAttribute('data-located', '')
+    }
     function revealAnchor() {
       document.getElementById(currentAnchorId())?.scrollIntoView({ block:'start', behavior:'instant' })
     }
+    markProfile()
     if (location.hash && navigation?.type !== 'back_forward') revealAnchor()
     // A fragment carrying gallery settings has no exact matching DOM ID.
-    function linkedView() { if (location.hash.includes('?')) revealAnchor() }
+    function linkedView() {
+      markProfile()
+      if (location.hash.includes('?')) revealAnchor()
+    }
+    // Following the same URL again does not fire a native hashchange.
+    function repeat(event: MouseEvent) {
+      if (event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+      const link = event.target instanceof Element ? event.target.closest('a[href^="#"]') : null
+      if (link instanceof HTMLAnchorElement && link.href === location.href && !link.target) {
+        window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL:link.href, newURL:link.href }))
+      }
+    }
+    document.addEventListener('click', repeat)
     window.addEventListener('hashchange', linkedView)
-    return () => window.removeEventListener('hashchange', linkedView)
+    window.addEventListener('showcasechange', markProfile)
+    return () => {
+      document.removeEventListener('click', repeat)
+      window.removeEventListener('hashchange', linkedView)
+      window.removeEventListener('showcasechange', markProfile)
+      marked?.removeAttribute('data-located')
+    }
   }, [])
   return (
     <div className="site-shell">

@@ -35,6 +35,7 @@ function FlowControls({ settings, id }: { settings: Settings; id?: string }) {
       <output htmlFor={uid}>{percent}%</output>
     </div>
     <fieldset className="vg-palette"><legend className="sr-only">流场与全站色彩主题</legend>
+      <span className="vg-palette-label" aria-hidden="true">全站配色</span>
       {palettes.map(item => <label key={item.id} className="vg-palette-option" data-tone={item.id} title={'全站切换为' + item.name}>
         <input type="radio" name={uid + '-palette'} value={item.id} checked={palette === item.id} onChange={() => setPalette(item.id)} />
         <span className="header-swatch" aria-hidden="true" />{item.name}
@@ -45,9 +46,10 @@ function FlowControls({ settings, id }: { settings: Settings; id?: string }) {
 }
 
 function FlowPlayback({ settings }: { settings: Settings }) {
-  const label = settings.running ? '暂停流场' : '播放流场'
+  const label = settings.running ? '定格画面，暂停流场' : '播放流场'
   return <button className="flow-play" type="button" title={label} aria-label={label} onClick={() => settings.setRunning(!settings.running)}>
     {settings.running ? <Pause size={16} /> : <Play size={16} />}
+    <span>{settings.running ? '定格' : '播放'}</span>
   </button>
 }
 
@@ -60,13 +62,28 @@ export default function FlowExhibit({ settings }: { settings: Settings }) {
   const opener = useRef<HTMLButtonElement>(null)
   const [immersive, setImmersive] = useState(false)
   const [parametersOpen, setParametersOpen] = useState(false)
+  const toggle = useRef<HTMLButtonElement>(null)
+  const panelScroll = useRef<{ before: number; after: number } | null>(null)
   const [saveError, setSaveError] = useState(false)
+  const [fallback, setFallback] = useState(false)
   const controlsId = useId()
   const time = useRef<HTMLInputElement>(null)
   const readout = useRef<HTMLOutputElement>(null)
   const [saved, setSaved] = useState(false)
   const timer = useRef(0)
   useEffect(() => () => window.clearTimeout(timer.current), [])
+  useLayoutEffect(() => {
+    if (!toggle.current?.offsetWidth) return
+    if (!parametersOpen) {
+      const last = panelScroll.current
+      if (last && Math.abs(last.after - window.scrollY) < 2) window.scrollTo({ top:last.before, behavior:'instant' })
+      panelScroll.current = null
+      return
+    }
+    const before = window.scrollY
+    toggle.current.closest('article')?.scrollIntoView({ block:'nearest', behavior:'instant' })
+    panelScroll.current = { before, after:window.scrollY }
+  }, [parametersOpen])
   function onTime(seconds: number) {
     const input = time.current
     if (!input || !readout.current) return
@@ -123,33 +140,43 @@ export default function FlowExhibit({ settings }: { settings: Settings }) {
       canvas.toBlob(save, 'image/png')
     }
   }
-  const snapshot = <button type="button" className="flow-save" onClick={capture} title="保存高清 PNG" aria-label="保存这一帧为高清 PNG">
+  const snapshot = <button type="button" className="flow-save" onClick={capture} title="保存高清 PNG"
+    aria-label={saved ? '已保存 PNG' : '保存 PNG 高清图片'}>
     {saved ? <Check size={17} /> : <Camera size={17} aria-hidden="true" />}
+    <span>{saved ? '已保存' : '保存 PNG'}</span>
   </button>
   const error = saveError && <span className="flow-error" role="alert">暂时无法保存画面，请稍后再试。</span>
 
   return <article className="vg-live" aria-labelledby="vg-live-name" data-palette={palette}
+    onKeyDown={event => {
+      if (event.key !== 'Escape' || !parametersOpen || immersive || document.querySelector('dialog[open]')) return
+      setParametersOpen(false)
+      toggle.current?.focus({ preventScroll:true })
+    }}
     data-running={running} data-parameters-open={parametersOpen}>
     <div className="vg-live-stage">
       <div className="vg-live-title"><span>实时生成艺术</span><h3 id="vg-live-name">Vector <em>Bloom</em></h3></div>
       <div className="vg-live-actions">
         <FlowPlayback settings={settings} />
-        {snapshot}
         <button ref={opener} type="button" aria-haspopup="dialog" onClick={enter} aria-label="沉浸观看" title="沉浸观看">
           <Expand size={15} /><span>沉浸观看</span>
         </button>
+        <div className="flow-output" role="group" aria-label="保存与分享当前画面">
+          {snapshot}
+          <ShareLink fragment={settings.share} label={fallback ? '复制作品链接' : '复制定格链接'} caption={fallback ? '复制作品链接' : '复制定格'} />
+        </div>
       </div>
       <div className="vg-live-art" ref={inline} />
       <div className="vg-live-foot">
-        <p className="vg-live-hint"><Move size={15} />拖动或按方向键，移动涡旋中心</p>
+        <p className="vg-live-hint"><Move size={15} /><span>拖动<span>或按方向键，移动</span>涡旋中心</span></p>
         <p className="vg-live-still">当前浏览器显示作品静帧。</p>
         {!immersive && error}
         <a className="vg-flow-project" href="#zy-parallax">所属项目 · ZY Parallax <ArrowUpRight size={14} /></a>
       </div>
     </div>
-    <button className="vg-parameters-toggle" type="button" aria-expanded={parametersOpen} aria-controls={controlsId}
+    <button ref={toggle} className="vg-parameters-toggle" type="button" aria-expanded={parametersOpen} aria-controls={controlsId}
       onClick={() => setParametersOpen(open => !open)}>
-      <Settings2 size={15} aria-hidden="true" />流场参数<ChevronDown size={13} aria-hidden="true" />
+      <Settings2 size={15} aria-hidden="true" />{parametersOpen ? '收起参数' : '流场参数'}<ChevronDown size={13} aria-hidden="true" />
     </button>
     <FlowControls settings={settings} id={controlsId} />
     <dialog ref={dialog} className="flow-dialog" aria-labelledby="flow-dialog-title"
@@ -169,7 +196,7 @@ export default function FlowExhibit({ settings }: { settings: Settings }) {
         {immersive && error}
         <div className="flow-dialog-actions">
           <FlowPlayback settings={settings} />{snapshot}
-          <ShareLink fragment={settings.share} label="复制流场定格链接" />
+          <ShareLink fragment={settings.share} label={fallback ? '复制作品链接' : '复制流场定格链接'} />
           <button type="button" aria-label="退出沉浸观看" onClick={() => dialog.current?.close()}><X size={20} /></button>
         </div>
       </header>
@@ -184,6 +211,6 @@ export default function FlowExhibit({ settings }: { settings: Settings }) {
         {immersive && <FlowControls settings={settings} />}</details></footer>
     </dialog>
     {createPortal(<FluxField running={running} strength={strength} shape={shape} palette={palette} resetKey={resetKey}
-      moment={settings.moment} renderStill={settings.renderStill} onTime={immersive ? onTime : undefined} />, mount)}
+      moment={settings.moment} renderStill={settings.renderStill} onFallback={() => setFallback(true)} onTime={immersive ? onTime : undefined} />, mount)}
   </article>
 }

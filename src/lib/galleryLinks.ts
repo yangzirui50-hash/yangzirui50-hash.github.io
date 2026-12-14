@@ -30,6 +30,7 @@ function numberIn(query: URLSearchParams, name: string, min: number, max: number
 export function readGalleryLink(): SharedView | undefined {
   const hash = location.hash
   const index = hash.indexOf('?')
+  if (hash === '#' + galleryAnchors.mtg) return { id:'mtg', view:{ selected:0, split:50 } }
   if (index < 1 || hash.length > 480) return
   const query = new URLSearchParams(hash.slice(index + 1))
   const split = Math.round(numberIn(query, 'split', 0, 100, 50))
@@ -67,6 +68,5 @@ export function foldLink({ work, angle, split }: FoldView) {
   return galleryAnchors.fold + '?' + new URLSearchParams({ work, angle, split:String(split) })
 }
 export function printLink({ selected, split }: PrintView) {
-  if (selected === 0 && split === 50) return galleryAnchors.mtg
   return galleryAnchors.mtg + '?' + new URLSearchParams({ image:vaultViews[selected].id, split:String(split) })
 }

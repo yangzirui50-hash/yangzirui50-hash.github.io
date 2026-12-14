@@ -2,6 +2,8 @@ import { useId, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { ArrowUpRight, ChevronLeft, ChevronRight, Expand, Minus, Plus, X } from 'lucide-react'
 import { vaultViews } from '../data/exhibits'
+import { replaceAnchor } from '../lib/anchor'
+import { printLink } from '../lib/galleryLinks'
 import ExhibitComparison from './ExhibitComparison'
 
 type Props = { selected: number; select: (index: number) => void; split: number; setSplit: (value: number) => void }
@@ -49,8 +51,11 @@ export default function PrintExhibit({ selected, select, split, setSplit }: Prop
       <div className="print-panel" role="tabpanel" id={uid + '-panel'} aria-labelledby={uid + view.id}>
         {view.id === 'printings' ? <div className="print-pair">
           <div className="print-edition"><span>标准边框</span><strong>2XM <b>#275</b></strong></div>
-          <ExhibitComparison before="/media/mtg-275.webp" after="/media/mtg-362.webp"
-            labels={['2XM #275 标准边框', '2XM #362 无边框']} value={split} onChange={setSplit} />
+          <ExhibitComparison labels={['2XM #275 标准边框', '2XM #362 无边框']} value={split} onChange={setSplit}
+            onCommit={value => replaceAnchor(printLink({ selected, split:value }))}>
+            <img className="comparison-after" src="/media/mtg-362.webp" alt="2XM #362 无边框" draggable={false} />
+            <img className="comparison-before" src="/media/mtg-275.webp" alt="2XM #275 标准边框" draggable={false} />
+          </ExhibitComparison>
           <div className="print-edition"><span>无边框</span><strong>2XM <b>#362</b></strong></div>
         </div> : <button type="button" className="print-preview" aria-haspopup="dialog" aria-label={'查看完整' + view.title}
           onPointerDown={event => { swiped.current = false; press.current = event.pointerType === 'touch' ? { x:event.clientX, y:event.clientY } : null }}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Github } from 'lucide-react'
-import { profile } from '../data/portfolio'
+import { ArrowUpRight, Download, Github } from 'lucide-react'
+import { portfolioFile, profile } from '../data/portfolio'
 import { currentAnchorId } from '../lib/anchor'
 import { palettes, usePalette } from '../hooks/usePalette'
 import BrandGlyph from '../components/BrandGlyph'
@@ -83,6 +83,7 @@ export default function SiteHeader() {
     window.addEventListener('scroll', scheduleUpdate, { passive: true })
     window.addEventListener('resize', scheduleUpdate)
     window.addEventListener('hashchange', syncAnchor)
+    window.addEventListener('showcasechange', syncAnchor)
     window.addEventListener('pageshow', syncAnchor)
     window.addEventListener('wheel', registerScrollInput, { passive: true })
     window.addEventListener('touchmove', registerScrollInput, { passive: true })
@@ -95,6 +96,7 @@ export default function SiteHeader() {
       window.removeEventListener('scroll', scheduleUpdate)
       window.removeEventListener('resize', scheduleUpdate)
       window.removeEventListener('hashchange', syncAnchor)
+      window.removeEventListener('showcasechange', syncAnchor)
       window.removeEventListener('pageshow', syncAnchor)
       window.removeEventListener('wheel', registerScrollInput)
       window.removeEventListener('touchmove', registerScrollInput)
@@ -139,6 +141,9 @@ export default function SiteHeader() {
         <QuickIndex />
         <a className="header-github" href={profile.github} target="_blank" aria-label="打开 GitHub 主页" rel="noreferrer">
           <Github size={18} strokeWidth={1.8} aria-hidden="true" /><span>GitHub</span><ArrowUpRight size={14} aria-hidden="true" />
+        </a>
+        <a className="header-pdf" {...portfolioFile} title="下载单页作品集 PDF">
+          <span className="sr-only">下载作品集</span><span className="pdf-long">单页</span>PDF<Download size={15} aria-hidden="true" />
         </a>
       </div>
     </header>

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ArrowUpRight, BookOpen, Play } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Github, Play, Sparkles } from 'lucide-react'
 import ShowcaseCarousel from '../components/ShowcaseCarousel'
 import ProjectVisual from '../components/ProjectVisual'
 import { parallaxViews } from '../data/exhibits'
@@ -15,21 +15,23 @@ const isReserved = (project: Project) => project.reserved === true && project.st
 const items = projects.map(project => ({ id: project.id, label: project.title, autoplay: !isReserved(project) }))
 const anchors = Object.fromEntries(items.map(({ id }) => [id, id]))
 
-function VaultPreview({ openFilm }: { openFilm: () => void }) {
+function VaultPreview({ open }: { open: (mode: VaultMode) => void }) {
   return (
-    <button className="case-film-trigger" type="button" onClick={openFilm}
-      aria-label="观看项目演示 02:54 · MTG Vault" aria-haspopup="dialog">
-      <ProjectVisual scene="vault"><span className="case-overview-preview">
-        <img src="/media/mtg-overview.webp" width="1585" height="892" loading="lazy" decoding="async"
-          alt="MTG Vault 收藏概览，展示卡牌数量、参考估值及走势。" />
-      </span></ProjectVisual>
-      <span className="case-film-bar">
-        <span className="case-play-icon"><Play size={15} fill="currentColor" strokeWidth={0} aria-hidden="true" /></span>
-        <span>观看项目演示</span>
-        <span className="case-film-time">02:54</span>
-        <ArrowUpRight size={17} aria-hidden="true" />
-      </span>
-    </button>
+    <div className="case-media">
+      <button className="case-gallery-link case-side-action" type="button" aria-haspopup="dialog" onClick={() => open('guide')}>
+        <BookOpen size={17} aria-hidden="true" />界面导览
+      </button>
+      <button className="case-film-trigger" type="button" onClick={() => open('film')}
+        aria-label="观看项目演示 02:54 · MTG Vault" aria-haspopup="dialog">
+        <ProjectVisual scene="vault"><span className="case-overview-preview">
+          <img src="/media/mtg-overview.webp" width="1585" height="892" loading="lazy" decoding="async"
+            alt="MTG Vault 收藏概览，展示卡牌数量、参考估值及走势。" />
+        </span></ProjectVisual>
+        <span className="case-film-bar">
+          <Play size={15} fill="currentColor" aria-hidden="true" />演示 <span className="case-film-time">02:54</span>
+        </span>
+      </button>
+    </div>
   )
 }
 
@@ -56,6 +58,8 @@ export default function Projects() {
   const current = projects.find(project => project.id === activeId) ?? projects[0]
   const isVault = current.id === mtg.id
   const isParallax = current.id === 'zy-parallax'
+  const source = isParallax ? current.links.find(link => link.href.startsWith('https://github.com/')) : undefined
+  const related = isParallax ? [{ label: '探索折面光场', href: '#gallery-fold' }, ...current.links.filter(link => link !== source)] : current.links
   const reserved = isReserved(current)
   const hasMedia = isVault || isParallax || reserved || Boolean(current.preview)
   const titleId = isVault ? 'mtg-title' : `${current.id}-title`
@@ -78,42 +82,40 @@ export default function Projects() {
               {isVault || isParallax ? <>独立开发 <span aria-hidden="true">/</span> {isVault ? `演示版 ${mtg.edition}` : current.status}</> : current.status}
             </p>
             <h3 id={titleId}>{current.title}</h3>
-            {current.chineseTitle && <p className="case-name">{current.chineseTitle}</p>}
-            {!isVault && !isParallax && current.description && <p className="case-description">{current.description}</p>}
+            {(current.caseStudy || current.chineseTitle) && <p className="case-name">{current.caseStudy?.summary ?? current.chineseTitle}</p>}
+            {!current.caseStudy && current.description && <p className="case-description">{current.description}</p>}
+            {current.tags.length > 0 && <ul className="case-tags" aria-label="技术栈">
+              {current.tags.map(tag => <li key={tag}>{tag}</li>)}
+            </ul>}
           </div>
-          {isVault ? <VaultPreview openFilm={() => openViewer('film')} /> : reserved ? (
+          {isVault ? <VaultPreview open={openViewer} /> : reserved ? (
             <div className="case-reserved-preview" aria-hidden="true" />
           ) : isParallax ? (
-            <a href="#gallery-flow" className="case-film-trigger case-site-link">
-              <ProjectVisual scene={palette}><span className="case-site-preview">
-                <img src={sitePreview.src} width={sitePreview.width} height={sitePreview.height}
-                  alt={sitePreview.alt} loading="lazy" decoding="async" />
-              </span></ProjectVisual>
-              <span className="case-film-bar">
-                <span className="case-play-icon"><ArrowUpRight size={17} aria-hidden="true" /></span>
-                <span>体验 Vector Bloom</span><span className="case-film-time">实时交互</span>
-              </span>
-            </a>
+            <div className="case-media case-site">
+              <a href="#gallery-flow" className="case-film-trigger case-site-link" aria-label="体验作品 · Vector Bloom">
+                <ProjectVisual scene={palette}><span className="case-site-preview">
+                  <img src={sitePreview.src} width={sitePreview.width} height={sitePreview.height}
+                    alt={sitePreview.alt} loading="lazy" decoding="async" />
+                </span></ProjectVisual>
+                <span className="case-film-bar"><Sparkles size={17} aria-hidden="true" />体验作品</span>
+              </a>
+              {source && <a className="case-side-action" href={source.href} target="_blank" rel="noreferrer">
+                <Github size={16} aria-hidden="true" />{source.label}<ArrowUpRight size={14} aria-hidden="true" />
+              </a>}
+            </div>
           ) : current.preview ? <ProjectImage preview={current.preview} /> : null}
-          {!reserved && (current.caseStudy || current.tags.length > 0 || current.links.length > 0) && (
+          {!reserved && (current.caseStudy || related.length > 0) && (
             <div className="case-details">
               {current.caseStudy && <dl className="case-facts">
-                <div><dt>用户</dt><dd>{current.caseStudy.audience}</dd></div>
                 <div><dt>难点</dt><dd>{current.caseStudy.problem}</dd></div>
                 <div><dt>实现</dt><dd>{current.caseStudy.outcome}</dd></div>
               </dl>}
-              {current.tags.length > 0 && <ul className="case-tags" aria-label="技术栈">
-                {current.tags.map(tag => <li key={tag}>{tag}</li>)}
-              </ul>}
-              {(isVault || isParallax || current.links.length > 0) && <div className="case-links">
-                {isVault ? <button className="case-gallery-link" type="button" aria-haspopup="dialog" onClick={() => openViewer('guide')}><BookOpen size={15} aria-hidden="true" />界面导览</button> : isParallax ? (
-                  <a className="case-gallery-link" href="#gallery-fold">探索折面光场<ArrowUpRight size={15} aria-hidden="true" /></a>
-                ) : null}
-                {current.links.map(link => (
+              {related.length > 0 && <div className="case-links">
+                {related.map(link => (
                   <a key={link.href} className="case-inline-link" href={link.href}
                     target={link.href.startsWith('https://') ? '_blank' : undefined}
                     rel={link.href.startsWith('https://') ? 'noreferrer' : undefined}>
-                    {isVault ? '对照卡牌印次' : link.label}<ArrowUpRight size={14} aria-hidden="true" />
+                    {link.label}<ArrowUpRight size={14} aria-hidden="true" />
                   </a>
                 ))}
               </div>}

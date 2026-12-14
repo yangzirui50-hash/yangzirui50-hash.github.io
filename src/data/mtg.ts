@@ -8,7 +8,7 @@ export const mtg = {
   status: '可演示',
   visual: 'product',
   tags: ['React', 'TypeScript', 'Cloudflare D1'],
-  links: [{ label: '浏览界面', href: '#gallery-mtg' }],
+  links: [{ label: '对照卡牌印次', href: '#gallery-mtg?image=printings&split=50' }],
   edition: 'v1.2',
   demo: '/media/mtg-vault-v1.2-demo.mp4',
   poster: '/media/mtg-printings.webp',

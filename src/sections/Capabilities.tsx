@@ -1,7 +1,7 @@
 import { useLayoutEffect } from 'react'
 import { Aperture, ArrowUpRight, ChevronDown, Code2, Film } from 'lucide-react'
 import SectionHeader from '../components/SectionHeader'
-import { skillAreas } from '../data/skills'
+import { skillAnchor, skillAreas } from '../data/skills'
 import { currentAnchorId } from '../lib/anchor'
 import './capabilities.css'
 
@@ -10,8 +10,8 @@ export default function Capabilities() {
   useLayoutEffect(() => {
     function reveal() {
       const target = document.getElementById(currentAnchorId())
-      if (!(target instanceof HTMLDetailsElement) || !target.classList.contains('cap-details')) return
-      target.open = true
+      const group = target?.closest<HTMLDetailsElement>('details.cap-details')
+      if (group) group.open = true
     }
     reveal()
     window.addEventListener('hashchange', reveal)
@@ -27,7 +27,7 @@ export default function Capabilities() {
           return <details id={'skills-' + index} key={area.title} className="cap-details" name="capability-area" open={index === 0}
             onToggle={e => {
               const row = e.currentTarget
-              if (!row.open || !row.contains(document.activeElement)) return
+              if (!row.open || !row.querySelector('summary:focus')) return
               const header = document.querySelector('.site-header')
               if (header && row.getBoundingClientRect().top < header.getBoundingClientRect().bottom) row.scrollIntoView({ block:'start' })
             }}>
@@ -40,7 +40,7 @@ export default function Capabilities() {
             </summary>
             <dl className="cap-tools" aria-label={area.title}>
               {area.skills.map(skill => (
-                <div key={skill.name}>
+                <div key={skill.name} id={skillAnchor(skill.name)} tabIndex={-1}>
                   <dt>{skill.name}{skill.status && <small>{skill.status}</small>}</dt>
                   <dd>{skill.note}</dd>
                 </div>

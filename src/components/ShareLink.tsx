@@ -2,9 +2,9 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, Link2, X } from 'lucide-react'
 
-type Props = { fragment: () => string; label?: string }
+type Props = { fragment: () => string; label?: string; onShare?: () => void; caption?: string }
 
-export default function ShareLink({ fragment, label = '复制当前作品链接' }: Props) {
+export default function ShareLink({ fragment, label = '复制当前作品链接', onShare, caption }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const title = useId()
   const [copied, setCopied] = useState(false)
@@ -13,6 +13,7 @@ export default function ShareLink({ fragment, label = '复制当前作品链接'
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
   async function copy() {
+    onShare?.()
     const url = new URL('/', location.origin)
     url.hash = fragment()
     try {
@@ -34,7 +35,8 @@ export default function ShareLink({ fragment, label = '复制当前作品链接'
   return <>
     <button type="button" className="showcase-share" title={label} aria-label={label} onClick={() => void copy()}>
       {copied ? <Check size={17}/> : <Link2 size={18}/>}
-      {copied && <span className="share-feedback">已复制</span>}
+      {caption && <span>{caption}</span>}
+      {copied && <span className="share-feedback" aria-hidden="true">已复制</span>}
     </button>
     <span className="sr-only" role="status">{copied ? '作品链接已复制' : ''}</span>
     {createPortal(<dialog className="showcase-share-dialog" ref={dialog} aria-labelledby={title}

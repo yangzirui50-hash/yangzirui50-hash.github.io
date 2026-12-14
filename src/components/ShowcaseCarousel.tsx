@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, Pause, Play } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Play, Repeat2, X } from 'lucide-react'
 import ShareLink from './ShareLink'
 import { observeArtworkExposure } from '../lib/artworkExposure'
 import './ShowcaseCarousel.css'
@@ -14,7 +14,7 @@ type Item<Id extends string> = { id: Id; label: string; thumbnail?: string; auto
 type Props<Id extends string> = {
   items: readonly Item<Id>[]
   activeId: Id
-  onChange: (id: Id, reason: ChangeReason) => void
+  onChange: (id: Id, reason: ChangeReason | 'resume') => void
   ariaLabel: string
   heading?: ReactNode
   deepLinkVersion?: number
@@ -49,10 +49,14 @@ export default function ShowcaseCarousel<Id extends string>({
   const slide = useRef<HTMLDivElement>(null)
   const ghost = useRef<HTMLDivElement>(null)
   const directory = useRef<HTMLDivElement>(null)
+  const picker = useRef<HTMLDialogElement>(null)
+  const pickerButton = useRef<HTMLButtonElement>(null)
   const stageId = useId()
+  const pickerId = useId()
   const index = items.findIndex(item => item.id === activeId)
   const transition = useRef<{ next: Id; direction: number; height: number; snapshot: HTMLElement } | null>(null)
   const swipe = useRef<{ id: number; x: number; y: number } | null>(null)
+  const swiped = useRef(false)
   const [reduced, setReduced] = useState(() => window.matchMedia(reducedMotion).matches)
   const [playback, setPlayback] = useState(() => !window.matchMedia(reducedMotion).matches)
   const [playedLinkVersion, setPlayedLinkVersion] = useState(0)
@@ -129,6 +133,15 @@ export default function ShowcaseCarousel<Id extends string>({
   const select = useCallback((next: number, direction: number, reason: ChangeReason) => {
     const item = items[next]
     if (!item || document.querySelector('dialog[open]')) return
+    if (reason === 'manual') {
+      setPlayback(false)
+      const section = stage.current?.closest('section')
+      const heading = section?.querySelector('.showcase-heading-line')
+      const header = document.querySelector('.site-header')
+      if (section && heading && header && heading.getBoundingClientRect().top < header.getBoundingClientRect().bottom - 1) {
+        section.scrollIntoView({ block:'start', behavior:'instant' })
+      }
+    }
     if (item.id === activeId) {
       if (reason === 'manual') onChange(item.id, reason)
       return
@@ -185,6 +198,20 @@ export default function ShowcaseCarousel<Id extends string>({
   function keys(event: KeyboardEvent<HTMLElement>) {
     const target = event.target as HTMLElement
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
+    if (picker.current?.contains(target)) {
+      const buttons = Array.from(picker.current.querySelectorAll<HTMLButtonElement>('li button'))
+      const current = buttons.indexOf(target as HTMLButtonElement)
+      if (current < 0) return
+      const positions: Record<string, number> = {
+        ArrowUp: (current + buttons.length - 1) % buttons.length, ArrowDown: (current + 1) % buttons.length,
+        Home: 0, End: buttons.length - 1,
+      }
+      if (Object.hasOwn(positions, event.key)) {
+        event.preventDefault()
+        buttons[positions[event.key]].focus()
+      }
+      return
+    }
     if (target !== stage.current && !target.closest('.showcase-index, .showcase-controls')) return
     const count = items.length
     let next: number, direction: number
@@ -200,24 +227,38 @@ export default function ShowcaseCarousel<Id extends string>({
     if (target.closest('.showcase-index')) directory.current?.querySelectorAll('button')[next]?.focus({ preventScroll: true })
   }
 
+  function hold() {
+    // Keep the chosen item in place once someone starts working with it.
+    setPlayback(false)
+    onChange(activeId, 'manual')
+  }
+
   function pointerDown(event: PointerEvent<HTMLDivElement>) {
+    swiped.current = false
+    const target = event.target as Element
+    if (target.closest('canvas,input[type="range"]') && event.isPrimary && event.pointerType !== 'touch') hold()
     if (event.pointerType !== 'touch') return
     setTouching(true)
-    swipe.current = event.isPrimary && !(event.target as Element).closest(ownsGesture)
+    swipe.current = event.isPrimary && (target.closest('.project-visual') || !target.closest(ownsGesture))
       ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null
   }
   function pointerUp(event: PointerEvent<HTMLDivElement>) {
     const start = swipe.current
     swipe.current = null
     setTouching(false)
+    if (event.pointerType === 'touch' && (event.target as Element).closest('canvas,input[type="range"]')) hold()
     if (!start || start.id !== event.pointerId) return
     const dx = event.clientX - start.x, dy = event.clientY - start.y
-    if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.5) advance(dx < 0 ? 1 : -1, 'manual')
+    if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      swiped.current = true
+      advance(dx < 0 ? 1 : -1, 'manual')
+    }
   }
 
   if (index < 0) return null
   const status = touching || focused ? '操作中暂停' : hovered ? '悬停暂停' : '每 8 秒'
-  const playLabel = autoplay ? '暂停轮播' : '播放轮播'
+  const playLabel = autoplay ? '暂停轮播' : '继续轮播'
+  const directoryName = ariaLabel.replace(/轮播$/, '') + '目录'
   return (
     <div className={`showcase-carousel ${className}`.trim()} role="region" aria-roledescription="轮播" aria-label={ariaLabel}
       data-active={activeId} data-autoplay={autoplay} data-running={running} onKeyDown={keys}
@@ -240,26 +281,70 @@ export default function ShowcaseCarousel<Id extends string>({
         ))}
       </div>
       <div className="showcase-transport">
-        {getShareHash && <ShareLink key={activeId} label={shareLabel} fragment={() => getShareHash(activeId)} />}
-        <span className="showcase-position" aria-label={`第 ${index + 1} 项，共 ${items.length} 项`}>{index + 1} / {items.length}</span>
+        <button type="button" className="showcase-directory-toggle" aria-haspopup="dialog" aria-controls={pickerId}
+          title="打开目录" ref={pickerButton}
+          onClick={() => {
+            picker.current?.showModal()
+            const current = picker.current?.querySelector<HTMLButtonElement>('[aria-current="true"]')
+            current?.focus({ preventScroll:true })
+            current?.scrollIntoView({ block:'nearest', behavior:'instant' })
+          }}>
+          <span className="showcase-position">{index + 1} / {items.length}</span>
+          <span className="directory-label">目录</span><ChevronDown size={14} />
+        </button>
+        {getShareHash && <ShareLink key={activeId} onShare={hold} label={shareLabel} fragment={() => getShareHash(activeId)} />}
         <div className="showcase-controls" role="group" aria-label="轮播控制">
-          <button type="button" aria-label="上一项" aria-controls={stageId} title="上一项" onClick={() => advance(-1, 'manual')}><ArrowLeft size={18} /></button>
-          <button type="button" className="showcase-play" aria-label={manualOnly ? '手动浏览' : playLabel} aria-controls={stageId}
+          <button type="button" className="showcase-play" aria-label={manualOnly ? '手动浏览' : autoplay ? '自动切换，暂停轮播' : playLabel} aria-controls={stageId}
             title={manualOnly ? '此项目可手动浏览' : `${playLabel} · ${autoplay ? status : '每 8 秒'}`}
             disabled={manualOnly || selectableCount < 2}
-            onClick={() => { setPlayback(!autoplay); setPlayedLinkVersion(deepLinkVersion); setFocused(false) }}>
-            {autoplay && !manualOnly ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
-            <svg className="showcase-progress" key={activeId} viewBox="0 0 40 40" aria-hidden="true">
-              <circle cx="20" cy="20" r="18.5" fill="none" strokeWidth="1.5" pathLength="1" />
-            </svg>
+            onClick={() => {
+              if (autoplay) { hold(); return }
+              setPlayback(true)
+              setPlayedLinkVersion(deepLinkVersion)
+              setFocused(false)
+              onChange(activeId, 'resume')
+            }}>
+            {autoplay && !manualOnly ? <Repeat2 size={16} /> : <Play size={14} />}
+            {manualOnly ? '手动浏览' : autoplay ? '自动切换' : '继续轮播'}
+            <span className="showcase-progress" key={activeId} aria-hidden="true" />
           </button>
-          <button type="button" aria-label="下一项" aria-controls={stageId} title="下一项" onClick={() => advance(1, 'manual')}><ArrowRight size={18} /></button>
+          <button type="button" className="showcase-prev" aria-label="上一项" aria-controls={stageId} title="上一项" onClick={() => advance(-1, 'manual')}><ArrowLeft size={18} /></button>
+          <button type="button" className="showcase-next" aria-label="下一项" aria-controls={stageId} title="下一项" onClick={() => advance(1, 'manual')}><ArrowRight size={18} /></button>
         </div>
       </div>
+      <dialog id={pickerId} ref={picker} className="showcase-directory" aria-labelledby={pickerId + '-heading'}
+        onClose={() => pickerButton.current?.focus({ preventScroll:true })}
+        onClick={event => { if (event.target === event.currentTarget) picker.current?.close() }}>
+        <header>
+          <h3 id={pickerId + '-heading'}>{directoryName} <span>{items.length} 项</span></h3>
+          <button type="button" aria-label="关闭目录" onClick={() => picker.current?.close()}><X size={19} /></button>
+        </header>
+        <ol>
+          {items.map((item, i) => <li key={item.id}>
+            <button type="button" aria-current={item.id === activeId ? 'true' : undefined}
+              onClick={() => {
+                picker.current?.close()
+                select(i, i > index ? 1 : -1, 'manual')
+              }}>
+              <span>{String(i + 1).padStart(2, '0')}</span>
+              {item.thumbnail && <img src={item.thumbnail} alt="" loading="lazy" />}
+              <strong>{item.label}{item.autoplay === false && <small>筹备中</small>}</strong>
+              {item.id === activeId && <Check size={17} />}
+            </button>
+          </li>)}
+        </ol>
+      </dialog>
       <div className="showcase-stage" id={stageId} ref={stage} tabIndex={0} role="group"
         aria-roledescription="展示页" aria-label={`${items[index].label}，${index + 1} / ${items.length}`}
         onPointerMove={event => { if (event.pointerType === 'mouse' || event.pointerType === 'pen') setHovered(true) }}
         onPointerLeave={() => setHovered(false)}
+        onClickCapture={event => {
+          if (swiped.current && event.detail) { event.preventDefault(); event.stopPropagation(); return }
+          if ((event.target as Element).closest(ownsGesture)) hold()
+        }}
+        onKeyDownCapture={event => {
+          if ((event.target as Element).matches('canvas,input') && event.key !== 'Tab') hold()
+        }}
         onPointerDownCapture={pointerDown} onPointerUpCapture={pointerUp}
         onPointerCancelCapture={() => { swipe.current = null; setTouching(false) }}>
         <div ref={slide} className="showcase-slide" key={activeId}>{children}</div>

@@ -23,7 +23,7 @@ export type Project = {
   }
   reserved?: boolean
   caseStudy?: {
-    audience: string
+    summary: string
     problem: string
     outcome: string
   }
@@ -42,12 +42,19 @@ export type Artwork = {
 
 export const profile = {
   englishName: 'ZANE',
+  fullName: 'Zane Yang',
   chineseName: '杨梓睿',
   school: '成都理工大学',
+  major: '软件工程',
   email: '3476554092@qq.com',
   github: 'https://github.com/yangzirui50-hash',
   statement: '以代码构建，以视觉探索。',
   roles: ['Software Engineering Student', 'Independent Developer', 'AI Art Creator'],
+}
+
+export const portfolioFile = {
+  href: '/media/Zane-Yang-Portfolio.pdf',
+  download: 'Zane-Yang-Portfolio.pdf',
 }
 
 // Stable practice areas, not a project list. Individual projects live in Projects only.
@@ -64,8 +71,8 @@ export const projects: Project[] = [
   {
     ...mtg,
     caseStudy: {
-      audience: '管理实体卡牌的万智牌收藏者。',
-      problem: '同一张牌有多个印次，多次买入后很难核对各自的成本。',
+      summary: '帮万智牌收藏者核对每个印次的购入成本。',
+      problem: '同名卡有多个印次，分批买入后很难核对各自的成本。',
       outcome: '用系列和收藏编号区分印次，从持仓盈亏逐笔追溯买入记录。',
     },
   },
@@ -84,9 +91,9 @@ export const projects: Project[] = [
       },
     ],
     caseStudy: {
-      audience: '想了解我的软件和视觉作品的访客。',
+      summary: '在个人作品集里操控三维雕塑与实时流场。',
       problem: '静态截图很难呈现流线的运动和曲面随光线变化的细节。',
-      outcome: '用 Canvas 和 Three.js 实时绘制，让访客改变涡旋、调节曲面间距并保存画面。',
+      outcome: '用 Canvas 和 Three.js 实时绘制，让访客改变涡旋、调节曲面间距，还能分享定格画面。',
     },
   },
   {

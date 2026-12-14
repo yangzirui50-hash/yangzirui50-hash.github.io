@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Check, Copy, Github, Mail } from 'lucide-react'
+import { ArrowUpRight, Check, Copy, Download, Github, Mail } from 'lucide-react'
 import SectionHeader from '../components/SectionHeader'
 import LightRibbon from '../components/LightRibbon'
-import { profile } from '../data/portfolio'
+import { portfolioFile, profile } from '../data/portfolio'
 
 async function copyText(text: string) {
   if (navigator.clipboard && window.isSecureContext) {
@@ -61,6 +61,9 @@ export default function Contact() {
             {copyStatus === 'success' ? '已复制' : copyStatus === 'error' ? '请手动复制' : '复制邮箱'}
           </button>
           <a className="contact-secondary" href={profile.github} target="_blank" rel="noreferrer"><Github size={17} aria-hidden="true" />GitHub <ArrowUpRight size={14} aria-hidden="true" /></a>
+          <a className="contact-secondary contact-pdf" {...portfolioFile} aria-label="下载单页 PDF 作品集">
+            <Download size={16} aria-hidden="true" />单页 PDF
+          </a>
         </div>
         <span className="sr-only" aria-live="polite">
           {copyStatus === 'success' ? '邮箱地址已复制' : copyStatus === 'error' ? '邮箱复制失败' : ''}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { currentAnchorId } from '../lib/anchor'
+import { currentAnchorId, replaceAnchor } from '../lib/anchor'
 
 const noAliases = {}
 
@@ -25,36 +25,19 @@ export function useShowcaseAnchor<Id extends string>(
         setDeepLinkVersion(version => version + 1)
       } else if (location.hash === '#' + sectionId) setActiveId(firstId)
     }
-    const followHash = (event: HashChangeEvent) => {
-      // Local selections update the URL without treating them as new deep links.
-      if (event.isTrusted) follow()
-    }
     const followRestore = (event: PageTransitionEvent) => { if (event.persisted) follow() }
-    const repeat = (event: MouseEvent) => {
-      if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
-      const link = event.target instanceof Element ? event.target.closest('a[href]') : null
-      if (link instanceof HTMLAnchorElement && link.href === location.href && !link.target) follow()
-    }
-    window.addEventListener('hashchange', followHash)
+    window.addEventListener('hashchange', follow)
     window.addEventListener('pageshow', followRestore)
-    document.addEventListener('click', repeat)
     return () => {
-      window.removeEventListener('hashchange', followHash)
+      window.removeEventListener('hashchange', follow)
       window.removeEventListener('pageshow', followRestore)
-      document.removeEventListener('click', repeat)
     }
   }, [resolve, firstId, sectionId])
 
-  const select = useCallback((next: Id, reason: 'manual' | 'auto') => {
+  const select = useCallback((next: Id, reason: 'manual' | 'auto' | 'resume') => {
     setActiveId(next)
-    if (reason === 'manual') {
-      if (anchors[next] !== currentAnchorId()) {
-        const hash = '#' + encodeURIComponent(anchors[next])
-        const oldURL = location.href
-        window.history.replaceState(window.history.state, '', hash)
-        window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL, newURL: location.href }))
-      }
-    }
-  }, [anchors])
+    if (reason === 'manual' && anchors[next] !== currentAnchorId()) replaceAnchor(anchors[next])
+    if (reason === 'resume') replaceAnchor(sectionId)
+  }, [anchors, sectionId])
   return [activeId, select, deepLinkVersion] as const
 }

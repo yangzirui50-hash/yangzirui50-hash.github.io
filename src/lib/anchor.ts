@@ -7,3 +7,13 @@ export function currentAnchorId() {
     return fragment
   }
 }
+
+// Update the current history entry without jumping to it or replaying its settings.
+// Native navigation (including Back/Forward) still fires a separate hashchange.
+export function replaceAnchor(fragment: string) {
+  const url = new URL(location.href)
+  url.hash = fragment
+  if (url.href === location.href) return
+  history.replaceState(history.state, '', url)
+  window.dispatchEvent(new Event('showcasechange'))
+}

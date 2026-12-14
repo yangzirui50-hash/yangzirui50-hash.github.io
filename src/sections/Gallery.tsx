@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { galleryAliases, galleryAnchors, galleryArtworks, getExhibits } from '../data/exhibits'
 import type { PhaseAngle, Sculpture } from '../data/exhibits'
 import { readGalleryLink, foldLink, printLink } from '../lib/galleryLinks'
 import { usePalette } from '../hooks/usePalette'
+import { replaceAnchor } from '../lib/anchor'
 import { useFlowSettings } from '../hooks/useFlowSettings'
 import { useShowcaseAnchor } from '../hooks/useShowcaseAnchor'
 import ShowcaseCarousel from '../components/ShowcaseCarousel'
@@ -23,6 +24,8 @@ export default function Gallery() {
   const [angle, setAngle] = useState<PhaseAngle>(fold?.angle ?? 'front')
   const [model, setModel] = useState<Sculpture>(fold?.work ?? 'phase')
   const [foldSplit, setFoldSplit] = useState(fold?.split ?? 50)
+  const displayed = useRef<{ work: Sculpture; angle: PhaseAngle } | null>(null)
+  const setDisplayed = useCallback((scene: typeof displayed.current) => { displayed.current = scene }, [])
   const [printView, setPrintView] = useState(print?.selected ?? 0)
   const [printSplit, setPrintSplit] = useState(print?.split ?? 50)
 
@@ -43,8 +46,7 @@ export default function Gallery() {
   }, [])
 
   function share(item: string) {
-    if (item === 'flow') return flow.share()
-    if (item === 'fold') return foldLink({ work:model, angle, split:foldSplit })
+    if (item === 'fold') return foldLink({ ...(displayed.current ?? { work:model, angle }), split:foldSplit })
     if (item === 'mtg') return printLink({ selected:printView, split:printSplit })
     return encodeURIComponent(galleryAnchors[item])
   }
@@ -54,11 +56,14 @@ export default function Gallery() {
       <span className="vg-anchor" key={anchor} id={anchor} aria-hidden="true" />)}
     <ShowcaseCarousel items={items} activeId={id} onChange={select} ariaLabel="画廊作品"
       heading={<header className="section-header vg-heading"><h2 id="gallery-heading">Visual Gallery</h2><p>视觉画廊</p></header>}
-      deepLinkVersion={deepLinkVersion} getShareHash={share}
-      shareLabel={id === 'flow' ? '复制流场定格链接' : '复制当前作品链接'}>
+      deepLinkVersion={deepLinkVersion} getShareHash={id === 'flow' ? undefined : share}>
       {id === 'flow' && <FlowExhibit settings={flow} />}
-      {id === 'fold' && <FoldExhibit work={model} setWork={setModel} angle={angle} setAngle={setAngle} split={foldSplit} setSplit={setFoldSplit} />}
-      {id === 'mtg' && <PrintExhibit selected={printView} select={setPrintView} split={printSplit} setSplit={setPrintSplit} />}
+      {id === 'fold' && <FoldExhibit work={model} setWork={setModel} angle={angle} setAngle={setAngle} split={foldSplit} setSplit={setFoldSplit} onDisplay={setDisplayed} />}
+      {id === 'mtg' && <PrintExhibit selected={printView} split={printSplit} setSplit={setPrintSplit}
+        select={selected => {
+          setPrintView(selected)
+          replaceAnchor(printLink({ selected, split:printSplit }))
+        }} />}
       {artwork && <figure className="gallery-image-work">
         <a href={artwork.src} aria-label={`查看《${artwork.title}》原图`}><img src={artwork.src} alt={artwork.alt} /></a>
         <figcaption><h3>{artwork.title}</h3><small>{[artwork.category, artwork.year].filter(Boolean).join(' · ')}</small>

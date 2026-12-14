@@ -10,6 +10,11 @@ type SkillArea = {
   skills: Skill[]
 }
 
+// The same slug is used in the search index and on the actual tool row.
+export function skillAnchor(name: string) {
+  return 'skill-' + name.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+}
+
 export const skillAreas: SkillArea[] = [
   {
     title: '交互与前端开发',
