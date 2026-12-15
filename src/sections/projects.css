@@ -31,6 +31,8 @@
 .case-facts dt { color:var(--muted); font-size:.86rem; line-height:1.75; }
 .case-facts dd { color:var(--ink); font-size:clamp(.94rem,1.12vw,1rem); line-height:1.7; text-wrap:pretty; }
 .case-links { display:flex; align-items:center; flex-wrap:wrap; gap:4px 22px; }
+.case-feature[data-project="mtg-vault"] .case-facts { margin-bottom:.38rem; }
+.case-feature[data-project="mtg-vault"] .case-facts dd { text-wrap:pretty; }
 .case-inline-link { display:inline-flex; align-items:center; gap:8px; min-height:44px; font-size:.87rem; font-weight:500; color:var(--soft-ink); }
 .case-inline-link svg { color:var(--accent); }
 .case-inline-link:hover { color:var(--accent); text-decoration:underline; text-underline-offset:4px; }
@@ -97,5 +99,6 @@
   .case-feature h3 { font-size:1.29rem; }
   .case-tags,.case-tags li { font-size:.74rem; gap:3px 6px; }
   .case-name { font-size:.83rem; }
-  .case-side-action,.case-film-bar { gap:6px; font-size:.8rem; }
+  .case-side-action,.case-film-bar { gap:5px; font-size:.78rem; }
+  .case-film-time { font-size:.74rem; }
 }

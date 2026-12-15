@@ -2,11 +2,9 @@ import type { Palette } from '../hooks/usePalette'
 import { artworks } from './portfolio'
 
 export const vaultViews = [
-  {
-    id: 'printings', title: '印次对照', src: '/media/mtg-printings.webp', width: 580, height: 464,
-    alt: '双星大师的 Mox Opal，标准边框编号 275，无边框编号 362。',
-    detail: '同一张 Mox Opal，在双星大师中有两种插画与边框。',
-  },
+  { id: 'printings', title: '滑动对照', detail: '左右拖动分界线，看看同一张「蛋白玛珂」的插画和边框有何不同。' },
+  { id: 'pair', title: '并排查看', detail: '两张卡同名、同系列，编号却不同。账本会按各自的编号查询价格。' },
+  // Previously shared gallery links can still open the original interface details.
   {
     id: 'overview', title: '收藏估值', src: '/media/mtg-overview.webp', width: 1585, height: 892,
     mobile: '/media/mtg-value-detail.webp?v=2',

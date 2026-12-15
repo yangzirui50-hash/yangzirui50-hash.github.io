@@ -8,7 +8,7 @@ import './QuickIndex.css'
 const hints: Record<string, string> = {
   flow: '流场 涡旋 粒子 生成艺术 Canvas',
   fold: 'Phase Form 3D 三维雕塑 光色对照',
-  mtg: 'MTG Vault 卡牌 万智牌 收藏 印次',
+  mtg: 'MTG Vault 卡牌 万智牌 卡面 印次 版本 对照 藏于光中 视觉短片 蛋白玛珂 Mox Opal',
 }
 
 type Entry = { title: string; area: string; anchor: string; terms: string; aliases?: string[]; Icon: typeof Eclipse }

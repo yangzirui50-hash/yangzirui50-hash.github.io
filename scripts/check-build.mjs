@@ -53,6 +53,9 @@ for (const [key, cues] of Object.entries({brief:15,story:17,lesson:21,gallery:11
     assert(body.startsWith('WEBVTT') && body.split(' --> ').length - 1 === cues, caption)
   }
 }
+// Older project sheets link to the full recording directly. Keep the asset
+// available without adding a second tour to the current project page.
+urls.add('media/mtg-vault-v1.2-demo.mp4')
 urls.add('favicon.svg')
 const signatures = { pdf:'%PDF-', webp:'RIFF', woff2:'wOF2', glb:'glTF', hdr:'#?' }
 

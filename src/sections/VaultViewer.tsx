@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import type { MouseEvent } from 'react'
 import { ArrowUpRight, BookOpen, CirclePlay, RefreshCw, X, ZoomIn, ZoomOut } from 'lucide-react'
-import { mtg, vaultSteps, filmChapters } from '../data/mtg'
+import { mtg, vaultSteps, filmChapters, galleryChapters } from '../data/mtg'
+import VaultPrints from './VaultPrints'
 import './VaultViewer.css'
 
 export type VaultMode = 'film' | 'guide'
-type Props = { initial: VaultMode; onClose: () => void }
+type Props = { initial: VaultMode | 'gallery'; initialStep?: number; onClose: () => void }
 
 function timestamp(seconds: number) {
   return [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2, '0')).join(':')
@@ -62,7 +63,7 @@ function GuideImage({ index }: { index: number }) {
   </>
 }
 
-export default function VaultViewer({ initial, onClose }: Props) {
+export default function VaultViewer({ initial, initialStep = 0, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const video = useRef<HTMLVideoElement>(null)
   const position = useRef(0)
@@ -71,11 +72,17 @@ export default function VaultViewer({ initial, onClose }: Props) {
   const [failed, setFailed] = useState(false)
   const [waiting, setWaiting] = useState(false)
   const [slow, setSlow] = useState(false)
-  const film = mode === 'film'
+  const gallery = mode === 'gallery'
+  const film = mode !== 'guide'
+  const [split, setSplit] = useState(50)
   const [portrait] = useState(() => window.matchMedia('(max-width: 680px) and (orientation: portrait)').matches)
-  const [guideIndex, setGuideIndex] = useState(0)
+  const [guideIndex, setGuideIndex] = useState(initialStep)
+  const vertical = mode === 'film' && portrait
+  const movie = gallery ? mtg.galleryFilm : vertical ? mtg.portrait : mtg.demo
+  const poster = gallery ? mtg.galleryPoster : vertical ? mtg.verticalPoster : mtg.poster
+  const subtitles = gallery ? 'gallery' : 'brief'
   const shot = vaultSteps[guideIndex]
-  const chapters = film ? filmChapters : vaultSteps
+  const chapters = gallery ? galleryChapters : film ? filmChapters : vaultSteps
   const active = film ? step : guideIndex
 
   useEffect(() => { dialog.current?.showModal() }, [])
@@ -101,8 +108,8 @@ export default function VaultViewer({ initial, onClose }: Props) {
       return
     }
     setStep(index)
-    position.current = filmChapters[index].time
-    if (film && video.current && !failed) {
+    position.current = chapters[index].time
+    if (video.current && !failed) {
       video.current.currentTime = position.current
       void video.current.play().catch(() => { /* Playback controls stay available. */ })
     }
@@ -112,7 +119,7 @@ export default function VaultViewer({ initial, onClose }: Props) {
     aria-labelledby="case-film-title" onClose={onClose}
     onClick={event => { if (event.target === event.currentTarget) dialog.current?.close() }}
     onKeyDown={event => {
-      if (event.altKey || event.metaKey || event.ctrlKey || event.target instanceof HTMLVideoElement ||
+      if (event.altKey || event.metaKey || event.ctrlKey || event.target instanceof HTMLVideoElement || event.target instanceof HTMLInputElement ||
         (event.target as Element).closest('[data-zoom=true]')) return
       if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return
       event.preventDefault()
@@ -124,18 +131,18 @@ export default function VaultViewer({ initial, onClose }: Props) {
     }}>
     <div className="vault-inner">
       <header>
-        <h3 id="case-film-title">MTG Vault</h3>
-        <div className="vault-mode" role="group" aria-label="查看方式">
+        <h3 id="case-film-title">{gallery ? '藏于光中' : 'MTG Vault'}</h3>
+        {gallery ? <span className="vault-genre">卡册短片 · 00:48</span> : <div className="vault-mode" role="group" aria-label="查看方式">
           <button type="button" aria-pressed={film} onClick={() => switchTo('film')}><CirclePlay size={16}/>项目速览</button>
-          <button type="button" aria-pressed={!film} onClick={() => switchTo('guide')}><BookOpen size={16}/>界面导览</button>
-        </div>
-        <button type="button" className="vault-close" aria-label="关闭 MTG Vault" onClick={() => dialog.current?.close()}><X size={19}/></button>
+          <button type="button" aria-pressed={!film} onClick={() => switchTo('guide')}><BookOpen size={16}/>示例账本</button>
+        </div>}
+        <button type="button" className="vault-close" aria-label={gallery ? '关闭卡册短片' : '关闭 MTG Vault'} onClick={() => dialog.current?.close()}><X size={19}/></button>
       </header>
 
-      <div className="vault-surface" data-portrait={film && portrait || undefined}>
+      <div className="vault-surface" data-portrait={vertical || undefined}>
         {film ? <>
-          {!failed && <video ref={video} src={portrait ? mtg.portrait : mtg.demo} controls playsInline autoPlay
-            poster={portrait ? mtg.verticalPoster : mtg.poster} aria-label="MTG Vault 项目速览，45 秒，配乐及中文字幕"
+          {!failed && <video ref={video} src={movie} controls playsInline autoPlay
+            poster={poster} aria-label={gallery ? '藏于光中，48 秒，配乐及中文字幕' : 'MTG Vault 项目速览，45 秒，配乐及中文字幕'}
             onLoadStart={() => buffer(true)} onWaiting={() => buffer(true)}
             onCanPlay={() => buffer(false)} onPlaying={() => buffer(false)}
             onLoadedMetadata={event => { if (position.current > 0) event.currentTarget.currentTime = position.current }}
@@ -143,19 +150,21 @@ export default function VaultViewer({ initial, onClose }: Props) {
               const time = event.currentTarget.currentTime
               if (event.currentTarget.readyState < 1) return
               position.current = time
-              const next = filmChapters.findIndex(item => item.time > time)
-              setStep((next === -1 ? filmChapters.length : next) - 1)
+              const next = chapters.findIndex(item => item.time > time)
+              setStep((next === -1 ? chapters.length : next) - 1)
             }}
             onError={() => { setFailed(true); buffer(false) }}>
-            <track kind="subtitles" src="/projects/mtg-vault/media/brief.en.vtt" srcLang="en" label="English" />
-            <track kind="subtitles" src="/projects/mtg-vault/media/brief.zh.vtt" srcLang="zh" label="简体中文" />
+            <track kind="subtitles" src={'/projects/mtg-vault/media/' + subtitles + '.en.vtt'} srcLang="en" label="English" />
+            <track kind="subtitles" src={'/projects/mtg-vault/media/' + subtitles + '.zh.vtt'} srcLang="zh" label="简体中文" />
           </video>}
           {(failed || slow) && <div className="vault-error" role="status">
-            <p>{failed ? '视频暂时无法播放。' : '视频还在加载，可以先浏览界面。'}</p>
+            <p>{failed ? '视频暂时无法播放。' : '视频还在加载。'}</p>
             {failed && <button type="button" onClick={() => setFailed(false)}><RefreshCw size={16}/>重试</button>}
-            <button type="button" onClick={() => switchTo('guide')}><BookOpen size={16}/>查看界面导览</button>
+            {gallery ? <a href={movie} target="_blank" rel="noreferrer">单独打开短片</a> :
+              <button type="button" onClick={() => switchTo('guide')}><BookOpen size={16}/>查看示例账本</button>}
           </div>}
-        </> : <GuideImage key={guideIndex} index={guideIndex} />}
+        </> : shot.interactive ? <VaultPrints split={split} onChange={setSplit} /> :
+          <GuideImage key={guideIndex} index={guideIndex} />}
       </div>
 
       <div className="vault-panel">
@@ -167,12 +176,13 @@ export default function VaultViewer({ initial, onClose }: Props) {
         </div>
         {!film && <div className="vault-caption">
           <p aria-live="polite">{shot.note}</p>
-          <a href={shot.src} target="_blank" rel="noreferrer">打开原图<ArrowUpRight size={15}/></a>
+          {!shot.interactive && <a href={shot.src} target="_blank" rel="noreferrer">打开原图<ArrowUpRight size={15}/></a>}
         </div>}
       </div>
       <footer>
-        <span>{film ? '应用 v35 · 配乐与中文字幕' : '演示版 v1.2 · 合成账本'} · 卡图 © Wizards of the Coast</span>
-        <a href="/projects/mtg-vault/#lesson">配音实操与试算 · 01:40</a>
+        <span>{gallery ? 'MTG Vault · 从三张地牌的光影，到按系列排列的数字卡册。' :
+            film ? '应用 v35 · 配乐与中文字幕' : '演示版 v1.2 · 合成账本'}</span>
+        <span>卡图 © Wizards of the Coast</span>
       </footer>
     </div>
   </dialog>

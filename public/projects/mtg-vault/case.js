@@ -1,10 +1,47 @@
 (() => {
   'use strict'
   const $ = id => document.getElementById(id)
+
+  // A single canonical URL serves both portfolio sections. Preserve the source
+  // within the active tab, without appending navigation state to shared links.
+  function setupReturn() {
+    const key = 'mtg-vault-return'
+    let from = history.state?.mtgReturn
+    try {
+      const pending = sessionStorage.getItem(key)
+      sessionStorage.removeItem(key)
+      const previous = document.referrer && new URL(document.referrer)
+      const home = new URL('../../', location.href)
+      if (pending && previous && previous.origin === home.origin && previous.pathname === home.pathname) from = pending
+    } catch { /* A direct visit can always return to Selected Projects. */ }
+    if (typeof from !== 'string' || !/^gallery-mtg\?image=(?:printings|pair|overview|pnl)&split=(?:100|[1-9]?\d)$/.test(from)) return
+    $('return').href = '../../#' + from
+    $('origin-label').textContent = '视觉画廊'
+    function keepOrigin() {
+      if (history.state?.mtgReturn !== from) history.replaceState({ ...history.state, mtgReturn:from }, '')
+    }
+    keepOrigin()
+    window.addEventListener('hashchange', keepOrigin)
+  }
+  setupReturn()
+
+  // The three records are dated, synthetic examples. Nothing is written or run.
+  const scenarios = document.querySelector('.scenario-list')
+  const buttons = [...scenarios.querySelectorAll('button')]
+  function showRecord(active) {
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button === active))
+      $(button.getAttribute('aria-controls')).hidden = button !== active
+    }
+  }
+  buttons.forEach(button => button.addEventListener('click', () => showRecord(button)))
+  showRecord(buttons[0])
+  scenarios.hidden = false
+
   const catalog = {
     brief: {
       title:'一张牌，两种价格', detail:'中文字幕', duration:'00:45',
-      note:'一张非闪卡、一张闪卡。看看为什么要分开计价，以及缺了四天行情时，曲线应当怎么画。',
+      note:'同一张牌，普通版和闪卡分别查价。补查 100 天的行情，缺了 4 天报价，曲线上就留下 4 天空白。',
       chapters:[[0,'两种价格'],[10,'核对入库'],[20,'补查行情'],[35,'收藏总值']]
     },
     story: {
@@ -165,7 +202,8 @@
   function openHash() {
     const key = location.hash.slice(1)
     if (!key) choose('brief')
-    else if (Object.hasOwn(catalog, key)) {
+    else if (!Object.hasOwn(catalog, key)) media?.pause()
+    else {
       choose(key)
       if (window.innerWidth < 881 || $('stage').getBoundingClientRect().top < 0) $('cinema').scrollIntoView({behavior:'instant', block:'start'})
     }
@@ -182,7 +220,7 @@
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
       e.preventDefault()
       const id = link.dataset.id
-      if (location.hash !== '#' + id) history.pushState(null, '', '#' + id)
+      if (location.hash !== '#' + id) history.pushState(history.state, '', '#' + id)
       choose(id)
       play(null,true)
     })
@@ -216,7 +254,7 @@
   $('show-lesson').addEventListener('click', e => {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
     e.preventDefault()
-    if (location.hash !== '#lesson') history.pushState(null, '', '#lesson')
+    if (location.hash !== '#lesson') history.pushState(history.state, '', '#lesson')
     choose('lesson')
     play(48,true)
     media.focus({preventScroll:true})

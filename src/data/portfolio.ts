@@ -26,6 +26,7 @@ export type Project = {
     summary: string
     problem: string
     outcome: string
+    verification?: string
   }
 }
 
@@ -71,9 +72,10 @@ export const projects: Project[] = [
   {
     ...mtg,
     caseStudy: {
-      summary: '从一张万智牌，查到每笔估值和盈亏的依据。',
-      problem: '同名卡有不同报价，分批买入又可能丢失收据。',
-      outcome: '按印次和闪面核价，按批次补录成本，保留历史当天的报价与数量。',
+      summary: '万智牌收藏账本，追踪买入成本与每日估值。',
+      problem: '同名卡报价不同，漏记买价也会算错盈亏。',
+      outcome: '按版本和闪面查价。补录收据时，只改对应批次的成本，保留当时的报价。',
+      verification: '26 个回归脚本通过，覆盖缺价和批次核算。',
     },
   },
   {

@@ -8,16 +8,17 @@ export const mtg = {
   status: '可演示',
   visual: 'product',
   tags: ['React', 'TypeScript', 'Cloudflare D1'],
-  links: [
-    { label: '项目案例与试算', href: '/projects/mtg-vault/' },
-    { label: '对照卡牌印次', href: '#gallery-mtg?image=printings&split=50' },
-  ],
-  edition: 'v35',
+  links: [{ label: '查看项目案例', href: '/projects/mtg-vault/' }],
   demo: '/projects/mtg-vault/media/brief.mp4',
   portrait: '/projects/mtg-vault/media/brief-portrait.mp4',
   poster: '/projects/mtg-vault/media/brief.webp',
   verticalPoster: '/projects/mtg-vault/media/brief-portrait.webp',
-} satisfies Project & { edition: string; demo: string; portrait: string; poster: string; verticalPoster: string }
+  galleryFilm: '/projects/mtg-vault/media/gallery.mp4',
+  galleryPoster: '/projects/mtg-vault/media/gallery.webp',
+} satisfies Project & {
+  demo: string; portrait: string; poster: string; verticalPoster: string
+  galleryFilm: string; galleryPoster: string
+}
 
 // The v35 film and v1.2 screenshots tell separate stories.
 export const filmChapters = [
@@ -27,16 +28,23 @@ export const filmChapters = [
   { time: 35, title: '收藏总值' },
 ]
 
+export const galleryChapters = [
+  { time: 0, title: '地牌光影' },
+  { time: 19, title: '系列筛选' },
+  { time: 24, title: '墨色连作' },
+  { time: 39, title: '两种主题' },
+]
+
 export const vaultSteps = [
   {
     time: 0, title: '收藏概览',
-    note: '先看有多少张卡已取得报价。示例中的 4 张卡只有 2 张计入参考总值。',
+    note: '这份示例账本有 4 张卡，2 张有报价，合计 2,400 元。缺价的两张不计入估值。',
     src: '/media/mtg-overview.webp', width: 1585, height: 892,
     alt: '收藏概览中的数量、参考估值与走势图',
   },
   {
-    time: 10, title: '核对印次',
-    note: '先核对系列，再看收藏编号。两张 Mox Opal 同属 2XM，编号分别是 275 和 362，卡面与报价可以不同。',
+    time: 10, title: '比较版本', interactive: true,
+    note: '左右拖动分界线。两张卡的名字相同，编号却是 275 和 362，查价时要分开匹配。',
     src: '/media/mtg-printings.webp', width: 580, height: 464,
     alt: '2XM 系列 Mox Opal 的 275 号常规版与 362 号无边框版',
   },

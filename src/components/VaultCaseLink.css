@@ -1,0 +1,10 @@
+.vault-case-link {
+  display:inline-flex; align-items:center; justify-content:center; gap:10px; min-height:44px;
+  font-size:.91rem; font-weight:550; color:var(--accent); white-space:nowrap;
+}
+.vault-case-link svg { transition:transform .16s ease; }
+.vault-case-link:is(:hover,:focus-visible) { color:var(--ink); text-decoration:underline; text-underline-offset:.32em; }
+.vault-case-link:is(:hover,:focus-visible) svg { transform:translateX(3px); }
+@media (max-width:640px) {
+  .vault-case-link { font-size:.86rem; gap:6px; }
+}

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { ArrowUpRight, BookOpen, Github, Play, Sparkles } from 'lucide-react'
 import ShowcaseCarousel from '../components/ShowcaseCarousel'
 import ProjectVisual from '../components/ProjectVisual'
+import VaultCaseLink from '../components/VaultCaseLink'
 import { parallaxViews } from '../data/exhibits'
 import { mtg } from '../data/mtg'
 import { projects } from '../data/portfolio'
@@ -19,7 +20,7 @@ function VaultPreview({ open }: { open: (mode: VaultMode) => void }) {
   return (
     <div className="case-media">
       <button className="case-gallery-link case-side-action" type="button" aria-haspopup="dialog" onClick={() => open('guide')}>
-        <BookOpen size={17} aria-hidden="true" />界面导览
+        <BookOpen size={17} aria-hidden="true" />示例账本
       </button>
       <button className="case-film-trigger" type="button" onClick={() => open('film')}
         aria-label="观看项目速览 00:45 · MTG Vault" aria-haspopup="dialog">
@@ -28,7 +29,7 @@ function VaultPreview({ open }: { open: (mode: VaultMode) => void }) {
             alt="MTG Vault 收藏概览，展示卡牌数量、参考估值及走势。" />
         </span></ProjectVisual>
         <span className="case-film-bar">
-          <Play size={15} fill="currentColor" aria-hidden="true" />速览 <span className="case-film-time">00:45</span>
+          <Play size={15} fill="currentColor" aria-hidden="true" />播放速览 <span className="case-film-time">00:45</span>
         </span>
       </button>
     </div>
@@ -79,7 +80,7 @@ export default function Projects() {
           data-text-only={!hasMedia || undefined}>
           <div className="case-feature-copy">
             <p className="case-edition">
-              {isVault || isParallax ? <>{isVault ? '个人项目' : '独立开发'} <span aria-hidden="true">/</span> {isVault ? mtg.edition : current.status}</> : current.status}
+              {isVault ? '个人软件项目' : isParallax ? <>独立开发 <span aria-hidden="true">/</span> {current.status}</> : current.status}
             </p>
             <h3 id={titleId}>{current.title}</h3>
             {(current.caseStudy || current.chineseTitle) && <p className="case-name">{current.caseStudy?.summary ?? current.chineseTitle}</p>}
@@ -109,9 +110,10 @@ export default function Projects() {
               {current.caseStudy && <dl className="case-facts">
                 <div><dt>难点</dt><dd>{current.caseStudy.problem}</dd></div>
                 <div><dt>实现</dt><dd>{current.caseStudy.outcome}</dd></div>
+                {current.caseStudy.verification && <div><dt>验证</dt><dd>{current.caseStudy.verification}</dd></div>}
               </dl>}
               {related.length > 0 && <div className="case-links">
-                {related.map(link => (
+                {isVault ? <VaultCaseLink from={mtg.id} /> : related.map(link => (
                   <a key={link.href} className="case-inline-link" href={link.href}
                     target={link.href.startsWith('https://') ? '_blank' : undefined}
                     rel={link.href.startsWith('https://') ? 'noreferrer' : undefined}>
