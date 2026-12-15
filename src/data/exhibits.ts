@@ -2,8 +2,8 @@ import type { Palette } from '../hooks/usePalette'
 import { artworks } from './portfolio'
 
 export const vaultViews = [
-  { id: 'printings', title: '滑动对照', detail: '左右拖动分界线，看看同一张「蛋白玛珂」的插画和边框有何不同。' },
-  { id: 'pair', title: '并排查看', detail: '两张卡同名、同系列，编号却不同。账本会按各自的编号查询价格。' },
+  { id: 'printings', title: '卡面对照', detail: '拖动卡面，比较「蛋白玛珂」的两个版本。' },
+  { id: 'film', title: '卡册短片' },
   // Previously shared gallery links can still open the original interface details.
   {
     id: 'overview', title: '收藏估值', src: '/media/mtg-overview.webp', width: 1585, height: 892,

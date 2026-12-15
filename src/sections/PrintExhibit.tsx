@@ -1,63 +1,177 @@
-import { useId, useRef, useState } from 'react'
-import { Expand, Play } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { Expand, Play, RefreshCw } from 'lucide-react'
 import VaultCaseLink from '../components/VaultCaseLink'
 import { vaultViews } from '../data/exhibits'
-import { mtg } from '../data/mtg'
+import { galleryChapters, mtg } from '../data/mtg'
 import { replaceAnchor } from '../lib/anchor'
 import { printLink } from '../lib/galleryLinks'
 import VaultPrints from './VaultPrints'
 import VaultViewer from './VaultViewer'
+import './PrintExhibit.css'
 
 type Props = { selected: number; select: (index: number) => void; split: number; setSplit: (value: number) => void }
 
 export default function PrintExhibit({ selected, select, split, setSplit }: Props) {
   const uid = useId()
   const view = vaultViews[selected]
-  const trigger = useRef<HTMLButtonElement | null>(null)
-  const [viewer, setViewer] = useState<'gallery' | 'guide' | null>(null)
+  const film = view.id === 'film'
+  const trigger = useRef<HTMLButtonElement>(null)
+  const [enlarged, setEnlarged] = useState(false)
+  const video = useRef<HTMLVideoElement>(null)
+  const [started, setStarted] = useState(false)
+  const [chapter, setChapter] = useState(0)
+  const [failed, setFailed] = useState(false)
+  const surface = useRef<HTMLDivElement>(null)
+  const swipe = useRef<{ id: number; x: number; y: number } | null>(null)
+  const dragged = useRef(false)
 
-  function open(mode: 'gallery' | 'guide', button: HTMLButtonElement) {
-    trigger.current = button
-    setViewer(mode)
+  useEffect(() => {
+    const zone = surface.current
+    if (!zone) return
+    // A fast horizontal flick can start browser inertia and swallow the next tap.
+    // Never intercept vertical page scroll, pinch zoom, card drags or native video.
+    function horizontalMove(event: TouchEvent) {
+      const start = swipe.current
+      if (!start || !event.cancelable || event.touches.length !== 1) return
+      const touch = event.touches[0]
+      if (Math.abs(touch.clientX - start.x) > Math.abs(touch.clientY - start.y) * 1.5) event.preventDefault()
+    }
+    zone.addEventListener('touchmove', horizontalMove, { passive:false })
+    return () => zone.removeEventListener('touchmove', horizontalMove)
+  }, [])
+
+  useEffect(() => {
+    const player = video.current
+    if (!film || !player) return
+    const pause = () => player.pause()
+    const visibility = () => { if (document.hidden) pause() }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting && !document.fullscreenElement && !document.pictureInPictureElement) pause()
+    })
+    observer.observe(player)
+    document.addEventListener('visibilitychange', visibility)
+    window.addEventListener('pagehide', pause)
+    return () => {
+      pause()
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', visibility)
+      window.removeEventListener('pagehide', pause)
+    }
+  }, [film])
+
+  function play(time?: number) {
+    const player = video.current
+    if (!player) return
+    if (player.error) {
+      setFailed(false)
+      player.load()
+    }
+    if (time !== undefined) player.currentTime = time
+    void player.play().catch(() => { /* Native controls remain available if playback needs another tap. */ })
+  }
+
+  function switchTo(index: number) {
+    if (vaultViews[index].id === 'film') {
+      // The same button also starts playback from a shared poster.
+      if (!film) flushSync(() => select(index))
+      if (video.current?.paused) play()
+      const frame = surface.current
+      if (frame && frame.getBoundingClientRect().bottom > window.innerHeight) {
+        frame.scrollIntoView({ block:'start', behavior:'instant' })
+      }
+    } else if (selected !== index) {
+      video.current?.pause()
+      select(index)
+    }
   }
 
   return <article className="exhibition-work print-exhibit" aria-labelledby={uid}>
-    <div className="exhibition-surface print-surface" data-view={view.id}>
-      <div className="exhibition-title">
-        <span>MTG Vault · {'src' in view ? '示例账本' : '卡面比较'}</span>
-        <h3 id={uid}>{'src' in view ? view.title : '印次之间'}</h3>
-      </div>
-      <div className="exhibition-switch" role="group" aria-label="卡面比较方式">
-        {vaultViews.slice(0, 2).map((item, index) => <button key={item.id} type="button"
-          aria-pressed={index === selected} onClick={() => select(index)}>{item.title}</button>)}
-      </div>
-      <div className="print-panel">
-        {'src' in view ? <button type="button" className="print-preview" aria-haspopup="dialog"
-          aria-label={'放大查看' + view.title} onClick={event => open('guide', event.currentTarget)}>
+    <div ref={surface} className="exhibition-surface print-surface" data-view={view.id} data-swipe-zone=""
+      onPointerDown={event => {
+        dragged.current = false
+        swipe.current = null
+        const target = event.target as Element
+        if (!event.isPrimary || event.button !== 0 || target.closest('video,input,a,.print-preview,.film-retry')) return
+        swipe.current = { id:event.pointerId, x:event.clientX, y:event.clientY }
+        const owner = target.closest('button') ?? event.currentTarget
+        owner.setPointerCapture(event.pointerId)
+      }}
+      onPointerCancel={() => { swipe.current = null }}
+      onPointerUp={event => {
+        const start = swipe.current
+        swipe.current = null
+        if (!start || start.id !== event.pointerId) return
+        const dx = event.clientX - start.x
+        if (Math.abs(dx) < 32 || Math.abs(dx) < Math.abs(event.clientY - start.y) * 1.5) return
+        dragged.current = true
+        // Use the same activation path as a tap so the surrounding carousel also pauses.
+        event.currentTarget.querySelectorAll<HTMLButtonElement>('.exhibition-switch button')[dx > 0 ? 1 : 0].click()
+      }}
+      onClickCapture={event => {
+        if (dragged.current && event.detail) { event.preventDefault(); event.stopPropagation() }
+      }}>
+      <header className="print-toolbar">
+        <div className="exhibition-title">
+          <span>MTG Vault</span>
+          <h3 id={uid}>{film ? '藏于光中' : 'src' in view ? view.title : '印次之间'}</h3>
+        </div>
+        <div className="exhibition-switch" role="group" aria-label="卡面与短片"
+          onKeyDown={event => {
+            if (event.altKey || event.metaKey || event.ctrlKey) return
+            if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return
+            event.preventDefault()
+            const index = event.key === 'ArrowRight' || event.key === 'End' ? 1 : 0
+            const button = event.currentTarget.querySelectorAll('button')[index]
+            button.focus({ preventScroll:true })
+            button.click()
+          }}>
+          {vaultViews.slice(0, 2).map((item, index) => <button key={item.id} type="button"
+            aria-pressed={index === selected} aria-controls={uid + '-stage'} onClick={() => switchTo(index)}>
+            {item.id === 'film' && <Play size={13} fill="currentColor" aria-hidden="true"/>}
+            {item.title}{item.id === 'film' && <small>00:48</small>}
+          </button>)}
+        </div>
+      </header>
+      <div className="print-panel" id={uid + '-stage'}>
+        {!film && ('src' in view ? <button ref={trigger} type="button" className="print-preview" aria-haspopup="dialog"
+          aria-label={'放大查看' + view.title} onClick={() => setEnlarged(true)}>
           <picture>
             <source media="(max-width: 640px)" srcSet={view.mobile} />
             <img src={view.src} alt={view.alt} width={view.width} height={view.height} decoding="async" />
           </picture>
           <span><Expand size={14} aria-hidden="true" />放大查看</span>
-        </button> : <VaultPrints paired={view.id === 'pair'} split={split} onChange={setSplit}
-          onCommit={value => replaceAnchor(printLink({ selected, split:value }))} />}
+        </button> : <VaultPrints split={split} onChange={setSplit}
+          onCommit={value => replaceAnchor(printLink({ selected, split:value }))} />)}
+        {(film || started) && <div className="print-cinema" hidden={!film}>
+          <video ref={video} src={mtg.galleryFilm} poster={mtg.galleryPoster} controls playsInline preload="none"
+            aria-label="藏于光中，48 秒，配乐及中文字幕" onPlay={() => setStarted(true)}
+            onError={() => setFailed(true)}
+            onTimeUpdate={event => {
+              const time = event.currentTarget.currentTime
+              const next = galleryChapters.findIndex(mark => mark.time > time)
+              setChapter((next < 0 ? galleryChapters.length : next) - 1)
+            }}>
+            <track kind="subtitles" src="/projects/mtg-vault/media/gallery.en.vtt" srcLang="en" label="English" />
+            <track kind="subtitles" src="/projects/mtg-vault/media/gallery.zh.vtt" srcLang="zh" label="简体中文" />
+          </video>
+          {failed && <div className="film-retry" role="status">
+            <p>短片暂时无法播放</p>
+            <button type="button" onClick={() => play()}><RefreshCw size={15}/>重新加载</button>
+            <a href={mtg.galleryFilm} target="_blank" rel="noreferrer">单独打开短片</a>
+          </div>}
+        </div>}
       </div>
     </div>
     <div className="exhibition-caption">
-      <p aria-live="polite">{view.detail}</p>
-      <div className="print-actions">
-        <button className="print-film" type="button" aria-haspopup="dialog" onClick={event => open('gallery', event.currentTarget)}>
-          <span className="print-reel">
-            <img src={mtg.galleryPoster} width="80" height="45" loading="lazy" alt="" />
-            <Play size={15} fill="currentColor" aria-hidden="true" />
-          </span>
-          <span>播放卡册短片<small>藏于光中 · 00:48</small></span>
-        </button>
-        <VaultCaseLink from={printLink({ selected, split })} />
-      </div>
+      {film ? <div className="print-chapters" role="group" aria-label="跳转至短片章节">
+        {galleryChapters.map((item,index) => <button type="button" key={item.time} aria-current={index === chapter ? 'true' : undefined}
+          onClick={() => play(item.time)}><span>00:{String(item.time).padStart(2,'0')}</span>{item.title}</button>)}
+      </div> : <p aria-live="polite">{view.detail}</p>}
+      <VaultCaseLink from={printLink({ selected, split })} />
     </div>
-    {viewer && <VaultViewer initial={viewer} initialStep={view.id === 'pnl' ? 3 : 0} onClose={() => {
-      setViewer(null)
+    {enlarged && <VaultViewer initial="guide" initialStep={view.id === 'pnl' ? 3 : 0} onClose={() => {
+      setEnlarged(false)
       trigger.current?.focus({ preventScroll:true })
     }} />}
   </article>

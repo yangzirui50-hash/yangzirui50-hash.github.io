@@ -18,7 +18,7 @@
       if (!from && (navigation === 'reload' || (navigation === 'navigate' && viaHome))) from = pending
       sessionStorage.removeItem(key)
     } catch { /* A direct visit can always return to Selected Projects. */ }
-    if (typeof from !== 'string' || !/^gallery-mtg\?image=(?:printings|pair|overview|pnl)&split=(?:100|[1-9]?\d)$/.test(from)) return
+    if (typeof from !== 'string' || !/^gallery-mtg\?image=(?:printings|film|pair|overview|pnl)&split=(?:100|[1-9]?\d)$/.test(from)) return
     try { sessionStorage.setItem(key, from) } catch { /* History can still restore this visit. */ }
     $('return').href = '../../#' + from
     $('origin-label').textContent = '视觉画廊'

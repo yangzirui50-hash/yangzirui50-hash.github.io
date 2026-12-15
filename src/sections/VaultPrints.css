@@ -2,7 +2,7 @@
   width:min(100%,760px); min-width:0; display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
   align-items:center; gap:clamp(12px,2.5vw,38px);
 }
-.print-pair .comparison-print,.print-both img {
+.print-pair .comparison-print {
   aspect-ratio:182/254; border-radius:7px; box-shadow:0 12px 30px #0008,0 0 0 1px #e2ce9529;
 }
 .print-pair .comparison-print { width:clamp(176px,16vw,245px); }
@@ -12,10 +12,6 @@
 .print-edition span { display:block; font-size:.78rem; color:#c4bcaa; }
 .print-edition strong { display:block; margin-top:5px; font:500 clamp(.98rem,1.5vw,1.45rem)/1.12 var(--display),sans-serif; white-space:nowrap; letter-spacing:-.05em; }
 .print-edition b { font-weight:500; color:#e9d8a9; }
-.print-both { display:grid; grid-template-columns:1fr 1fr; gap:clamp(16px,4.2vw,70px); justify-content:center; width:min(100%,500px); }
-.print-both figure { display:grid; justify-items:center; text-align:center; gap:14px; min-width:0; }
-.print-both img { width:min(100%,clamp(150px,14vw,204px)); height:auto; }
-.print-both .print-edition strong { font-size:clamp(.86rem,1.2vw,1.13rem); }
 .vault-surface:has(.print-pair) {
   background:radial-gradient(ellipse at 50% 70%,#383027,#131319 70%); padding:10px; min-height:196px; container-type:size;
 }
@@ -27,12 +23,7 @@
   .print-edition strong { font-size:.91rem; }
   .print-pair .print-edition b { display:block; }
   .print-edition span { font-size:.68rem; }
-  .print-both { width:min(100% - 18px,315px); }
-  .print-both figure { gap:9px; }
-  .print-both img { width:min(100%,30vw,132px); }
-  .print-both .print-edition strong { font-size:.82rem; margin-top:3px; }
 }
 @media (max-width:360px), (max-height:435px) {
   .print-edition strong { font-size:.78rem; white-space:normal; }
-  .print-both .print-edition strong { font-size:.72rem; }
 }

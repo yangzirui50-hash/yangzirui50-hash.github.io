@@ -84,7 +84,6 @@
   .vault-inner>footer { grid-column:1/-1; display:flex; padding:6px var(--space); font-size:.63rem; }
 }
 
-.vault-genre { color:var(--muted); font-size:.83rem; font-variant-numeric:tabular-nums; }
 .vault-error a { color:var(--accent); }
 .vault-surface[data-portrait] { aspect-ratio:9/16; height:min(calc(100dvh - 252px),172vw); max-height:none; }
 @media (max-height:540px) and (orientation:landscape) {

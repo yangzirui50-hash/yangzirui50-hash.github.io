@@ -7,7 +7,7 @@ import './ShowcaseCarousel.css'
 
 const dwell = 8000
 const reducedMotion = '(prefers-reduced-motion: reduce)'
-const ownsGesture = 'button,a,input,select,textarea,label,summary,canvas,video,dialog,[role="tab"],[role="slider"],[contenteditable="true"]'
+const ownsGesture = 'button,a,input,select,textarea,label,summary,canvas,video,dialog,[data-swipe-zone],[role="tab"],[role="slider"],[contenteditable="true"]'
 
 type ChangeReason = 'auto' | 'manual'
 type Item<Id extends string> = { id: Id; label: string; thumbnail?: string; autoplay?: boolean }

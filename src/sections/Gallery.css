@@ -187,37 +187,6 @@
 .fold-tone-solar { right:clamp(10px,2.2vw,32px); }
 .fold-tone-solar::before { background:#ffa367; }
 
-.print-surface {
-  min-height:300px; background:radial-gradient(ellipse at 50% 75%,#35312970,transparent 59%),#15151a;
-  display:grid; grid-template-rows:minmax(0,1fr);
-}
-.print-panel { display:grid; place-items:center; padding:16px; min-width:0; }
-.print-preview {
-  display:block; overflow:hidden; width:auto; max-width:min(61%,770px); padding:0; border:1px solid #49453c; border-radius:6px;
-  background:#0d0e10; box-shadow:0 12px 30px #0005; cursor:zoom-in!important; touch-action:pan-y pinch-zoom;
-}
-.print-preview picture, .print-preview img { display:block; }
-.print-preview img { width:auto; max-width:100%; height:auto; max-height:calc(var(--gallery-page-height) - 100px); object-fit:contain; margin:auto; }
-
-.print-preview { position:relative; }
-.print-preview > span {
-  position:absolute; bottom:8px; right:8px; padding:6px 12px; border-radius:24px;
-  background:#15151aec; font-size:.8rem; color:#fff; display:flex; gap:6px; align-items:center;
-}
-.print-exhibit { grid-template-rows:1fr auto; }
-.print-exhibit .print-surface { grid-template-rows:1fr; }
-.print-exhibit .exhibition-caption { padding-block:11px; }
-.print-exhibit .exhibition-caption p { font-size:.87rem; line-height:1.65; text-wrap:pretty; }
-.print-actions { display:flex; align-items:center; gap:clamp(16px,2vw,32px); }
-.print-film { display:flex; align-items:center; gap:12px; text-align:left; min-height:48px; font-size:.89rem; color:var(--ink); white-space:nowrap; }
-.print-film small { display:block; font:440 .76rem/1.5 var(--sans); color:var(--muted); font-variant-numeric:tabular-nums; }
-.print-reel { position:relative; width:76px; overflow:hidden; border-radius:6px; background:#08090f; box-shadow:0 0 0 1px var(--edge); }
-.print-reel img { width:100%; aspect-ratio:16/9; object-fit:cover; opacity:.66; transition:opacity .2s; }
-.print-reel svg { position:absolute; inset:0; margin:auto; color:white; filter:drop-shadow(0 2px 5px #000); }
-.print-film:is(:hover,:focus-visible) { color:var(--accent); }
-.print-film:is(:hover,:focus-visible) img { opacity:1; }
-.print-actions::after { content:''; width:1px; height:30px; background:var(--line); }
-.print-actions .vault-case-link { order:1; }
 .gallery-image-work { margin:0; overflow:hidden; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
 .gallery-image-work img { width:100%; height:clamp(220px,46vw,540px); display:block; object-fit:contain; }
 .gallery-image-work figcaption { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 12px; padding:12px 16px; }
@@ -267,12 +236,6 @@
   .vg-live-art:has(.flux-field[data-painted]) { background:none; }
   .fold-surface { min-height:365px; }
   .fold-surface .comparison-material { top:26px; bottom:18px; }
-  .print-exhibit .print-surface { grid-template-rows:auto 1fr; }
-  .print-surface .exhibition-title { position:relative; top:auto; left:auto; align-self:center; margin:15px 18px 0; }
-  .print-surface .exhibition-switch { top:15px; right:14px; }
-  .print-panel { padding:10px 12px 14px; }
-  .print-preview { max-width:min(82%,530px); }
-  .print-preview img { max-height:260px; }
 }
 @media (max-width: 800px) {
   .flow-shapes button { padding-inline:7px; }
@@ -349,17 +312,6 @@
   .exhibition-caption p { font-size:.76rem; }
   .exhibition-links { justify-content:space-between; gap:5px; }
   .exhibition-links :is(a,button) { min-height:40px; padding-inline:0; font-size:.74rem; }
-  .print-surface .exhibition-title {
-    grid-row:1; margin:0; padding:12px; display:flex;
-    flex-direction:row-reverse; align-items:center; justify-content:flex-end; gap:8px;
-  }
-  .print-surface .exhibition-title h3 { margin:0; }
-  .print-surface .exhibition-switch { position:static; grid-row:3; justify-self:center; margin:0 8px 8px; padding:2px; }
-  .print-exhibit .print-surface { grid-template-rows:auto 1fr auto; }
-  .print-panel { grid-row:2; padding:5px 5px 12px; min-height:clamp(193px,53vw + 19px,275px); }
-  .print-preview { width:min(100%,450px); max-width:none; }
-  .print-preview img { width:100%; max-height:none; height:auto; aspect-ratio:1.6; object-fit:cover; }
-  .print-surface[data-view='overview'] .print-preview img { aspect-ratio:600 / 237; object-fit:contain; }
   .fold-tone { bottom:6px; }
   .flow-dialog-actions button { width:38px; height:40px; min-height:40px; }
   .flow-dialog-actions { gap:4px; }
@@ -383,26 +335,4 @@
   .flow-dialog header { padding-inline:7px; gap:4px; }
   .flow-dialog-actions button { width:34px; }
   .flow-dialog header { gap:4px; }
-}
-
-@media (max-width:800px) {
-  .print-exhibit .exhibition-caption { display:grid; grid-template-columns:minmax(0,1fr); padding-block:10px; gap:7px; }
-  .print-actions { justify-content:space-between; gap:8px; }
-  .print-actions::after { display:none; }
-  .print-exhibit .exhibition-caption p { font-size:.82rem; }
-  .print-film { gap:10px; font-size:.84rem; }
-  .print-film small { font-size:.73rem; }
-  .print-reel { width:62px; }
-}
-@media (max-width:640px) {
-  .print-exhibit .exhibition-caption p { min-height:3.3em; }
-  .print-surface .exhibition-title { padding:15px 12px; }
-  .print-surface .exhibition-title span { letter-spacing:0; }
-  .print-surface .exhibition-switch button { min-height:40px; padding-inline:16px; }
-}
-@media (max-width:360px) {
-  .print-reel { width:42px; }
-  .print-reel img { aspect-ratio:1.15; }
-  .print-film { gap:7px; }
-  .print-actions .vault-case-link { font-size:.8rem; }
 }

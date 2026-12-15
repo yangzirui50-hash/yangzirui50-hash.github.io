@@ -14,20 +14,12 @@ function Label({ number, name }: typeof editions[number]) {
 }
 
 type Props = {
-  paired?: boolean
   split: number
   onChange: (split: number) => void
   onCommit?: (split: number) => void
 }
 
-export default function VaultPrints({ paired, split, onChange, onCommit }: Props) {
-  if (paired) return <div className="print-both">
-    {editions.map(item => <figure key={item.number}>
-      <img src={item.image} width="182" height="254" alt={'蛋白玛珂 · ' + item.name} />
-      <figcaption><Label {...item} /></figcaption>
-    </figure>)}
-  </div>
-
+export default function VaultPrints({ split, onChange, onCommit }: Props) {
   const [left, right] = editions
   return <div className="print-pair">
     <Label {...left} />

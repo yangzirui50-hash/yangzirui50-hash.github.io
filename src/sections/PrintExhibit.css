@@ -1,0 +1,111 @@
+.exhibition-work.print-exhibit {
+  --print-space:clamp(16px,2.4vw,34px);
+  grid-template-rows:1fr auto;
+}
+.print-exhibit:has(.print-cinema:not([hidden])) { min-height:0; }
+.print-surface {
+  display:grid; grid-template-rows:auto 1fr; grid-template-columns:minmax(0,1fr);
+  background:radial-gradient(ellipse at 50% 64%,#423c3070,transparent 61%),#15151a;
+  scroll-margin-top:calc(var(--header-size) + 6px);
+}
+.print-toolbar {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:12px var(--print-space); user-select:none;
+}
+.print-toolbar .exhibition-title {
+  position:static; display:flex; align-items:center; flex-direction:row-reverse; gap:14px;
+}
+.print-toolbar .exhibition-title h3 { margin:0; font-size:clamp(1.45rem,1.95vw,2rem); white-space:nowrap; }
+.print-toolbar .exhibition-switch { position:static; gap:2px; flex:none; }
+.print-toolbar .exhibition-switch button {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:40px;
+  padding:0 16px; font-size:.85rem; white-space:nowrap; touch-action:pan-y pinch-zoom;
+}
+.print-toolbar .exhibition-switch small { font-size:.74rem; font-variant-numeric:tabular-nums; color:var(--muted); }
+.print-toolbar .exhibition-switch svg { color:var(--accent); }
+.print-panel { display:grid; grid-template-columns:minmax(0,1fr); place-items:center; padding:8px 12px 28px; min-width:0; }
+.print-surface[data-view='film'] { background:var(--surface); }
+.print-surface[data-view='film'] .print-panel { padding:0; }
+.print-cinema {
+  position:relative; width:100%; aspect-ratio:16/9; overflow:hidden; background:#050508;
+  max-height:max(166px,calc(100svh - var(--header-size) - 86px));
+}
+.print-cinema video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+.print-cinema video:focus-visible { outline:2px solid var(--highlight); outline-offset:-3px; }
+.film-retry {
+  position:absolute; inset:0; display:flex; flex-wrap:wrap; align-content:center; align-items:center; justify-content:center;
+  gap:8px 20px; background:#06060ceb; font-size:.86rem; color:var(--ink);
+}
+.film-retry p { flex-basis:100%; text-align:center; }
+.film-retry :is(button,a) { display:inline-flex; align-items:center; min-height:44px; gap:7px; color:var(--accent); }
+.print-exhibit .exhibition-caption { display:flex; align-items:center; gap:8px 20px; padding:9px var(--print-space); }
+.print-exhibit .exhibition-caption p { font-size:.87rem; line-height:1.65; text-wrap:pretty; }
+.print-exhibit .vault-case-link { margin-left:auto; flex:none; }
+.print-chapters { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); width:min(100%,760px); gap:clamp(6px,1.4vw,24px); }
+.print-chapters button {
+  position:relative; display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px;
+  font-size:.84rem; color:var(--muted); white-space:nowrap;
+}
+.print-chapters button::before { content:''; position:absolute; inset:-10px 0 auto; height:2px; }
+.print-chapters button[aria-current]::before { background:var(--spectrum); }
+.print-chapters button:is(:hover,[aria-current]) { color:var(--ink); }
+.print-chapters span { font-size:.77rem; font-variant-numeric:tabular-nums; }
+.print-chapters button:is(:hover,[aria-current]) span { color:var(--accent); }
+
+.print-preview {
+  position:relative; display:block; overflow:hidden; width:auto; max-width:min(61%,770px); padding:0; border:1px solid #49453c; border-radius:6px;
+  background:#0d0e10; box-shadow:0 12px 30px #0005; cursor:zoom-in!important; touch-action:pan-y pinch-zoom;
+}
+.print-preview picture, .print-preview img { display:block; }
+.print-preview img { width:auto; max-width:100%; height:auto; max-height:calc(var(--gallery-page-height) - 100px); object-fit:contain; margin:auto; }
+.print-preview > span {
+  position:absolute; bottom:8px; right:8px; padding:6px 12px; border-radius:24px;
+  background:#15151aec; font-size:.8rem; color:#fff; display:flex; gap:6px; align-items:center;
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  .print-toolbar .exhibition-switch button { transition:background .18s,box-shadow .18s,color .18s; }
+}
+@media (min-width:931px) {
+  .print-surface[data-view='film'] .print-toolbar { padding-block:7px; }
+  .print-surface[data-view='film'] + .exhibition-caption { padding-block:3px; }
+  .print-chapters button::before { top:-4px; }
+  .print-cinema { max-height:calc(100svh - var(--header-size) - 126px); }
+}
+@media (max-width:930px) {
+  .print-preview { max-width:min(82%,530px); }
+  .print-preview img { max-height:260px; }
+  .print-chapters button { flex-direction:column; gap:1px; font-size:.8rem; }
+  .print-chapters span { font-size:.73rem; }
+}
+@media (max-width:640px) {
+  .exhibition-work.print-exhibit { --print-space:12px; }
+  .print-toolbar { padding-block:11px; }
+  .print-toolbar .exhibition-title { gap:4px; flex-direction:column; align-items:flex-start; }
+  .print-toolbar .exhibition-title h3 { font-size:1.25rem; }
+  .print-toolbar .exhibition-title span { letter-spacing:0; font-size:.66rem; gap:5px; }
+  .print-toolbar .exhibition-title span::before { width:10px; }
+  .print-toolbar .exhibition-switch { padding:2px; }
+  .print-toolbar .exhibition-switch button { padding-inline:10px; font-size:.78rem; gap:5px; }
+  .print-panel { padding:8px 5px 20px; }
+  .print-exhibit .exhibition-caption { flex-wrap:wrap; padding-block:10px 2px; gap:2px; }
+  .print-exhibit .exhibition-caption p { font-size:.82rem; }
+  .print-chapters { gap:4px; }
+  .print-chapters button { font-size:.78rem; }
+  .print-chapters button::before { top:-11px; }
+  .print-preview { width:min(100%,450px); max-width:none; }
+  .print-preview img { width:100%; max-height:none; height:auto; aspect-ratio:1.6; object-fit:cover; }
+  .print-surface[data-view='overview'] .print-preview img { aspect-ratio:600 / 237; object-fit:contain; }
+}
+@media (max-width:380px) {
+  .exhibition-work.print-exhibit { --print-space:9px; }
+  .print-toolbar .exhibition-title h3 { font-size:1.1rem; }
+  .print-toolbar .exhibition-switch small { display:none; }
+  .print-toolbar .exhibition-switch button { padding-inline:9px; }
+  .print-chapters button { font-size:.71rem; }
+}
+@media (max-height:500px) and (orientation:landscape) {
+  .print-toolbar { padding-block:4px; }
+  .print-toolbar .exhibition-title h3 { font-size:1.2rem; }
+  .print-cinema { max-height:max(152px,calc(100svh - var(--header-size) - 64px)); }
+}

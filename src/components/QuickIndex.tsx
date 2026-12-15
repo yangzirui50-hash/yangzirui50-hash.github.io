@@ -1,17 +1,18 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { ArrowUpRight, Box, Braces, Command, CornerDownLeft, Download, Eclipse, FolderOpen, Mail, Search, UserRound, X } from 'lucide-react'
+import { ArrowUpRight, Box, Braces, Command, CornerDownLeft, Download, Eclipse, Film, FolderOpen, Mail, Search, UserRound, X } from 'lucide-react'
 import { projects } from '../data/portfolio'
 import { galleryAnchors, getExhibits } from '../data/exhibits'
+import { printLink } from '../lib/galleryLinks'
 import { skillAnchor, skillAreas } from '../data/skills'
 import './QuickIndex.css'
 
 const hints: Record<string, string> = {
   flow: '流场 涡旋 粒子 生成艺术 Canvas',
   fold: 'Phase Form 3D 三维雕塑 光色对照',
-  mtg: 'MTG Vault 卡牌 万智牌 卡面 印次 版本 对照 藏于光中 视觉短片 蛋白玛珂 Mox Opal',
+  mtg: 'MTG Vault 卡牌 万智牌 卡面 印次 版本 对照 蛋白玛珂 Mox Opal',
 }
 
-type Entry = { title: string; area: string; anchor: string; terms: string; aliases?: string[]; Icon: typeof Eclipse }
+type Entry = { title: string; area: string; anchor: string; fragment?: string; terms: string; aliases?: string[]; Icon: typeof Eclipse }
 
 const entries: Entry[] = [
   ...projects.filter(item => !item.reserved).map(item => ({
@@ -20,6 +21,8 @@ const entries: Entry[] = [
   ...getExhibits('ion').map(({ id, label }) => ({
     title: label, area: '画廊', anchor: galleryAnchors[id], terms: hints[id] ?? '', Icon: Eclipse,
   })),
+  { title: '藏于光中', area: '画廊短片', anchor: galleryAnchors.mtg, fragment: printLink({ selected:1, split:50 }),
+    terms: '卡册短片 视觉短片 卡册影片', aliases: ['藏余光中'], Icon: Film },
   { title: 'Iris Loop', area: '首页', anchor: 'iris-loop', terms: '3D 三维雕塑 光带', Icon: Box },
   { title: 'Phase Form', area: '首页', anchor: 'phase-form', terms: '3D 三维雕塑 折面光场', Icon: Box },
   ...skillAreas.map((area, index) => ({
@@ -54,7 +57,7 @@ export default function QuickIndex({ onNavigate }: { onNavigate: (sectionId: str
   const destination = useRef<HTMLElement | null>(null)
   const results = useMemo(() => {
     const term = normalize(value)
-    if (!term) return entries.filter(item => item.area !== '工具')
+    if (!term) return entries.filter(item => item.area !== '工具' && !item.fragment)
     return entries.map(item => ({ item, score: rank(item, term) }))
       .filter(result => result.score > 0)
       .sort((a, b) => b.score - a.score)
@@ -105,7 +108,7 @@ export default function QuickIndex({ onNavigate }: { onNavigate: (sectionId: str
     dialog.current?.close()
     // A real anchor click also selects an exhibit on a repeated fragment.
     const link = document.createElement('a')
-    link.href = '#' + encodeURIComponent(entry.anchor)
+    link.href = '#' + (entry.fragment ?? encodeURIComponent(entry.anchor))
     document.body.appendChild(link)
     link.click()
     link.remove()
@@ -135,8 +138,8 @@ export default function QuickIndex({ onNavigate }: { onNavigate: (sectionId: str
           <button type="button" aria-label="关闭搜索" onClick={() => dialog.current?.close()}><X size={19} /></button>
         </div>
         <div id={id} role="listbox" aria-label="搜索结果">
-          {results.map(({ title, area, anchor, Icon, terms }, index) =>
-            <div key={anchor} id={id + '-' + index} role="option" aria-selected={index === selected}
+          {results.map(({ title, area, anchor, fragment, Icon, terms }, index) =>
+            <div key={fragment ?? anchor} id={id + '-' + index} role="option" aria-selected={index === selected}
               onPointerMove={e => { if (e.pointerType === 'mouse') setSelected(index) }}
               onMouseDown={e => e.preventDefault()} onClick={() => go(index)}>
               <Icon size={18} strokeWidth={1.6} />
