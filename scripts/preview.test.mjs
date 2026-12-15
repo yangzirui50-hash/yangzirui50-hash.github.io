@@ -155,6 +155,13 @@ try {
     await page.waitForURL(caseUrl + '#engineering')
     await page.reload()
     assert.equal(await find('#return').evaluate(a => a.hash), galleryHash)
+    if (width === 768) {
+      // Model a browser reloading a new fragment before its hashchange callback.
+      await page.evaluate(() => history.replaceState(null, ''))
+      await page.reload()
+      assert.equal(await find('#return').evaluate(a => a.hash), galleryHash)
+      assert.equal(await find('#origin-label').textContent(), '视觉画廊')
+    }
     await click('#return')
     await find('.print-both').waitFor()
     assert.equal(new URL(page.url()).hash, galleryHash)
@@ -270,8 +277,13 @@ try {
   dossier.on('pageerror', error => issues.push(error.message))
   const idleMovies = []
   dossier.on('request', r => { if (r.url().includes('.mp4')) idleMovies.push(r.url()) })
-  await dossier.goto(root + 'projects/mtg-vault/#lesson')
+  const publicCase = root + 'projects/mtg-vault/'
+  await dossier.goto(publicCase)
+  await dossier.evaluate(() => sessionStorage.setItem('mtg-vault-return', 'gallery-mtg?image=pair&split=80'))
+  await dossier.goto(root)
+  await dossier.goto(publicCase + '#lesson')
   await dossier.locator('[data-id=lesson][aria-current]').waitFor()
+  assert.equal(await dossier.locator('#return').evaluate(a => a.hash), '#mtg-vault', 'A shared URL starts a fresh visit')
   assert.deepEqual(idleMovies, [])
   assert.equal(await dossier.locator('#poster').getAttribute('href'), 'media/lesson.mp4')
   await dossier.locator('#notes summary').click()

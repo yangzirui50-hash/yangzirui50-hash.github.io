@@ -9,12 +9,17 @@
     let from = history.state?.mtgReturn
     try {
       const pending = sessionStorage.getItem(key)
-      sessionStorage.removeItem(key)
       const previous = document.referrer && new URL(document.referrer)
       const home = new URL('../../', location.href)
-      if (pending && previous && previous.origin === home.origin && previous.pathname === home.pathname) from = pending
+      const viaHome = previous && previous.origin === home.origin && previous.pathname === home.pathname
+      // A reload can start before the native anchor's hashchange handler saves
+      // this history entry. Only reuse the tab's copy on entry or reload.
+      const navigation = performance.getEntriesByType('navigation')[0]?.type
+      if (!from && (navigation === 'reload' || (navigation === 'navigate' && viaHome))) from = pending
+      sessionStorage.removeItem(key)
     } catch { /* A direct visit can always return to Selected Projects. */ }
     if (typeof from !== 'string' || !/^gallery-mtg\?image=(?:printings|pair|overview|pnl)&split=(?:100|[1-9]?\d)$/.test(from)) return
+    try { sessionStorage.setItem(key, from) } catch { /* History can still restore this visit. */ }
     $('return').href = '../../#' + from
     $('origin-label').textContent = '视觉画廊'
     function keepOrigin() {
