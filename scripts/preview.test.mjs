@@ -471,6 +471,20 @@ try {
   await flow.locator('.vg-live-actions .flow-save:enabled').waitFor()
   assert.equal(await flow.locator('.flow-wait,.flow-error').count(), 0)
   await flow.close()
+  // The homepage primes the real gallery worker. It must not mount a second
+  // worker or display the small preparation buffer as visible artwork.
+  const home = await browser.newPage({ viewport:{ width:1440, height:900 }, reducedMotion:'no-preference' })
+  const painters = []
+  home.on('worker', worker => {
+    if (worker.url().includes('fluxWorker-')) painters.push(worker)
+  })
+  home.on('pageerror', error => issues.push(error.message))
+  await home.goto(root)
+  const field = home.locator('.flux-field[data-painted=true]')
+  await field.waitFor()
+  assert(await field.evaluate(canvas => canvas.width > 480 && canvas.height > 240))
+  assert.equal(painters.length, 1, 'Use one Vector Bloom painter on the homepage')
+  await home.close()
   const fallback = await browser.newPage({javaScriptEnabled:false})
   await fallback.goto(root)
   await fallback.locator('.static-folio a[href$=".pdf"]').waitFor({ timeout:5000 })

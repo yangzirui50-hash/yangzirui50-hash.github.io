@@ -3,15 +3,23 @@ import { createFluxPainter, type FluxFrame } from './fluxPainter'
 const surface = new OffscreenCanvas(1, 1)
 let paint: ReturnType<typeof createFluxPainter> | undefined
 
-self.onmessage = ({ data }: MessageEvent<FluxFrame & { png?: boolean }>) => {
+type Request = (FluxFrame & { png?: boolean }) | { prepare:true; palette:FluxFrame['palette'] }
+
+self.onmessage = ({ data }: MessageEvent<Request>) => {
+  const preparing = 'prepare' in data
   const first = !paint
   if (!paint) {
-    const context = surface.getContext('2d', { alpha:false, willReadFrequently:!!data.png })
+    const context = surface.getContext('2d', { alpha:false, willReadFrequently:!preparing && !!data.png })
     if (!context) throw new Error('Offscreen 2D canvas unavailable')
     paint = createFluxPainter(context)
   }
-  paint(data)
-  if (data.png) {
+  // A small, unpresented rendering exercises the same gradients and blend
+  // modes. The first visible frame always uses the measured gallery size.
+  paint(preparing ? {
+    w:160, h:96, ratio:1, palette:data.palette, strength:.6, shape:'bloom',
+    time:0, x:.5, y:.5, spin:0,
+  } : data)
+  if (!preparing && data.png) {
     void surface.convertToBlob({ type:'image/png' }).then(
       blob => self.postMessage(blob),
       () => self.postMessage(null),
@@ -26,5 +34,6 @@ self.onmessage = ({ data }: MessageEvent<FluxFrame & { png?: boolean }>) => {
     catch { /* Pixel reads are optional in privacy-restricted browsers. */ }
   }
   const bitmap = surface.transferToImageBitmap()
+  if (preparing) { bitmap.close(); return }
   self.postMessage(bitmap, { transfer:[bitmap] })
 }

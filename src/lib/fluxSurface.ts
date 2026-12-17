@@ -4,6 +4,13 @@ function startPainter() {
   return new Worker(new URL('./fluxWorker.ts', import.meta.url), { type:'module', name:'Vector Bloom' })
 }
 
+function previewPainter() {
+  const page = window as Window & { zyFlowPreview?: Worker }
+  const early = page.zyFlowPreview
+  delete page.zyFlowPreview
+  return early ?? startPainter()
+}
+
 // Export on a short-lived worker so the live field can keep playing. Use
 // the same independent CPU rasterizer when workers or PNG encoding fail.
 export async function exportFluxFrame(frame: FluxFrame) {
@@ -57,7 +64,7 @@ export function createFluxSurface(canvas: HTMLCanvasElement) {
     if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' ||
       typeof ImageBitmapRenderingContext === 'undefined') return
     try {
-      worker = startPainter()
+      worker = previewPainter()
       worker.onerror = e => { e.preventDefault(); stopWorker() }
       worker.onmessageerror = stopWorker
       worker.onmessage = ({ data }: MessageEvent<ImageBitmap>) => {

@@ -26,7 +26,7 @@
       html[data-palette="solar"] .static-folio a{color:#ffc596}
       @keyframes folio-ready{from{visibility:hidden}to{visibility:visible}}
     </style>
-    <script>
+    <script data-flow-src="">
       try {
         if (localStorage.getItem('zane-portfolio-palette') === 'solar') {
           document.documentElement.dataset.palette = 'solar';
@@ -45,6 +45,29 @@
           poster.imageSizes = '(max-width:720px) min(79vw,440px), min(43vw,700px)';
         }
         document.head.appendChild(poster);
+        // Prepare only the first, nearby gallery piece while the application
+        // downloads. Leave direct links, data savers and still visits alone.
+        const src = document.currentScript.dataset.flowSrc;
+        const net = navigator.connection;
+        if (src && !document.hidden && innerHeight >= 560 &&
+            matchMedia('(prefers-reduced-motion: no-preference)').matches &&
+            !matchMedia('(prefers-reduced-data: reduce)').matches &&
+            !net?.saveData && (!net?.effectiveType || net.effectiveType === '4g') &&
+            window.Worker && window.OffscreenCanvas && window.ImageBitmapRenderingContext) {
+          try {
+            const worker = new Worker(src, { type:'module', name:'Vector Bloom' });
+            const release = () => {
+              if (window.zyFlowPreview !== worker) return;
+              delete window.zyFlowPreview;
+              worker.terminate();
+            };
+            window.zyFlowPreview = worker;
+            worker.onerror = event => { event.preventDefault(); release(); };
+            worker.onmessageerror = release;
+            setTimeout(release, 8000);
+            worker.postMessage({ prepare:true, palette:document.documentElement.dataset.palette });
+          } catch { /* The gallery also supports a regular canvas. */ }
+        }
       }
     </script>
     <meta property="og:type" content="website" />
