@@ -133,6 +133,8 @@ function createSurface() {
     // Start both downloads alongside worker startup, and cancel them on a
     // sculpture change. A slow GLB must never hold up a return to Iris Loop.
     if (frame.work === 'phase' && !lit.size) {
+      if (worker) worker.postMessage({ type:'preparePhase' } satisfies StudioRequest)
+      else void import('./phaseLoaders').catch(() => {})
       const [geometry, lighting] = await Promise.all([
         loadAsset('/media/vesper-form.glb', signal),
         loadAsset(`/media/phase-${frame.palette}-studio.hdr`, signal),

@@ -19,7 +19,7 @@
 
 网站会记住手动选择的主题，遵循系统的减少动态效果设置。滚动时保留作品当前画面，停稳后恢复视口内的播放。视频在打开演示后才加载。
 
-首页与展台共享一张 WebGL 画布。浏览器支持时，模型生成、材质编译和绘制交给 Worker 中的 OffscreenCanvas，主线程处理相机和输入。首帧就绪前保留静帧并为操作栏预留位置。旧设备可使用主线程渲染，WebGL 不可用时仍可浏览正侧面静帧或重试。
+首页与展台共享一张 WebGL 画布。浏览器支持时，模型生成、材质编译和绘制交给 Worker 中的 OffscreenCanvas，主线程处理相机和输入。选中 Phase Form 后，模型、环境光和解析模块并行加载。只看 Iris Loop 时不会下载这些资源。首帧就绪前保留静帧并为操作栏预留位置。旧设备可使用主线程渲染，WebGL 不可用时仍可浏览正侧面静帧或重试。
 
 Vector Bloom 使用同一套流线、粒子和遮挡计算绘制实时画面及高清 PNG。支持后台绘制的浏览器每次只处理一帧，在渲染结束后读取最新的拖动位置。导出时将定格参数交给临时 Worker，编码结束后释放。
 
@@ -45,7 +45,7 @@ npm run dev
 - ZY Parallax 封面使用两套配色的实站截图。更新 `parallaxViews` 时，分别截取电脑首页、平板画廊与手机项目页，保留同一主题的配色和画幅。
 - `src/data/skills.ts` 按领域维护工具、简要用途及学习状态。站内索引读取同一份数据。
 - `src/lib/irisForm.ts` 生成曲面与着色器，`src/lib/phaseViewer.ts` 负责 Three.js 展台、灯光、交互和资源释放。
-- `src/components/FluxField.tsx` 负责流场绘制、遮挡、指针操作和导出。`src/lib/galleryLinks.ts` 读写分享参数。
+- `src/components/FluxField.tsx` 处理流场交互和播放。`src/lib/fluxPainter.ts` 计算流线和遮挡，`src/lib/fluxSurface.ts` 调度实时绘制与导出。`src/lib/galleryLinks.ts` 读写分享参数。
 - `public/media/` 存放公开的模型、渲染图、演示和单页作品集。更新个人资料和项目后也需检查 PDF 内容、链接和二维码。
 
 ## 验证与发布

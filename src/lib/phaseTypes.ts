@@ -34,6 +34,7 @@ export interface StudioRenderer {
 
 export type StudioRequest =
   | { type: 'start'; canvas: OffscreenCanvas }
+  | { type: 'preparePhase' }
   | { type: 'draw'; frame: StudioFrame }
 
 export type StudioReply =

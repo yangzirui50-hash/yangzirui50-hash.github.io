@@ -15,6 +15,7 @@ interface FluxProps {
   moment: RefObject<Moment>
   renderStill: RefObject<(() => Promise<Blob | null>) | null>
   onTime?: (time: number) => void
+  onReady?: () => void
   onFallback?: () => void
   className?: string
   interactive?: boolean
@@ -125,7 +126,10 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
     drawing = false
     if (disposed) return
     if (current === revision) {
-      if (!canvas.dataset.painted) canvas.dataset.painted = 'true'
+      if (!canvas.dataset.painted) {
+        canvas.dataset.painted = 'true'
+        options.onReady?.()
+      }
       const { time, x, y, spin } = snapshot
       options.moment.current = { time, x, y, spin }
       options.onTime?.(time)

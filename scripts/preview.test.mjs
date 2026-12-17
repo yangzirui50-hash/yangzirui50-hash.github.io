@@ -55,7 +55,7 @@ try {
     page.on('response', r => { if (r.status() >= 400) issues.push(r.status() + ' ' + r.url()) })
     const heavy = []
     page.on('request', r => {
-      if (/\.mp4$|\.glb$|\.hdr$|phase(?:Viewer|Renderer|Worker)-|three-core-/.test(r.url())) heavy.push(r.url())
+      if (/\.mp4$|\.glb$|\.hdr$|phase(?:Viewer|Renderer|Worker|Loaders)-|three-core-/.test(r.url())) heavy.push(r.url())
     })
     const find = selector => page.locator(selector).first()
     const click = selector => find(selector).click()
@@ -404,6 +404,11 @@ try {
   // Hold the controller request to inspect the actual loading layout. No
   // timing assumption about how quickly this browser compiles shaders.
   const studio = await browser.newPage({ viewport:{ width:390, height:844 }, reducedMotion:'reduce' })
+  const assets = []
+  studio.context().on('request', req => {
+    const url = req.url()
+    if (/phaseLoaders-|\.(glb|hdr)$/.test(url)) assets.push(url)
+  })
   studio.on('pageerror', error => issues.push(error.message))
   studio.on('response', r => { if (r.status() >= 400) issues.push(r.status() + ' ' + r.url()) })
   let resume
@@ -423,7 +428,8 @@ try {
   await studio.keyboard.press('ArrowRight')
   resume()
   await studio.locator('.phase-canvas[data-state=ready] canvas, .phase-canvas[data-state=fallback] img').waitFor()
-  if (await surface.getAttribute('data-state') === 'ready') {
+  const webgl = await surface.getAttribute('data-state') === 'ready'
+  if (webgl) {
     assert.deepEqual(await surface.boundingBox(), initial, 'The first 3D frame must not move the viewer')
     assert(await studio.locator('.phase-orbit').isEnabled())
     assert.equal(await studio.locator('.phase-angles button:first-child').getAttribute('aria-pressed'), 'true')
@@ -438,7 +444,33 @@ try {
   }
   await studio.keyboard.press('Escape')
   await studio.locator('.phase-enter:focus').waitFor()
+  assert.deepEqual(assets, [], 'Iris Loop must not fetch the Phase Form model, lighting or parsers')
+  if (webgl) {
+    await studio.locator('.phase-caption .phase-choices button:last-child').click()
+    await studio.locator('.phase-enter').click()
+    await studio.locator('.phase-canvas[data-state=ready] canvas').waitFor()
+    assert.equal(assets.filter(url => url.includes('phaseLoaders-')).length, 1)
+    assert.equal(assets.filter(url => url.endsWith('.glb')).length, 1)
+    assert.equal(assets.filter(url => url.endsWith('.hdr')).length, 1)
+    await studio.keyboard.press('Escape')
+    await studio.locator('.phase-enter:focus').waitFor()
+  }
   await studio.close()
+  // A delayed first flow frame must never look like a failed PNG export.
+  const flow = await browser.newPage({ viewport:{ width:390, height:844 }, reducedMotion:'reduce' })
+  let startFlow
+  const flowReady = new Promise(resolve => { startFlow = resolve })
+  await flow.route('**/fluxWorker-*.js', async route => {
+    await flowReady
+    await route.continue()
+  })
+  await flow.goto(root + '#gallery-flow', { waitUntil:'domcontentloaded' })
+  await flow.locator('.flow-wait').waitFor()
+  assert(await flow.locator('.vg-live-actions .flow-save').isDisabled())
+  startFlow()
+  await flow.locator('.vg-live-actions .flow-save:enabled').waitFor()
+  assert.equal(await flow.locator('.flow-wait,.flow-error').count(), 0)
+  await flow.close()
   const fallback = await browser.newPage({javaScriptEnabled:false})
   await fallback.goto(root)
   await fallback.locator('.static-folio a[href$=".pdf"]').waitFor({ timeout:5000 })

@@ -14,6 +14,12 @@ self.onmessage = async ({ data }: MessageEvent<StudioRequest>) => {
     return
   }
   if (!studio) return
+  if (data.type === 'preparePhase') {
+    // Start parsing code and model downloads in parallel. The actual draw
+    // awaits the same module and handles failures only if still requested.
+    void import('./phaseLoaders').catch(() => {})
+    return
+  }
   try {
     reply({ type:'painted', moving:await studio.draw(data.frame) })
   } catch {

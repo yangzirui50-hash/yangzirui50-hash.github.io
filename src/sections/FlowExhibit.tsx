@@ -65,7 +65,9 @@ export default function FlowExhibit({ settings }: { settings: Settings }) {
   const toggle = useRef<HTMLButtonElement>(null)
   const panelScroll = useRef<{ before: number; after: number } | null>(null)
   const [saveError, setSaveError] = useState(false)
+  const [painted, setPainted] = useState(false)
   const [fallback, setFallback] = useState(false)
+  const loading = !painted && !fallback
   const controlsId = useId()
   const time = useRef<HTMLInputElement>(null)
   const readout = useRef<HTMLOutputElement>(null)
@@ -114,9 +116,9 @@ export default function FlowExhibit({ settings }: { settings: Settings }) {
     setImmersive(true)
   }
   async function capture() {
-    if (saving) return
+    if (saving || !painted || fallback) return
     const canvas = mount.querySelector('canvas')
-    if (!canvas || !canvas.dataset.painted) { setSaveError(true); return }
+    if (!canvas) return
     setSaveError(false)
     setSaving(true)
     try {
@@ -139,8 +141,9 @@ export default function FlowExhibit({ settings }: { settings: Settings }) {
       setSaving(false)
     }
   }
-  const snapshot = <button type="button" className="flow-save" onClick={capture} title="保存高清 PNG"
-    aria-disabled={saving} aria-busy={saving} aria-label={saving ? '正在保存 PNG' : saved ? '已保存 PNG' : '保存 PNG 高清图片'}>
+  const snapshot = <button type="button" className="flow-save" onClick={capture} disabled={!painted || fallback}
+    title={loading ? '画面生成后可保存' : '保存高清 PNG'}
+    aria-disabled={!painted || fallback || saving} aria-busy={saving} aria-label={saving ? '正在保存 PNG' : saved ? '已保存 PNG' : '保存 PNG 高清图片'}>
     {saved ? <Check size={17} /> : <Camera size={17} aria-hidden="true" />}
     <span>{saving ? '保存中…' : saved ? '已保存' : '保存 PNG'}</span>
   </button>
@@ -209,7 +212,15 @@ export default function FlowExhibit({ settings }: { settings: Settings }) {
         <details><summary><Settings2 size={15} />流场参数</summary>
         {immersive && <FlowControls settings={settings} />}</details></footer>
     </dialog>
-    {createPortal(<FluxField running={running} strength={strength} shape={shape} palette={palette} resetKey={resetKey}
-      moment={settings.moment} renderStill={settings.renderStill} onFallback={() => setFallback(true)} onTime={immersive ? onTime : undefined} />, mount)}
+    {createPortal(<>
+      <FluxField running={running} strength={strength} shape={shape} palette={palette} resetKey={resetKey}
+        moment={settings.moment} renderStill={settings.renderStill} onReady={() => setPainted(true)}
+        onFallback={() => setFallback(true)} onTime={immersive ? onTime : undefined} />
+      {loading && <span className="flow-wait" role="status">
+        <svg width="68" height="48" viewBox="0 0 28 22" fill="none" stroke="currentColor" strokeWidth=".65" aria-hidden="true">
+          <path d={contours[shape]} />
+        </svg>正在生成流场…
+      </span>}
+    </>, mount)}
   </article>
 }

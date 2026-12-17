@@ -8,7 +8,7 @@ import type { StudioFrame, StudioRenderer } from './phaseTypes'
 import { createIris } from './irisForm'
 
 async function studioTexture(lighting: ArrayBuffer) {
-  const { HDRLoader } = await import('three/examples/jsm/loaders/HDRLoader.js')
+  const { HDRLoader } = await import('./phaseLoaders')
   const hdr = new HDRLoader().parse(lighting)
   const texture = new DataTexture(hdr.data, hdr.width, hdr.height, RGBAFormat, hdr.type)
   texture.colorSpace = LinearSRGBColorSpace
@@ -160,7 +160,7 @@ export function createRenderer(
   const studios = new Map<Palette, DataTexture>()
 
   async function loadPhase(geometry: ArrayBuffer) {
-    const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js')
+    const { GLTFLoader } = await import('./phaseLoaders')
     signal.throwIfAborted()
     const { scene } = await new GLTFLoader().parseAsync(geometry, '/media/')
     if (signal.aborted) releaseModel(scene)

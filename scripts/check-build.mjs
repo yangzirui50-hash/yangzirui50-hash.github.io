@@ -88,9 +88,10 @@ for (const url of urls) {
   if (ext === 'glb') assert.equal(data.readUInt32LE(8), data.length, 'Truncated glTF: ' + url)
   if (ext === 'pdf') assert(data.subarray(-128).includes('%%EOF'), 'Incomplete PDF: ' + url)
 }
-assert(!/rel="modulepreload"[^>]+(?:three-core|phase(?:Viewer|Worker|Renderer))/.test(html), '3D code must stay lazy')
+assert(!/rel="modulepreload"[^>]+(?:three-core|phase(?:Viewer|Worker|Renderer|Loaders))/.test(html), '3D code must stay lazy')
 const controller = [...urls].find(path => path.startsWith('assets/phaseViewer-'))
 assert(controller && gzipSync(read(controller)).length < 35_000, 'Keep WebGL out of the camera controls')
 assert([...urls].some(path => path.startsWith('assets/phaseWorker-')), 'Missing 3D worker')
+assert([...urls].some(path => path.startsWith('assets/phaseLoaders-')), 'Missing Phase Form parsers')
 assert([...urls].some(path => path.startsWith('assets/fluxWorker-')), 'Missing Vector Bloom worker')
 console.log('Verified', urls.size, 'resources. Entry gzip:', gzipSync(read(entry)).length, 'bytes.')
