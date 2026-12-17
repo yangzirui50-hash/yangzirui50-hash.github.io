@@ -13,7 +13,7 @@ export function useFlowSettings(initial?: FlowView) {
   const [shape, setShape] = useState<FlowShape>(initial?.shape ?? 'bloom')
   const [resetKey, setResetKey] = useState(0)
   const moment = useRef<Moment>(initial?.moment ?? firstMoment())
-  const renderStill = useRef<(() => HTMLCanvasElement) | null>(null)
+  const renderStill = useRef<(() => Promise<Blob | null>) | null>(null)
 
   useEffect(() => {
     if (initial) applyPalette(initial.palette)

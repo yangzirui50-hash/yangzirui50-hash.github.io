@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Box, Pause, Play } from 'lucide-react'
 import PhaseViewer from './PhaseViewer'
-import { phaseViews, sculptureTitles, type Sculpture } from '../data/exhibits'
+import { phasePosterSources, phaseViews, sculptureTitles, type Sculpture } from '../data/exhibits'
 import { usePalette } from '../hooks/usePalette'
 import type { mountPhasePreview } from '../lib/phaseViewer'
 import { observeArtworkExposure } from '../lib/artworkExposure'
@@ -77,9 +77,9 @@ export default function PhaseSculpture() {
     const target = art.current
     const host = surface.current
     if (!target || !host) return
-    // Leave the first paint to the responsive poster. Creating WebGL while
-    // the GPU is rasterizing a cold page can block the first scroll.
-    const earliest = performance.now() + 1200
+    // Let the responsive poster paint first. The renderer can then prepare
+    // its first frame off the main thread, while the page stays responsive.
+    const earliest = performance.now() + 320
     let start = 0
     let inView = false
     function startWhenSettled() {
@@ -121,6 +121,7 @@ export default function PhaseSculpture() {
     const fallback = () => {
       if (pending.signal.aborted) return
       unavailable = true
+      pending.abort()
       controller.current?.dispose()
       controller.current = null
       setStatus('fallback')
@@ -130,12 +131,12 @@ export default function PhaseSculpture() {
       if (pending.signal.aborted) return
       setStatus('loading')
       const settings = current.current
-      const mounted = await mountPhasePreview(surfaceElement, pending.signal, settings.palette, settings.angle, {
+      const mounted = mountPhasePreview(surfaceElement, pending.signal, settings.palette, settings.angle, {
         work, inputTarget, motion: settings.motion, active: exposed.current && !settings.exploring, onContextLost: fallback,
+        onReady: () => setStatus('ready'),
       })
       if (pending.signal.aborted || unavailable) { mounted.dispose(); return }
       controller.current = mounted
-      setStatus('ready')
     }
     void start(host, target).catch(fallback)
     return () => {
@@ -148,18 +149,7 @@ export default function PhaseSculpture() {
   useEffect(() => { controller.current?.setAngle(angle) }, [angle, status])
   useEffect(() => { controller.current?.setMotion(motion) }, [motion, status])
   useEffect(() => { controller.current?.setActive(exposed.current && !exploring) }, [exploring, status])
-  useEffect(() => {
-    const preview = controller.current
-    if (!preview || status !== 'ready') return
-    const pending = new AbortController()
-    void preview.setPalette(palette, pending.signal).catch(() => {
-      if (pending.signal.aborted) return
-      preview.dispose()
-      controller.current = null
-      setStatus('fallback')
-    })
-    return () => pending.abort()
-  }, [palette, status])
+  useEffect(() => { controller.current?.setPalette(palette) }, [palette, status])
 
   const state = enabled ? status : 'poster'
   const motionLabel = posterOnly ? '加载并播放三维雕塑' : motion ? '暂停转动' : '播放转动'
@@ -172,8 +162,7 @@ export default function PhaseSculpture() {
         aria-haspopup="dialog" aria-label={'在三维展台中查看 ' + sculptureTitles[work]} onClick={() => setExploring(true)}>
         <span className="phase-aura" aria-hidden="true" />
         <img className="phase-cover" src={view.src} width={view.width} height={view.height} alt={view.alt} fetchPriority="high"
-          srcSet={work === 'iris' ? '/media/iris-' + palette + '-front-small.webp 704w, ' + view.src + ' 1320w' : undefined}
-          sizes={work === 'iris' ? '(max-width:720px) min(79vw,440px), min(43vw,700px)' : undefined} />
+          {...phasePosterSources(work, palette)} />
         <span ref={surface} className="phase-preview-surface" aria-hidden="true" />
       </button>
       <figcaption className="phase-caption">

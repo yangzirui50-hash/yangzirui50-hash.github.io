@@ -38,7 +38,9 @@ img,video { max-width:100%; height:auto; }
 }
 html { scroll-behavior:smooth; scrollbar-gutter:stable; }
 body { margin:0; min-width:0; }
-body:has(dialog[open]) { overflow:hidden; }
+/* The viewport already reserves the scrollbar gutter. Lock it directly so
+   opening a dialog does not re-rasterize the full scrolling document. */
+html:has(dialog[open]) { overflow-y:hidden; }
 dialog { margin:auto; }
 input.art-range { cursor:ew-resize; }
 @media (forced-colors:none) {

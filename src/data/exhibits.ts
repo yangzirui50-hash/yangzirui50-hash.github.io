@@ -23,6 +23,16 @@ export type PhaseAngle = 'front' | 'side'
 export type Sculpture = 'iris' | 'phase'
 export const sculptureTitles = { iris: 'Iris Loop', phase: 'Phase Form' }
 
+// Match the hero's responsive source while the viewer prepares its first
+// frame. Only the permanent fallback needs to request the full-size plate.
+export function phasePosterSources(work: Sculpture, palette: Palette) {
+  if (work !== 'iris') return
+  return {
+    srcSet: `/media/iris-${palette}-front-small.webp 704w, /media/iris-${palette}-front.webp 1320w`,
+    sizes: '(max-width:720px) min(79vw,440px), min(43vw,700px)',
+  }
+}
+
 export const parallaxViews = {
   ion: {
     desktop: '/media/zy-parallax-project.webp?v=2',

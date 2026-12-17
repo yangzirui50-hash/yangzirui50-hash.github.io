@@ -17,8 +17,8 @@ for (const file of files) {
   if (!/\.(html|js|css)$/.test(file)) continue
   const source = read(file).toString()
   const base = new URL(file, 'https://build.invalid/')
-  // Include split modules referenced by relative imports in the entry bundle.
-  for (const match of source.matchAll(/["'(](\.\/[\w.-]+\.js|[./]*?(?:assets|fonts|media)\/[\w./-]+\.(?:woff2|pdf|jpg|png|webp|mp4|glb|hdr|js|css))(?=["')?#])/g)) {
+  // Vite emits bare relative filenames inside new URL() for module workers.
+  for (const match of source.matchAll(/["'(]((?:\.\/|(?:phase|flux)Worker-)[\w.-]+\.js|[./]*?(?:assets|fonts|media)\/[\w./-]+\.(?:woff2|pdf|jpg|png|webp|mp4|glb|hdr|js|css))(?=["')?#])/g)) {
     urls.add(new URL(match[1], base).pathname.slice(1))
   }
 }
@@ -88,5 +88,9 @@ for (const url of urls) {
   if (ext === 'glb') assert.equal(data.readUInt32LE(8), data.length, 'Truncated glTF: ' + url)
   if (ext === 'pdf') assert(data.subarray(-128).includes('%%EOF'), 'Incomplete PDF: ' + url)
 }
-assert(!/rel="modulepreload"[^>]+(?:three-core|phaseViewer)/.test(html), '3D code must stay lazy')
+assert(!/rel="modulepreload"[^>]+(?:three-core|phase(?:Viewer|Worker|Renderer))/.test(html), '3D code must stay lazy')
+const controller = [...urls].find(path => path.startsWith('assets/phaseViewer-'))
+assert(controller && gzipSync(read(controller)).length < 35_000, 'Keep WebGL out of the camera controls')
+assert([...urls].some(path => path.startsWith('assets/phaseWorker-')), 'Missing 3D worker')
+assert([...urls].some(path => path.startsWith('assets/fluxWorker-')), 'Missing Vector Bloom worker')
 console.log('Verified', urls.size, 'resources. Entry gzip:', gzipSync(read(entry)).length, 'bytes.')

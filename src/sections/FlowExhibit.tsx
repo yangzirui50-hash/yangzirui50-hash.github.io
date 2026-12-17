@@ -70,6 +70,7 @@ export default function FlowExhibit({ settings }: { settings: Settings }) {
   const time = useRef<HTMLInputElement>(null)
   const readout = useRef<HTMLOutputElement>(null)
   const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
   const timer = useRef(0)
   useEffect(() => () => window.clearTimeout(timer.current), [])
   useLayoutEffect(() => {
@@ -112,11 +113,15 @@ export default function FlowExhibit({ settings }: { settings: Settings }) {
     dialog.current.showModal()
     setImmersive(true)
   }
-  function capture() {
+  async function capture() {
+    if (saving) return
     const canvas = mount.querySelector('canvas')
     if (!canvas || !canvas.dataset.painted) { setSaveError(true); return }
     setSaveError(false)
-    const save = (blob: Blob | null) => {
+    setSaving(true)
+    try {
+      const image = await settings.renderStill.current?.().catch(() => null)
+      const blob = image ?? await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'))
       if (!blob) { setSaveError(true); return }
       const link = document.createElement('a')
       link.download = 'ZY-Vector-Bloom-' + shape + '-' + palette + '-' + Date.now() + '.png'
@@ -128,21 +133,16 @@ export default function FlowExhibit({ settings }: { settings: Settings }) {
       window.clearTimeout(timer.current)
       timer.current = window.setTimeout(() => setSaved(false), 2000)
       window.setTimeout(() => URL.revokeObjectURL(link.href), 15000)
-    }
-    try {
-      const still = settings.renderStill.current?.() ?? canvas
-      still.toBlob(blob => {
-        if (blob || still === canvas) save(blob)
-        else canvas.toBlob(save, 'image/png')
-      }, 'image/png')
     } catch {
-      canvas.toBlob(save, 'image/png')
+      setSaveError(true)
+    } finally {
+      setSaving(false)
     }
   }
   const snapshot = <button type="button" className="flow-save" onClick={capture} title="保存高清 PNG"
-    aria-label={saved ? '已保存 PNG' : '保存 PNG 高清图片'}>
+    aria-disabled={saving} aria-busy={saving} aria-label={saving ? '正在保存 PNG' : saved ? '已保存 PNG' : '保存 PNG 高清图片'}>
     {saved ? <Check size={17} /> : <Camera size={17} aria-hidden="true" />}
-    <span>{saved ? '已保存' : '保存 PNG'}</span>
+    <span>{saving ? '保存中…' : saved ? '已保存' : '保存 PNG'}</span>
   </button>
   const error = saveError && <span className="flow-error" role="alert">暂时无法保存画面，请稍后再试。</span>
 

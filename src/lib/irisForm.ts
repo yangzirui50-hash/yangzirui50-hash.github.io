@@ -1,5 +1,5 @@
 import {
-  BufferGeometry, DoubleSide, Euler, Float32BufferAttribute, Group,
+  BufferAttribute, BufferGeometry, DoubleSide, Euler, Group,
   Mesh, Quaternion, ShaderMaterial, Vector2, Vector3,
 } from 'three'
 import type { Palette } from '../hooks/usePalette'
@@ -15,8 +15,20 @@ function spine(t: number) {
 
 function flutes() {
   const rows = 270, columns = 18, plies = 12
-  const pos: number[] = [], uv: number[] = [], triangles: number[] = []
-  const layers: number[] = [], offsets: number[] = []
+  // Allocate the final buffers once. Each cross-section uses the same
+  // profile, so the inner loop needs neither trig nor temporary vectors.
+  const count = plies * (rows + 1) * (columns + 1)
+  const pos = new Float32Array(count * 3)
+  const uv = new Float32Array(count * 2)
+  const layers = new Float32Array(count)
+  const gap = new Float32Array(count * 3)
+  const triangles = new Uint16Array(plies * rows * columns * 6)
+  const v = new Vector3()
+  let cursor = 0
+  const profile = Array.from({ length: columns + 1 }, (_, j) => {
+    const a = j / columns * tau
+    return { radial:cos(a), thickness:.024 * sin(a) + .126 * cos(2 * a + .1) }
+  })
   const axis = new Vector3(0, 0, 1)
   const turn = new Quaternion().setFromEuler(new Euler(-.22, .105, -.24))
     .multiply(new Quaternion().setFromEuler(new Euler(.38, .25, .52, 'ZYX')))
@@ -40,28 +52,43 @@ function flutes() {
       const reach = .72 * (1 + .21 * cos(3 * t + .2)) * (1 - .23 * layer * layer)
       const separation = (.52 + .15 * cos(3 * t)) * layer
       for (let j = 0; j <= columns; j++) {
-        const a = j / columns * tau
-        const thickness = .024 * sin(a) + .126 * cos(2 * a + .1)
-        const v = point.clone().addScaledVector(across, reach * cos(a)).addScaledVector(normal, thickness + separation)
-        pos.push(v.x, v.y, v.z)
-        offsets.push(normal.x * separation, normal.y * separation, normal.z * separation)
-        uv.push(i / rows, j / columns)
-        layers.push(layer)
+        const { radial, thickness } = profile[j]
         const k = (p * (rows + 1) + i) * (columns + 1) + j
-        if (i < rows && j < columns) triangles.push(k, k + 1, k + columns + 1, k + 1, k + columns + 2, k + columns + 1)
+        v.copy(point).addScaledVector(across, reach * radial).addScaledVector(normal, thickness + separation)
+        v.toArray(pos, k * 3)
+        uv[k * 2] = i / rows
+        uv[k * 2 + 1] = j / columns
+        layers[k] = layer
+        if (i < rows && j < columns) {
+          triangles[cursor++] = k
+          triangles[cursor++] = k + 1
+          triangles[cursor++] = k + columns + 1
+          triangles[cursor++] = k + 1
+          triangles[cursor++] = k + columns + 2
+          triangles[cursor++] = k + columns + 1
+        }
       }
     }
   }
   const mesh = new BufferGeometry()
-  mesh.setAttribute('position', new Float32BufferAttribute(pos, 3))
-  mesh.setAttribute('uv', new Float32BufferAttribute(uv, 2))
-  mesh.setAttribute('ply', new Float32BufferAttribute(layers, 1))
-  mesh.setIndex(triangles)
+  mesh.setAttribute('position', new BufferAttribute(pos, 3))
+  mesh.setAttribute('uv', new BufferAttribute(uv, 2))
+  mesh.setAttribute('ply', new BufferAttribute(layers, 1))
+  mesh.setIndex(new BufferAttribute(triangles, 1))
   mesh.center()
   const size = mesh.boundingBox!.getSize(new Vector3())
   const scale = Math.min(5.32 / size.x, 3.94 / size.y)
   mesh.scale(scale, scale, scale)
-  mesh.setAttribute('gap', new Float32BufferAttribute(offsets.map(n => n * scale), 3))
+  for (let p = 0; p < plies; p++) {
+    const layer = p / (plies - 1) * 2 - 1
+    for (let i = 0; i <= rows; i++) {
+      const { t, normal } = frames[i]
+      v.copy(normal).multiplyScalar((.52 + .15 * cos(3 * t)) * layer).multiplyScalar(scale)
+      const offset = (p * (rows + 1) + i) * (columns + 1)
+      for (let j = 0; j <= columns; j++) v.toArray(gap, (offset + j) * 3)
+    }
+  }
+  mesh.setAttribute('gap', new BufferAttribute(gap, 3))
   mesh.computeVertexNormals()
   const n = mesh.getAttribute('normal')
   // UVs are deliberately split on both seams. Average the adjoining normals
@@ -157,10 +184,6 @@ void main() {
 }
 `
 
-
-// The two views have independent uniforms but exactly the same immutable mesh.
-let pattern: BufferGeometry | undefined
-let instances = 0
 export function createIris(palette: Palette) {
   const uniforms = {
     solar: { value: palette === 'solar' ? 1 : 0 },
@@ -169,15 +192,11 @@ export function createIris(palette: Palette) {
   }
   const group = new Group()
   const material = new ShaderMaterial({ vertexShader, fragmentShader, uniforms, side: DoubleSide })
-  pattern ??= flutes()
+  const pattern = flutes()
   group.add(new Mesh(pattern, material))
-  instances++
   function dispose() {
     material.dispose()
-    if (--instances === 0) {
-      pattern?.dispose()
-      pattern = undefined
-    }
+    pattern.dispose()
   }
   return { group, uniforms, dispose }
 }

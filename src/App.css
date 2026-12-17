@@ -127,6 +127,8 @@
 .phase-colors { display:flex; margin-left:auto; }
 .phase-dialog button { display:inline-grid; width:42px; height:42px; place-items:center; border-radius:50%; color:var(--soft-ink); }
 .phase-dialog button:disabled { opacity:.5; }
+.phase-aperture:has(:disabled) { opacity:.5; }
+.phase-aperture input:disabled { cursor:default; }
 .phase-canvas { position:relative; height:min(60dvh,640px); min-height:180px; background:var(--paper); }
 .phase-canvas img,.phase-canvas canvas { display:block; width:100%; height:100%; object-fit:contain; }
 .phase-canvas canvas { position:absolute; inset:0; cursor:grab; }

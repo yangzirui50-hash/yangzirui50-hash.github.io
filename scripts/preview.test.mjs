@@ -55,7 +55,7 @@ try {
     page.on('response', r => { if (r.status() >= 400) issues.push(r.status() + ' ' + r.url()) })
     const heavy = []
     page.on('request', r => {
-      if (/\.mp4$|\.glb$|\.hdr$|phaseViewer-|three-core-/.test(r.url())) heavy.push(r.url())
+      if (/\.mp4$|\.glb$|\.hdr$|phase(?:Viewer|Renderer|Worker)-|three-core-/.test(r.url())) heavy.push(r.url())
     })
     const find = selector => page.locator(selector).first()
     const click = selector => find(selector).click()
@@ -232,6 +232,15 @@ try {
       assert(controls && controls.y + controls.height <= page.viewportSize().height)
       await click('.vg-parameters-toggle')
       assert.equal((await still()) === before, true, 'Opening the panel must preserve the paused artwork')
+      const download = page.waitForEvent('download')
+      await click('.vg-live-actions .flow-save')
+      const image = await download
+      assert.match(image.suggestedFilename(), /^ZY-Vector-Bloom-wings-solar-\d+\.png$/)
+      const png = await readFile(await image.path())
+      assert.equal(png.readUInt32BE(0), 0x89504e47)
+      const longest = Math.max(png.readUInt32BE(16), png.readUInt32BE(20))
+      assert(longest >= 2100 && longest <= 2560, 'PNG should use the high-resolution export buffer')
+      assert.equal((await still()) === before, true, 'Export must not alter the live frame')
     }
     assert.equal(await page.evaluate(() => localStorage.getItem('zane-portfolio-palette')), null)
     await click('.vg-live-actions [aria-haspopup]')
@@ -392,6 +401,44 @@ try {
   await dossier.locator('.film-retry:visible').waitFor()
   assert(idleMovies.length > previousRequests, 'The film switch starts playback from a shared poster')
   await dossier.close()
+  // Hold the controller request to inspect the actual loading layout. No
+  // timing assumption about how quickly this browser compiles shaders.
+  const studio = await browser.newPage({ viewport:{ width:390, height:844 }, reducedMotion:'reduce' })
+  studio.on('pageerror', error => issues.push(error.message))
+  studio.on('response', r => { if (r.status() >= 400) issues.push(r.status() + ' ' + r.url()) })
+  let resume
+  const ready = new Promise(resolve => { resume = resolve })
+  await studio.route('**/phaseViewer-*.js', async route => {
+    await ready
+    await route.continue()
+  })
+  await studio.goto(root)
+  await studio.evaluate(() => document.fonts.ready)
+  await studio.locator('.phase-enter').click()
+  const surface = studio.locator('.phase-canvas')
+  await studio.locator('.phase-canvas[data-state=loading] img').waitFor()
+  const initial = await surface.boundingBox()
+  assert(await studio.locator('.phase-orbit').isDisabled())
+  assert(await studio.locator('.phase-aperture input').isDisabled())
+  await studio.keyboard.press('ArrowRight')
+  resume()
+  await studio.locator('.phase-canvas[data-state=ready] canvas, .phase-canvas[data-state=fallback] img').waitFor()
+  if (await surface.getAttribute('data-state') === 'ready') {
+    assert.deepEqual(await surface.boundingBox(), initial, 'The first 3D frame must not move the viewer')
+    assert(await studio.locator('.phase-orbit').isEnabled())
+    assert.equal(await studio.locator('.phase-angles button:first-child').getAttribute('aria-pressed'), 'true')
+    await studio.locator('.phase-aperture input').fill('75')
+    assert.equal(await studio.locator('.phase-aperture output').textContent(), '75%')
+  } else {
+    // CI runners without WebGL still need the two plates and the retry path.
+    assert(!await studio.evaluate(() => Boolean(document.createElement('canvas').getContext('webgl2'))))
+    await studio.locator('.phase-angles button:last-child').click()
+    await studio.locator('.phase-canvas img[src$="-side.webp"]').evaluate(img => img.decode())
+    assert(await studio.locator('.phase-retry').isEnabled())
+  }
+  await studio.keyboard.press('Escape')
+  await studio.locator('.phase-enter:focus').waitFor()
+  await studio.close()
   const fallback = await browser.newPage({javaScriptEnabled:false})
   await fallback.goto(root)
   await fallback.locator('.static-folio a[href$=".pdf"]').waitFor({ timeout:5000 })

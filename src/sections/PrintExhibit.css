@@ -64,7 +64,7 @@
 }
 
 @media (prefers-reduced-motion:no-preference) {
-  .print-toolbar .exhibition-switch button { transition:background .18s,box-shadow .18s,color .18s; }
+  .print-toolbar .exhibition-switch button { transition:background .18s,color .18s; }
 }
 @media (min-width:931px) {
   .print-surface[data-view='film'] .print-toolbar { padding-block:7px; }
