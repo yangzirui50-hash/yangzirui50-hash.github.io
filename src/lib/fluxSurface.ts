@@ -4,10 +4,15 @@ function startPainter() {
   return new Worker(new URL('./fluxWorker.ts', import.meta.url), { type:'module', name:'Vector Bloom' })
 }
 
+declare global {
+  interface Window {
+    zyFlowPreview?: Worker & { connected?:Promise<void> }
+  }
+}
+
 function previewPainter() {
-  const page = window as Window & { zyFlowPreview?: Worker }
-  const early = page.zyFlowPreview
-  delete page.zyFlowPreview
+  const early = window.zyFlowPreview
+  delete window.zyFlowPreview
   return early ?? startPainter()
 }
 
@@ -116,6 +121,7 @@ export function createFluxSurface(canvas: HTMLCanvasElement) {
   }
 
   return {
+    connected:window.zyFlowPreview?.connected,
     draw,
     dispose() { disposed = true; stopWorker() },
   }

@@ -522,6 +522,45 @@ try {
     assert.equal(await cold.locator('.phase-angles button:last-child').getAttribute('aria-pressed'), 'true')
   }
   await cold.close()
+  // A cold gallery worker can arrive while its canvas is behind the studio.
+  // No gradients should start there until the visitor returns to the page.
+  const direct = await browser.newPage({ viewport:{ width:1440, height:900 }, reducedMotion:'no-preference' })
+  direct.on('pageerror', error => issues.push(error.message))
+  const files = []
+  direct.on('request', req => files.push(new URL(req.url()).pathname))
+  let allowPainter
+  const painter = new Promise(resolve => { allowPainter = resolve })
+  await direct.route('**/fluxWorker-*.js', async route => {
+    await painter
+    await route.continue()
+  })
+  await direct.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', { configurable:true, value:{ effectiveType:'4g' } })
+    window.drawsBehindDialog = 0
+    const post = Worker.prototype.postMessage
+    Worker.prototype.postMessage = function (data, ...args) {
+      if ((data?.prepare || data?.w) && document.querySelector('.phase-dialog[open]')) window.drawsBehindDialog++
+      return post.call(this, data, ...args)
+    }
+  })
+  await direct.goto(root + '#phase-form', { waitUntil:'domcontentloaded' })
+  try {
+    await direct.locator('.phase-enter').click()
+    await direct.locator('.phase-dialog[open]').waitFor()
+  } finally {
+    allowPainter()
+  }
+  await direct.waitForFunction(() => !window.zyFlowPreview?.connected)
+  await direct.locator('.phase-canvas[data-state=ready],.phase-canvas[data-state=fallback]').waitFor()
+  assert.equal(await direct.evaluate(() => window.drawsBehindDialog), 0)
+  assert.equal(files.filter(f => f.includes('phaseWorker-')).length, 1)
+  assert(files.some(f => f.includes('phaseWorker-direct-')))
+  assert.equal(files.filter(f => f.includes('phaseViewer-')).length, 1)
+  assert.equal(files.filter(f => f.endsWith('.hdr')).length, 1)
+  assert.equal(files.filter(f => f.endsWith('.bin')).length, 1)
+  await direct.keyboard.press('Escape')
+  await direct.locator('.flux-field[data-painted=true]').waitFor()
+  await direct.close()
   // A delayed first flow frame must never look like a failed PNG export.
   const flow = await browser.newPage({ viewport:{ width:390, height:844 }, reducedMotion:'reduce' })
   let startFlow

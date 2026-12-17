@@ -30,7 +30,7 @@
       }
       @media(max-width:475px){.static-bar{gap:12px;font-size:.74rem}}
     </style>
-    <script data-flow-src="" data-phase-src="">
+    <script data-flow-src="" data-phase-src="" data-camera-src="" data-studio-src="" data-direct-src="">
       try {
         if (localStorage.getItem('zane-portfolio-palette') === 'solar') {
           document.documentElement.dataset.palette = 'solar';
@@ -49,17 +49,59 @@
           poster.imageSizes = '(max-width:720px) min(79vw,440px), min(43vw,700px)';
         }
         document.head.appendChild(poster);
-        const {flowSrc:src, phaseSrc} = document.currentScript.dataset;
+        const {flowSrc, phaseSrc, cameraSrc, studioSrc, directSrc} = document.currentScript.dataset;
         const net = navigator.connection;
         const animated = !document.hidden && innerHeight >= 560 &&
             matchMedia('(prefers-reduced-motion: no-preference)').matches &&
             !matchMedia('(prefers-reduced-data: reduce)').matches &&
             !net?.saveData && (!net?.effectiveType || net.effectiveType === '4g');
+        // Fetch the controls, worker code and selected light before images
+        // farther down the page. The real viewer still owns GPU startup.
+        function warmWorker(url, name, key) {
+          try {
+            const worker = new Worker(url, { type:'module', name });
+            const release = () => {
+              if (window[key] !== worker) return;
+              delete window[key];
+              worker.unblock?.();
+              worker.terminate();
+            };
+            window[key] = worker;
+            worker.onerror = event => { event.preventDefault(); release(); };
+            worker.onmessageerror = release;
+            setTimeout(release, 12000);
+            return worker;
+          } catch { /* Both artworks also support a regular canvas. */ }
+        }
+        if (animated && cameraSrc) {
+          const camera = document.createElement('link');
+          camera.rel = 'modulepreload';
+          camera.href = cameraSrc;
+          camera.crossOrigin = 'anonymous';
+          camera.fetchPriority = 'low';
+          document.head.appendChild(camera);
+          if (studioSrc && window.Worker && HTMLCanvasElement.prototype.transferControlToOffscreen) {
+            warmWorker(iris ? studioSrc : directSrc, 'ZY Parallax', 'zyStudioPreview');
+          }
+          if (!iris) {
+            const light = document.createElement('link');
+            light.rel = 'preload';
+            light.as = 'fetch';
+            light.crossOrigin = 'anonymous';
+            light.fetchPriority = 'low';
+            light.href = '/media/phase-' + document.documentElement.dataset.palette + '-studio.hdr';
+            document.head.appendChild(light);
+          }
+        }
         // Only a direct visit to this sculpture needs its geometry now.
         // Hand the live response to the viewer so the tail can keep streaming.
         if (!iris && phaseSrc && animated && window.DecompressionStream) {
           const request = new AbortController();
-          const response = fetch(phaseSrc, {signal:request.signal, priority:'low'});
+          // Let the poster, controls and worker reach the network queue first.
+          // The viewer can claim this promise even before the fetch starts.
+          const response = new Promise(resolve => setTimeout(() => {
+            resolve(fetch(phaseSrc, {signal:request.signal, priority:'low'}));
+          }, 80));
           response.catch(() => {});
           window.zyPhasePreview = {request, response};
           setTimeout(() => {
@@ -68,26 +110,26 @@
             request.abort();
           }, 8000);
         }
-        if (src && animated && window.Worker && window.OffscreenCanvas && window.ImageBitmapRenderingContext) {
-          try {
-            const worker = new Worker(src, { type:'module', name:'Vector Bloom' });
-            const release = () => {
-              if (window.zyFlowPreview !== worker) return;
-              delete window.zyFlowPreview;
-              worker.terminate();
-            };
-            window.zyFlowPreview = worker;
-            worker.onerror = event => { event.preventDefault(); release(); };
-            worker.onmessageerror = release;
-            setTimeout(release, 8000);
-            // Start fetching the painter now, but let the cover submit
-            // its first frame before compiling the gallery's gradients.
-            requestAnimationFrame(() => setTimeout(() => {
-              if (window.zyFlowPreview === worker) {
-                worker.postMessage({ prepare:true, palette:document.documentElement.dataset.palette });
-              }
-            }, 0));
-          } catch { /* The gallery also supports a regular canvas. */ }
+        if (flowSrc && animated && window.Worker && window.OffscreenCanvas && window.ImageBitmapRenderingContext) {
+          const worker = warmWorker(flowSrc, 'Vector Bloom', 'zyFlowPreview');
+          if (worker) {
+            // A slow worker can arrive after the visitor opens a dialog.
+            // Only queue gradients once it is listening and the art is exposed.
+            worker.connected = new Promise(resolve => {
+              worker.unblock = resolve;
+              worker.onmessage = () => resolve();
+              worker.postMessage('connect');
+            });
+            worker.connected.then(() => {
+              delete worker.unblock;
+              delete worker.connected;
+              requestAnimationFrame(() => setTimeout(() => {
+                if (window.zyFlowPreview === worker && !document.hidden && !document.querySelector('dialog[open]')) {
+                  worker.postMessage({ prepare:true, palette:document.documentElement.dataset.palette });
+                }
+              }, 0));
+            });
+          }
         }
       }
     </script>

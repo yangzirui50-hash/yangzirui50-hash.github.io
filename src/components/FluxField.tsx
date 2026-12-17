@@ -25,6 +25,7 @@ const clip = (v: number, low: number, high: number) => Math.max(low, Math.min(hi
 
 function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
   const surface = createFluxSurface(canvas)
+  let connecting = !!surface.connected
   let options = initial
   let w = 1, h = 1, ratio = 1
   let drawing = false
@@ -84,7 +85,7 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
     // A direct project link puts the gallery just above the viewport. Prepare
     // its first still at rest so the first scroll doesn't also start Canvas.
     const firstStill = nearby && !scrolling && lastPaint === -Infinity
-    return !disposed && w > 1 && h > 1 && exposed && !document.hidden && (visible || firstStill)
+    return !connecting && !disposed && w > 1 && h > 1 && exposed && !document.hidden && (visible || firstStill)
   }
   async function tick(now: number) {
     frame = 0
@@ -209,6 +210,12 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
   }
   initial.renderStill.current = renderStill
   const threshold = 0.55
+  // Recheck exposure when the worker actually arrives. A queued first
+  // draw would otherwise stall the foreground 3D view on a slow network.
+  void surface.connected?.then(() => {
+    connecting = false
+    if (!disposed) activity()
+  })
   const observer = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting
     const { top, bottom } = entry.boundingClientRect

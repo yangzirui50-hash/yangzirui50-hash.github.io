@@ -1,6 +1,12 @@
 import type { StudioFrame, StudioRenderer, StudioReply, StudioRequest } from './phaseTypes'
 import { loadPhaseModel } from './phaseStream'
 
+declare global {
+  interface Window {
+    zyStudioPreview?: Worker
+  }
+}
+
 type Owner = { work: StudioFrame['work']; onLost?: () => void; refresh?: () => void }
 type LocalModules = {
   renderer: () => Promise<typeof import('./phaseRenderer')>
@@ -24,7 +30,7 @@ async function loadAsset(path: string, signal: AbortSignal) {
 
 // One canvas is lent to whichever view is visible. Keep at most one frame
 // in flight. Pointer changes during a slow frame are sampled on the next one.
-function createSurface() {
+function createSurface(firstWork: StudioFrame['work']) {
   let canvas = document.createElement('canvas')
   let worker: Worker | undefined
   let local: StudioRenderer | undefined
@@ -69,7 +75,10 @@ function createSurface() {
   function startWorker() {
     if (typeof Worker === 'undefined' || !canvas.transferControlToOffscreen) return
     try {
-      worker = new Worker(new URL('./phaseWorker.ts', import.meta.url), { type:'module', name:'ZY Parallax' })
+      worker = window.zyStudioPreview ?? (firstWork === 'phase'
+        ? new Worker(new URL('./phaseWorker-direct.ts', import.meta.url), { type:'module', name:'ZY Parallax' })
+        : new Worker(new URL('./phaseWorker.ts', import.meta.url), { type:'module', name:'ZY Parallax' }))
+      delete window.zyStudioPreview
       worker.onerror = event => {
         event.preventDefault()
         unavailableWorker()
@@ -277,7 +286,7 @@ function createSurface() {
 let shared: ReturnType<typeof createSurface> | undefined
 export function acquireSurface(work: StudioFrame['work'], palette: StudioFrame['palette'], signal: AbortSignal) {
   if (signal.aborted) throw signal.reason
-  shared ??= createSurface()
+  shared ??= createSurface(work)
   return shared.acquire(work, palette, signal)
 }
 

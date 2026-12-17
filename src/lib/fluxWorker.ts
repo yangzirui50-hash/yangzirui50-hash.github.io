@@ -5,7 +5,8 @@ let paint: ReturnType<typeof createFluxPainter> | undefined
 
 type Request = (FluxFrame & { png?: boolean }) | { prepare:true; palette:FluxFrame['palette'] }
 
-self.onmessage = ({ data }: MessageEvent<Request>) => {
+self.onmessage = ({ data }: MessageEvent<Request | 'connect'>) => {
+  if (data === 'connect') { self.postMessage('ready'); return }
   const preparing = 'prepare' in data
   const first = !paint
   if (!paint) {
