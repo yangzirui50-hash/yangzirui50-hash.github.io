@@ -1,9 +1,14 @@
 import type { StudioFrame, StudioRenderer, StudioReply, StudioRequest } from './phaseTypes'
 
+type Owner = { work: StudioFrame['work']; onLost?: () => void; refresh?: () => void }
+type LocalModules = {
+  renderer: () => Promise<typeof import('./phaseRenderer')>
+  parsers: () => Promise<typeof import('./phaseLoaders')>
+}
+
 type LightChange = {
   palette: StudioFrame['palette']
   request: AbortController
-  signal: AbortSignal
   data?: ArrayBuffer
   failed?: boolean
 }
@@ -22,20 +27,22 @@ function createSurface() {
   let canvas = document.createElement('canvas')
   let worker: Worker | undefined
   let local: StudioRenderer | undefined
+  let modules: LocalModules
   let pending: { resolve: (moving: boolean) => void; reject: (error: Error) => void } | undefined
   let started = false
   let unavailable = false
   let closed = false
   let startupTimer = 0
   const lit = new Set<StudioFrame['palette']>()
-  const owners = new Map<() => void, () => void>()
+  const owners = new Set<Owner>()
+  let initial: ReturnType<typeof startPhase> | undefined
   let nextLight: LightChange | undefined
   let idle = 0
 
   function lost() {
     if (closed) return
     if (shared === surface) shared = undefined
-    for (const notify of [...owners.keys()]) notify()
+    for (const owner of [...owners]) owner.onLost?.()
     dispose()
   }
 
@@ -101,7 +108,7 @@ function createSurface() {
       }
     }
     if (!local) {
-      const { createRenderer } = await import('./phaseRenderer')
+      const { createRenderer } = await modules.renderer()
       if (closed) return false
       local = createRenderer(canvas, lost)
     }
@@ -110,40 +117,56 @@ function createSurface() {
 
   // A palette change must not put a network request in front of camera
   // input. Keep drawing with the current light until the new HDR is ready.
-  function prepareLight(palette: StudioFrame['palette'], owner: AbortSignal) {
+  function prepareLight(palette: StudioFrame['palette']) {
     const request = new AbortController()
-    const signal = AbortSignal.any([request.signal, owner])
-    const change: LightChange = { palette, request, signal }
-    void loadAsset(`/media/phase-${palette}-studio.hdr`, signal).then(
+    const change: LightChange = { palette, request }
+    void loadAsset(`/media/phase-${palette}-studio.hdr`, request.signal).then(
       data => { change.data = data },
       () => { change.failed = true },
     ).then(() => {
-      if (nextLight === change && !closed) owners.forEach(refresh => refresh())
+      if (nextLight === change && !closed) owners.forEach(owner => owner.refresh?.())
     })
     return change
+  }
+
+  // Download the first model alongside the camera module and the worker.
+  // Both views can be waiting on this pair, even before either can draw.
+  function startPhase(palette: StudioFrame['palette']) {
+    if (worker) worker.postMessage({ type:'preparePhase' } satisfies StudioRequest)
+    const request = new AbortController()
+    const geometry = loadAsset('/media/vesper-form.glb', request.signal)
+    const lighting = loadAsset(`/media/phase-${palette}-studio.hdr`, request.signal)
+    // Observe early failures now. The first draw handles them through the
+    // regular retry path, unless all viewers were closed in the meantime.
+    void Promise.all([geometry, lighting]).catch(() => {})
+    return { request, geometry, lighting, palette }
   }
 
   let queue = Promise.resolve()
   async function paint(frame: StudioFrame, signal: AbortSignal) {
     if (signal.aborted || closed) return false
-    if (nextLight && (nextLight.signal.aborted || frame.work !== 'phase' || nextLight.palette !== frame.palette)) {
+    if (nextLight && (frame.work !== 'phase' || nextLight.palette !== frame.palette)) {
       nextLight.request.abort()
       nextLight = undefined
     }
-    // Start both downloads alongside worker startup, and cancel them on a
-    // sculpture change. A slow GLB must never hold up a return to Iris Loop.
     if (frame.work === 'phase' && !lit.size) {
-      if (worker) worker.postMessage({ type:'preparePhase' } satisfies StudioRequest)
-      else void import('./phaseLoaders').catch(() => {})
-      const [geometry, lighting] = await Promise.all([
-        loadAsset('/media/vesper-form.glb', signal),
-        loadAsset(`/media/phase-${frame.palette}-studio.hdr`, signal),
-      ])
-      if (signal.aborted || closed) return false
-      frame.geometry = geometry
-      frame.lighting = lighting
+      const first = initial ??= startPhase(frame.palette)
+      try {
+        const [geometry, lighting] = await Promise.all([
+          first.geometry,
+          frame.palette === first.palette ? first.lighting :
+            loadAsset(`/media/phase-${frame.palette}-studio.hdr`, first.request.signal),
+        ])
+        if (signal.aborted || closed) return false
+        frame.geometry = geometry
+        frame.lighting = lighting
+      } catch (error) {
+        first.request.abort()
+        if (initial === first) initial = undefined
+        throw error
+      }
     } else if (frame.work === 'phase' && !lit.has(frame.palette)) {
-      nextLight ??= prepareLight(frame.palette, signal)
+      nextLight ??= prepareLight(frame.palette)
       if (nextLight.failed) {
         nextLight = undefined
         throw new Error('三维光照加载失败')
@@ -156,7 +179,13 @@ function createSurface() {
       }
     }
     const moving = await render(frame)
-    if (frame.work === 'phase') lit.add(frame.palette)
+    if (frame.work === 'phase') {
+      lit.add(frame.palette)
+      // Keep the buffers until the first frame is ready. A dialog can
+      // acquire the same surface while the preview is compiling shaders.
+      initial?.request.abort()
+      initial = undefined
+    }
     return moving
   }
 
@@ -172,6 +201,7 @@ function createSurface() {
     window.clearTimeout(idle)
     if (shared === surface) shared = undefined
     failed('Studio closed')
+    initial?.request.abort()
     nextLight?.request.abort()
     worker?.terminate()
     // Never dispose a material while Three is polling its shader program.
@@ -179,16 +209,36 @@ function createSurface() {
     canvas.remove()
   }
 
-  function acquire(notify: () => void, refresh: () => void) {
+  function acquire(work: StudioFrame['work'], palette: StudioFrame['palette'], signal: AbortSignal) {
     window.clearTimeout(idle)
-    owners.set(notify, refresh)
+    const owner: Owner = { work }
+    owners.add(owner)
+    function release() {
+      if (!owners.delete(owner)) return
+      signal.removeEventListener('abort', release)
+      // A theme change can still be loading when a visitor closes the
+      // dialog. The preview can use that same light as soon as it arrives.
+      if (![...owners].some(view => view.work === 'phase')) {
+        initial?.request.abort()
+        initial = undefined
+        nextLight?.request.abort()
+        nextLight = undefined
+      }
+      // React unmounts one sculpture just before mounting its replacement.
+      if (!owners.size && !closed) idle = window.setTimeout(dispose, 350)
+    }
+    signal.addEventListener('abort', release, { once:true })
+    if (work === 'phase' && !lit.size) initial ??= startPhase(palette)
     return {
       get canvas() { return canvas },
       draw,
-      release() {
-        owners.delete(notify)
-        // React unmounts one sculpture just before mounting its replacement.
-        if (!owners.size && !closed) idle = window.setTimeout(dispose, 350)
+      release,
+      connect(onLost: () => void, refresh: () => void, fallback: LocalModules) {
+        if (closed) throw new Error('Studio closed')
+        modules = fallback
+        if (!worker && work === 'phase' && !lit.size) void modules.parsers().catch(() => {})
+        owner.onLost = onLost
+        owner.refresh = refresh
       },
     }
   }
@@ -198,7 +248,10 @@ function createSurface() {
 }
 
 let shared: ReturnType<typeof createSurface> | undefined
-export function acquireSurface(onLost: () => void, refresh: () => void) {
+export function acquireSurface(work: StudioFrame['work'], palette: StudioFrame['palette'], signal: AbortSignal) {
+  if (signal.aborted) throw signal.reason
   shared ??= createSurface()
-  return shared.acquire(onLost, refresh)
+  return shared.acquire(work, palette, signal)
 }
+
+export type StudioSurface = ReturnType<typeof acquireSurface>

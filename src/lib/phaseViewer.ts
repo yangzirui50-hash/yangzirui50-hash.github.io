@@ -2,7 +2,7 @@ import { OrthographicCamera, Quaternion, Vector3 } from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { Palette } from '../hooks/usePalette'
 import type { PhaseAngle, Sculpture } from '../data/exhibits'
-import { acquireSurface } from './phaseSurface'
+import type { StudioSurface } from './phaseSurface'
 
 // Orthographic framing from the studio plates, in glTF coordinates.
 const cameras = {
@@ -21,8 +21,16 @@ const cameras = {
 } as const
 const plateAspect = 1320 / 1020
 
+// Load DOM rendering only from the camera module, so its shared Three.js
+// math stays in the same lazy chunk as the controls.
+const localModules = {
+  renderer: () => import('./phaseRenderer'),
+  parsers: () => import('./phaseLoaders'),
+}
+
 export interface PhaseOptions {
-  work?: Sculpture
+  work: Sculpture
+  display: StudioSurface
   inputTarget?: HTMLElement
   onReady?: () => void
   onContextLost?: () => void
@@ -56,9 +64,9 @@ function mountStudio(
   preview: boolean,
   options: PhaseOptions,
 ) {
-  const work = options.work ?? 'phase'
+  const { work, display } = options
   const iris = work === 'iris'
-  const display = acquireSurface(fallback, schedule)
+  display.connect(fallback, schedule, localModules)
   let palette = initialPalette
   let aperture = 0
   let ready = false
@@ -388,7 +396,7 @@ export function mountPhasePreview(
   signal: AbortSignal,
   palette: Palette,
   angle: PhaseAngle,
-  options: PhaseOptions = {},
+  options: PhaseOptions,
 ) {
   return mountStudio(host, signal, palette, angle, true, options)
 }
@@ -398,7 +406,7 @@ export function mountPhaseViewer(
   signal: AbortSignal,
   palette: Palette,
   angle: PhaseAngle,
-  options: PhaseOptions = {},
+  options: PhaseOptions,
 ) {
   return mountStudio(host, signal, palette, angle, false, options)
 }

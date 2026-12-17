@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Orbit, Pause, RotateCcw, X } from 'lucide-react'
 import type { mountPhaseViewer } from '../lib/phaseViewer'
+import { acquireSurface } from '../lib/phaseSurface'
 import { phasePosterSources, phaseViews, sculptureTitles, type PhaseAngle, type Sculpture } from '../data/exhibits'
 import { palettes, usePalette } from '../hooks/usePalette'
 
@@ -17,7 +18,8 @@ export default function PhaseViewer({ initialAngle, onClose, work = 'phase' }: P
   const [orbit, setOrbit] = useState(false)
   const [aperture, setAperture] = useState(50)
   const { palette, setPalette } = usePalette()
-  const [load, setLoad] = useState({ palette, angle: initialAngle, aperture: 50 })
+  const currentPalette = useEffectEvent(() => palette)
+  const [load, setLoad] = useState({ angle: initialAngle, aperture: 50 })
   const angle = poseId === 'free' ? load.angle : poseId
   const still = phaseViews(palette, work)[angle === 'side' ? 1 : 0]
   const loading = status === 'loading'
@@ -38,10 +40,11 @@ export default function PhaseViewer({ initialAngle, onClose, work = 'phase' }: P
     const timer = window.setTimeout(fallback, 22_000)
     async function loadModel() {
       try {
+        const display = acquireSurface(work, currentPalette(), pending.signal)
         const { mountPhaseViewer } = await import('../lib/phaseViewer')
         if (pending.signal.aborted) return
-        const mounted = mountPhaseViewer(target, pending.signal, load.palette, load.angle, {
-          work, onContextLost: fallback,
+        const mounted = mountPhaseViewer(target, pending.signal, currentPalette(), load.angle, {
+          work, display, onContextLost: fallback,
           onReady() {
             window.clearTimeout(timer)
             setStatus('ready')
@@ -83,7 +86,7 @@ export default function PhaseViewer({ initialAngle, onClose, work = 'phase' }: P
     setOrbit(false)
     setPoseId(angle)
     setStatus('loading')
-    setLoad({ palette, angle, aperture })
+    setLoad({ angle, aperture })
   }
 
   function toggleOrbit() {

@@ -4,6 +4,7 @@ import PhaseViewer from './PhaseViewer'
 import { phasePosterSources, phaseViews, sculptureTitles, type Sculpture } from '../data/exhibits'
 import { usePalette } from '../hooks/usePalette'
 import type { mountPhasePreview } from '../lib/phaseViewer'
+import { acquireSurface } from '../lib/phaseSurface'
 import { observeArtworkExposure } from '../lib/artworkExposure'
 import { useShowcaseAnchor } from '../hooks/useShowcaseAnchor'
 
@@ -127,12 +128,13 @@ export default function PhaseSculpture() {
       setStatus('fallback')
     }
     async function start(surfaceElement: HTMLElement, inputTarget: HTMLElement) {
+      const display = acquireSurface(work, current.current.palette, pending.signal)
       const { mountPhasePreview } = await import('../lib/phaseViewer')
       if (pending.signal.aborted) return
       setStatus('loading')
       const settings = current.current
       const mounted = mountPhasePreview(surfaceElement, pending.signal, settings.palette, settings.angle, {
-        work, inputTarget, motion: settings.motion, active: exposed.current && !settings.exploring, onContextLost: fallback,
+        work, display, inputTarget, motion: settings.motion, active: exposed.current && !settings.exploring, onContextLost: fallback,
         onReady: () => setStatus('ready'),
       })
       if (pending.signal.aborted || unavailable) { mounted.dispose(); return }

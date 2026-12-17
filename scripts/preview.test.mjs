@@ -456,6 +456,31 @@ try {
     await studio.locator('.phase-enter:focus').waitFor()
   }
   await studio.close()
+  // The selected model and light must not wait behind the camera download.
+  // Keep the controller pending and verify the order without a timing limit.
+  const cold = await browser.newPage({ viewport:{ width:768, height:1024 }, reducedMotion:'reduce' })
+  cold.on('pageerror', error => issues.push(error.message))
+  let releaseCamera
+  const cameraReady = new Promise(resolve => { releaseCamera = resolve })
+  await cold.route('**/phaseViewer-*.js', async route => {
+    await cameraReady
+    await route.continue()
+  })
+  await cold.goto(root + '#phase-form')
+  try {
+    await Promise.all([
+      cold.waitForRequest('**/phaseViewer-*.js'),
+      cold.waitForRequest('**/vesper-form.glb'),
+      cold.waitForRequest('**/phase-ion-studio.hdr'),
+      cold.locator('.phase-enter').click(),
+    ])
+    await cold.locator('.phase-canvas[data-state=loading] img').waitFor()
+  } finally {
+    releaseCamera()
+  }
+  await cold.locator('.phase-canvas[data-state=ready] canvas, .phase-canvas[data-state=fallback] img').waitFor()
+  if (webgl) assert.equal(await cold.locator('.phase-canvas').getAttribute('data-state'), 'ready')
+  await cold.close()
   // A delayed first flow frame must never look like a failed PNG export.
   const flow = await browser.newPage({ viewport:{ width:390, height:844 }, reducedMotion:'reduce' })
   let startFlow
