@@ -112,5 +112,7 @@ assert.equal(decoded.toString('ascii', 0, 4), 'ZPF1')
 assert.equal(decoded.readUInt32LE(8), read('media/vesper-form.glb').length)
 assert(decoded.length > decoded.readUInt32LE(8), 'Missing Phase Form refinement')
 const flowWorker = [...urls].find(path => path.startsWith('assets/fluxWorker-'))
-assert(flowWorker && html.includes(`data-flow-src="./${flowWorker}"`), 'Missing Vector Bloom worker URL')
+const painter = html.match(/data-flow-src="data:text\/javascript;charset=utf-8,([^"]+)"/)?.[1]
+assert(flowWorker && painter && decodeURIComponent(painter) === read(flowWorker).toString(), 'Mismatched initial painter')
+assert(gzipSync(html).length < 16_384, 'Keep the first HTML response small')
 console.log('Verified', urls.size, 'resources. Entry gzip:', gzipSync(read(entry)).length, 'bytes.')

@@ -528,28 +528,23 @@ try {
   direct.on('pageerror', error => issues.push(error.message))
   const files = []
   direct.on('request', req => files.push(new URL(req.url()).pathname))
-  let allowPainter
-  const painter = new Promise(resolve => { allowPainter = resolve })
-  await direct.route('**/fluxWorker-*.js', async route => {
-    await painter
-    await route.continue()
-  })
   await direct.addInitScript(() => {
     Object.defineProperty(navigator, 'connection', { configurable:true, value:{ effectiveType:'4g' } })
     window.drawsBehindDialog = 0
     const post = Worker.prototype.postMessage
     Worker.prototype.postMessage = function (data, ...args) {
+      if (data === 'connect') {
+        window.allowPainter = () => post.call(this, data, ...args)
+        return
+      }
       if ((data?.prepare || data?.w) && document.querySelector('.phase-dialog[open]')) window.drawsBehindDialog++
       return post.call(this, data, ...args)
     }
   })
   await direct.goto(root + '#phase-form', { waitUntil:'domcontentloaded' })
-  try {
-    await direct.locator('.phase-enter').click()
-    await direct.locator('.phase-dialog[open]').waitFor()
-  } finally {
-    allowPainter()
-  }
+  await direct.locator('.phase-enter').click()
+  await direct.locator('.phase-dialog[open]').waitFor()
+  await direct.evaluate(() => window.allowPainter())
   await direct.waitForFunction(() => !window.zyFlowPreview?.connected)
   await direct.locator('.phase-canvas[data-state=ready],.phase-canvas[data-state=fallback]').waitFor()
   assert.equal(await direct.evaluate(() => window.drawsBehindDialog), 0)
@@ -581,7 +576,7 @@ try {
   const home = await browser.newPage({ viewport:{ width:1440, height:900 }, reducedMotion:'no-preference' })
   const painters = []
   home.on('worker', worker => {
-    if (worker.url().includes('fluxWorker-')) painters.push(worker)
+    if (worker.url().startsWith('data:text/javascript') || worker.url().includes('fluxWorker-')) painters.push(worker)
   })
   home.on('pageerror', error => issues.push(error.message))
   await home.goto(root)
@@ -604,6 +599,21 @@ try {
   await home.locator('#gallery [data-active="flow"] .flux-field[data-painted]').waitFor()
   await home.waitForFunction(() => !document.querySelector('#gallery .showcase-ghost').firstChild)
   await home.close()
+  // If inline workers are restricted, the ordinary file must still work.
+  const restricted = await browser.newPage({ viewport:{ width:1440, height:900 }, reducedMotion:'no-preference' })
+  restricted.on('pageerror', error => issues.push(error.message))
+  await restricted.addInitScript(() => {
+    window.Worker = class extends Worker {
+      constructor(url, options) {
+        if (String(url).startsWith('data:')) throw new DOMException('Blocked', 'SecurityError')
+        super(url, options)
+      }
+    }
+  })
+  await restricted.goto(root)
+  await restricted.locator('.flux-field[data-painted=true]').waitFor()
+  assert(restricted.workers().some(worker => worker.url().includes('fluxWorker-')))
+  await restricted.close()
   // With the full stylesheet stalled, the hero should already be styled
   // and usable. The visitor's selection must survive the hand-off to React.
   const intro = await browser.newPage({ viewport:{ width:390, height:844 }, reducedMotion:'reduce' })

@@ -31,7 +31,15 @@ export default defineConfig({
         const file = Object.keys(bundle ?? {}).find(name => name.startsWith(`assets/${chunk}-`) &&
           name.endsWith('.js') && !(chunk === 'phaseWorker' && name.startsWith('assets/phaseWorker-direct-')))
         if (!file) throw new Error(`Missing ${chunk}`)
-        html = html.replace(`data-${key}-src=""`, `data-${key}-src="./${file}"`)
+        let url = `./${file}`
+        if (key === 'flow') {
+          // Keep the small initial painter out of the model download queue.
+          // Export, deep links and restricted browsers use the same file by URL.
+          const painter = bundle?.[file]
+          if (painter?.type !== 'asset') throw new Error('Missing inline painter')
+          url = 'data:text/javascript;charset=utf-8,' + encodeURIComponent(Buffer.from(painter.source).toString())
+        }
+        html = html.replace(`data-${key}-src=""`, `data-${key}-src="${url}"`)
       }
       // Queue the app and styles before the optional art requests, even
       // when a connection delivers its HTTP/2 responses one at a time.
