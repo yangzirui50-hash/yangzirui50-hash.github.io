@@ -9,7 +9,13 @@ export default function About() {
       <SectionHeader title="About" chineseTitle="关于我" />
       <div className="about-body">
         <div className="about-identity">
-          <div aria-hidden="true" className="identity-seal"><BrandGlyph /></div>
+          <div aria-hidden="true" className="identity-seal">
+            <svg viewBox="0 0 78 78" fill="none" className="identity-orbits">
+              <ellipse cx="39" cy="39" rx="46" ry="22" transform="rotate(-38 39 39)" stroke="var(--accent)" opacity=".48" />
+              <ellipse cx="39" cy="39" rx="46" ry="22" transform="rotate(-51 39 39)" stroke="var(--glint)" opacity=".32" />
+            </svg>
+            <BrandGlyph />
+          </div>
           <div>
             <h3>{profile.chineseName} <span>{profile.fullName}</span></h3>
             <p>{profile.school} · {profile.major}</p>

@@ -1,5 +1,9 @@
 .scroll-progress { position:fixed; inset:0 0 auto; z-index:30; height:3px; pointer-events:none; }
 .scroll-progress span { display:block; height:100%; background:var(--spectrum); transform-origin:left; transform:scaleX(0); }
+@supports (animation-timeline:scroll(root block)) {
+  .scroll-progress span { animation:page-progress auto linear both; animation-timeline:scroll(root block); }
+  @keyframes page-progress { to { transform:scaleX(1); } }
+}
 .skip-link { position:fixed; left:1rem; top:1rem; z-index:100; padding:12px 16px; background:var(--accent); color:#16111c; transform:translateY(-160%); }
 .skip-link:focus { transform:none; }
 @media (prefers-reduced-motion:no-preference) {

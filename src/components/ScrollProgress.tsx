@@ -26,13 +26,17 @@ export default function ScrollProgress() {
       rememberPosition()
       document.addEventListener('scrollend', rememberPosition)
     }
-    update()
-    const observer = new ResizeObserver(scheduleUpdate)
-    observer.observe(document.body)
-    window.addEventListener('scroll', scheduleUpdate, { passive: true })
-    window.addEventListener('resize', scheduleUpdate)
+    // Let the compositor track scrolling when a native timeline is available.
+    let observer: ResizeObserver | undefined
+    if (!CSS.supports('animation-timeline: scroll(root block)')) {
+      update()
+      observer = new ResizeObserver(scheduleUpdate)
+      observer.observe(document.body)
+      window.addEventListener('scroll', scheduleUpdate, { passive: true })
+      window.addEventListener('resize', scheduleUpdate)
+    }
     return () => {
-      observer.disconnect()
+      observer?.disconnect()
       document.removeEventListener('scrollend', rememberPosition)
       document.documentElement.removeAttribute('data-away-from-top')
       window.removeEventListener('scroll', scheduleUpdate)

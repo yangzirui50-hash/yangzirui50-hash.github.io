@@ -75,28 +75,42 @@ export default function PhaseSculpture() {
 
   useEffect(() => {
     const target = art.current
-    if (!target) return
-    // A direct gallery link should not fetch or compile a second artwork off screen.
+    const host = surface.current
+    if (!target || !host) return
+    // Leave the first paint to the responsive poster. Creating WebGL while
+    // the GPU is rasterizing a cold page can block the first scroll.
+    const earliest = performance.now() + 1200
+    let start = 0
+    let inView = false
+    function startWhenSettled() {
+      window.clearTimeout(start)
+      if (!inView || !exposed.current) return
+      start = window.setTimeout(() => {
+        inView = false
+        setVisited(true)
+        observer.disconnect()
+      }, Math.max(100, earliest - performance.now()))
+    }
     const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return
-      setVisited(true)
-      observer.disconnect()
-    })
+      inView = entry.isIntersecting && entry.intersectionRatio >= .4
+      startWhenSettled()
+    }, { threshold:.4 })
     observer.observe(target)
-    return () => observer.disconnect()
+    const stop = observeArtworkExposure(host, (visible, scrolling) => {
+      exposed.current = visible && !scrolling
+      controller.current?.setActive(exposed.current && !current.current.exploring)
+      startWhenSettled()
+    })
+    return () => {
+      stop()
+      observer.disconnect()
+      window.clearTimeout(start)
+    }
   }, [])
 
   useEffect(() => {
     current.current = { angle, palette, motion, exploring }
   }, [angle, palette, motion, exploring])
-
-  useEffect(() => {
-    if (!surface.current) return
-    return observeArtworkExposure(surface.current, value => {
-      exposed.current = value
-      controller.current?.setActive(value && !current.current.exploring)
-    })
-  }, [])
 
   useEffect(() => {
     const target = art.current

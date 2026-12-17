@@ -37,11 +37,15 @@
 .case-inline-link svg { color:var(--accent); }
 .case-inline-link:hover { color:var(--accent); text-decoration:underline; text-underline-offset:4px; }
 
-/* The cover and its action share one target. The adjacent action is an independent button. */
+/* The cover and its primary action share one target. Neighbouring actions are independent. */
 .case-media,.case-feature>.case-film-trigger {
-  --action-size:60px; position:relative; isolation:isolate;
-  border:1px solid var(--line); border-radius:20px; overflow:hidden; background:var(--surface);
+  --action-size:60px; --case-radius:19px; position:relative; isolation:isolate;
+  border:1px solid var(--line); border-radius:calc(var(--case-radius) + 1px); background:var(--surface);
 }
+/* Round the outside layers directly. Clipping the entire transformed stack
+   through a second rounded container forces an extra raster pass. */
+.case-gallery-link,.case-site .case-film-bar,.case-feature>.case-film-trigger .case-film-bar { border-bottom-left-radius:var(--case-radius); }
+.case-open-source,.case-gallery-link+.case-film-trigger .case-film-bar,.case-feature>.case-film-trigger .case-film-bar { border-bottom-right-radius:var(--case-radius); }
 .case-film-trigger { display:flex; flex-direction:column; width:100%; align-items:stretch; text-align:left; }
 .case-film-bar,.case-side-action {
   display:flex; align-items:center; justify-content:center; gap:10px;
@@ -51,9 +55,22 @@
 }
 .case-side-action { position:absolute; z-index:1; left:0; bottom:0; width:50%; }
 .case-media .case-film-bar { width:50%; align-self:flex-end; }
+.case-site { container-type:inline-size; }
+.case-site :is(.case-film-bar,.case-side-action) { width:calc(100% / 3); white-space:nowrap; }
 .case-site .case-film-bar { align-self:flex-start; }
-.case-site:not(:has(.case-side-action)) .case-film-bar { width:100%; border-right:0; }
-.case-site .case-side-action { left:50%; }
+.case-open-gallery { left:calc(100% / 3); border-right:1px solid var(--line); }
+.case-open-source { left:auto; right:0; }
+.case-site .case-open-source svg:last-child { margin-left:-4px; }
+.case-feature[data-project="zy-parallax"] .case-facts { margin-bottom:0; }
+.case-feature[data-project="zy-parallax"] .case-name { text-wrap:balance; }
+@container (max-width:465px) {
+  .case-site .case-verb { display:none; }
+  .case-site :is(.case-film-bar,.case-side-action) { font-size:.83rem; gap:6px; }
+}
+@container (max-width:339px) {
+  .case-site :is(.case-film-bar,.case-side-action) { font-size:.78rem; gap:4px; }
+  .case-site .case-open-source svg:last-child { display:none; }
+}
 .case-gallery-link,.case-site .case-film-bar { border-right:1px solid var(--line); color:var(--ink); background:var(--surface-raised); }
 .case-film-bar svg,.case-side-action svg { color:var(--accent); }
 .case-film-trigger:hover .case-film-bar,.case-side-action:hover { background:var(--tint); color:var(--ink); }
@@ -89,7 +106,8 @@
   .case-tags,.case-tags li { gap:4px 9px; }
   .case-edition { grid-column:2; grid-row:1; align-self:center; font-size:.73rem; gap:.4rem; }
   .case-edition::before { display:none; }
-  .case-media,.case-feature>.case-film-trigger { --action-size:49px; border-radius:15px; }
+  .case-feature[data-project="zy-parallax"] .case-edition { gap:5px; }
+  .case-media,.case-feature>.case-film-trigger { --action-size:49px; --case-radius:14px; }
   .case-facts { margin:0 0 4px; padding:0; border:0; gap:10px; }
   .case-facts>div { gap:9px; }
   .case-links { gap:2px 16px; }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Orbit, Pause, RotateCcw, X } from 'lucide-react'
 import type { mountPhaseViewer } from '../lib/phaseViewer'
 import { phaseViews, sculptureTitles, type PhaseAngle, type Sculpture } from '../data/exhibits'
@@ -122,7 +122,6 @@ export default function PhaseViewer({ initialAngle, onClose, work = 'phase' }: P
       </div>
       {work === 'iris' && status === 'ready' && <label className="phase-aperture">层间距
         <input type="range" className="art-range" min={0} max={100} value={aperture} aria-valuetext={aperture + '%'}
-          style={{ '--level':aperture + '%' } as CSSProperties}
           onChange={e => { setAperture(e.target.valueAsNumber); viewer.current?.setAperture(e.target.valueAsNumber) }} />
         <output>{aperture}%</output></label>}
     </div>

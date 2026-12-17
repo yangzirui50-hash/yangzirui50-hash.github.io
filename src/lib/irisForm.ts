@@ -158,6 +158,9 @@ void main() {
 `
 
 
+// The two views have independent uniforms but exactly the same immutable mesh.
+let pattern: BufferGeometry | undefined
+let instances = 0
 export function createIris(palette: Palette) {
   const uniforms = {
     solar: { value: palette === 'solar' ? 1 : 0 },
@@ -166,6 +169,15 @@ export function createIris(palette: Palette) {
   }
   const group = new Group()
   const material = new ShaderMaterial({ vertexShader, fragmentShader, uniforms, side: DoubleSide })
-  group.add(new Mesh(flutes(), material))
-  return { group, uniforms }
+  pattern ??= flutes()
+  group.add(new Mesh(pattern, material))
+  instances++
+  function dispose() {
+    material.dispose()
+    if (--instances === 0) {
+      pattern?.dispose()
+      pattern = undefined
+    }
+  }
+  return { group, uniforms, dispose }
 }

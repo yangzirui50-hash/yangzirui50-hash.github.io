@@ -12,12 +12,12 @@
 | [Vector Bloom](https://yangzirui50-hash.github.io/#gallery-flow) | 选择涡旋、星环或双翼，用拖动或方向键改变涡旋中心。进入沉浸模式可拖动时间轴，保存高清 PNG 或分享[定格画面](https://yangzirui50-hash.github.io/#gallery-flow?shape=wings&color=solar&strength=94&t=13.2&x=0.4&y=0.5&spin=-0.96)。 |
 | [折面光场](https://yangzirui50-hash.github.io/#gallery-fold) | 切换雕塑和视角，拖动分界线对照离子紫与日冕橙两种光色。 |
 | [印次之间](https://yangzirui50-hash.github.io/#gallery-mtg) | 拖动分界线比较同名卡的两个版本。在上方切换栏右滑，直接在画廊内横屏播放 48 秒短片《藏于光中》。左滑回到对照时保留分界位置。 |
-| 精选项目 | [MTG Vault](https://yangzirui50-hash.github.io/#mtg-vault) 提供 45 秒速览和四张卡的示例账本，在“比较版本”中可直接拖动卡面。[项目案例](https://yangzirui50-hash.github.io/projects/mtg-vault/) 展示四部短片、补录收据试算、工程证据与项目 PDF。[ZY Parallax](https://yangzirui50-hash.github.io/#zy-parallax) 介绍创作思路和实现，并链接至作品与源码。 |
+| 精选项目 | [MTG Vault](https://yangzirui50-hash.github.io/#mtg-vault) 提供 45 秒速览和四张卡的示例账本，在“比较版本”中可直接拖动卡面。[项目案例](https://yangzirui50-hash.github.io/projects/mtg-vault/) 展示四部短片、补录收据试算、工程证据与项目 PDF。[ZY Parallax](https://yangzirui50-hash.github.io/#zy-parallax) 用电脑首页、平板画廊和手机项目页展示整站设计，介绍响应式布局、三维渲染和自动发布流程。封面直达首页，另有交互画廊和 GitHub 源码入口。 |
 | [能力与工具](https://yangzirui50-hash.github.io/#capabilities) | 按交互与前端开发、生成视觉与实时图形、影像设计与制作分组，展开查看简要用途和对应作品。 |
 
 按 `Ctrl / ⌘ + K` 或 `/` 搜索作品和工具。目录支持左右方向键与 Home、End。画廊与精选项目可以单独暂停，自动播放时每 8 秒切换一次。作品链接可直接定位到对应展项。Dragon Universe 只预留手动浏览入口。
 
-网站会记住手动选择的主题，遵循系统的减少动态效果设置。三维渲染不可用时，可以浏览正侧面静帧，或在展台中重试。视频在打开演示后才加载。
+网站会记住手动选择的主题，遵循系统的减少动态效果设置。滚动时保留作品当前画面，停稳后恢复视口内的播放。首页和三维展台复用 WebGL 画布。三维渲染不可用时，可以浏览正侧面静帧，或在展台中重试。视频在打开演示后才加载。
 
 分享链接把画廊参数放在 `#` 后，由浏览器在本地还原。流场链接会暂停在指定时刻，采用分享者的配色，保留访客原来的主题偏好。不同屏幕会按可用画幅重新构图。需要固定构图时可保存 PNG。
 
@@ -38,6 +38,7 @@ npm run dev
 - `public/projects/mtg-vault/` 是独立静态案例页。速览在窄屏竖持设备上使用竖版，点击播放前不加载视频。用 `#brief`、`#story`、`#lesson` 或 `#gallery` 直达影片，`#demo` 直达收据试算，`#engineering` 查看重复同步、写入冲突和备份恢复的测试记录。试算仅使用固定样例，不连接个人账本。
 - 工程验证数字来自 MTG Vault 演示仓库 2026 年 12 月 14 日的检查记录。直接运行依赖由 24 项降至 6 项，26 个回归脚本通过，恢复测试另计 8 组。首屏数据仅衡量 534 张持仓样本的未压缩响应体积。更新数字时同时复核页面和项目单页。
 - `src/data/exhibits.ts` 管理展项锚点、图像尺寸、替代文字及旧链接映射。
+- ZY Parallax 封面使用两套配色的实站截图。更新 `parallaxViews` 时，分别截取电脑首页、平板画廊与手机项目页，保留同一主题的配色和画幅。
 - `src/data/skills.ts` 按领域维护工具、简要用途及学习状态。站内索引读取同一份数据。
 - `src/lib/irisForm.ts` 生成曲面与着色器，`src/lib/phaseViewer.ts` 负责 Three.js 展台、灯光、交互和资源释放。
 - `src/components/FluxField.tsx` 负责流场绘制、遮挡、指针操作和导出。`src/lib/galleryLinks.ts` 读写分享参数。

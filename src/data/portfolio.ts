@@ -58,6 +58,8 @@ export const portfolioFile = {
   download: 'Zane-Yang-Portfolio.pdf',
 }
 
+export const portfolioSource = 'https://github.com/yangzirui50-hash/yangzirui50-hash.github.io'
+
 // Stable practice areas, not a project list. Individual projects live in Projects only.
 export const practiceAreas = [
   { id: '01', title: '软件工程与系统构建' },
@@ -82,20 +84,16 @@ export const projects: Project[] = [
     id: 'zy-parallax',
     title: 'ZY Parallax',
     chineseTitle: '个人作品集网站',
-    description: '将独立软件与实时生成艺术收进同一个作品集。在首页移动光线，观察金属曲壳的起伏，再到画廊拖动涡旋，改变流线的方向。',
+    description: '我独立设计并开发了这个作品集网站。精选项目介绍软件的设计与实现，交互画廊让访客直接体验三维作品与生成艺术。',
     status: '已上线',
     visual: 'site',
-    tags: ['React', 'TypeScript', 'Three.js', 'GitHub Pages'],
-    links: [
-      {
-        label: '查看源码',
-        href: 'https://github.com/yangzirui50-hash/yangzirui50-hash.github.io',
-      },
-    ],
+    tags: ['React', 'TypeScript', 'Three.js', 'Canvas', 'Vite'],
+    links: [],
     caseStudy: {
-      summary: '在个人作品集里操控三维雕塑与实时流场。',
-      problem: '静态截图很难呈现流线的运动和曲面随光线变化的细节。',
-      outcome: '用 Canvas 和 Three.js 实时绘制，让访客改变涡旋、调节曲面间距，还能分享定格画面。',
+      summary: '你正在浏览的个人作品集网站，收录软件项目和实时生成艺术。',
+      problem: '手机屏幕有限，怎样讲清项目细节，又给作品留足交互空间？',
+      outcome: '项目先读摘要，画廊先看作品。两者共用响应式轮播，三维场景按需加载、离屏暂停。',
+      verification: 'GitHub Actions 在三种屏宽下测试关键交互，通过后自动发布到 GitHub Pages。',
     },
   },
   {

@@ -1,5 +1,3 @@
-import { useId } from 'react'
-
 // A small number of SVG paths instead of a second continuous render loop.
 // Group the stars by brightness and keep the sky deterministic between renders.
 function points(group: number) {
@@ -20,19 +18,11 @@ const arcs = [
   'M450 77 C708 -17 1623 330 1508 483 C1423 593 635 435 561 200',
 ]
 export default function OrbitTrace() {
-  const id = useId()
   return <svg className="orbit-trace" viewBox="0 0 1600 600" preserveAspectRatio="none" aria-hidden="true">
-    <defs>
-      <linearGradient id={id} x1="0" y1="0" x2="1" y2=".36">
-        <stop offset="0" stopColor="var(--signal-secondary)" stopOpacity="0" />
-        <stop offset=".38" stopColor="var(--signal)" stopOpacity=".65" />
-        <stop offset=".58" stopColor="var(--tip)" stopOpacity=".95" />
-        <stop offset="1" stopColor="var(--glint)" stopOpacity=".5" />
-      </linearGradient>
-    </defs>
-    <g fill="none" stroke={'url(#' + id + ')'}>
+    <g fill="none">
       {arcs.map((d,i) => <path key={i} d={d} strokeWidth={i === 1 ? 1.3 : .85}
-        opacity={[.55, .4, .29][i]} strokeDasharray={i === 1 ? '1 6' : undefined} />)}
+        stroke={['var(--tip)','var(--glint)','var(--signal)'][i]}
+        opacity={[.36, .28, .22][i]} strokeDasharray={i === 1 ? '1 6' : undefined} />)}
     </g>
     <g className="orbit-dust" fill="none" strokeLinecap="round">
       {dust.map((d,i) => <path key={i} d={d} strokeWidth={[1.15, 1.7, 2.3][i]} opacity={[.29,.56,.85][i]}

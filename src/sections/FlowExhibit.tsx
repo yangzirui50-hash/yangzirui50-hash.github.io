@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowUpRight, Camera, Check, ChevronDown, Expand, Move, Pause, Play, RotateCcw, Settings2, X } from 'lucide-react'
 import ShareLink from '../components/ShareLink'
@@ -28,7 +28,7 @@ function FlowControls({ settings, id }: { settings: Settings; id?: string }) {
             <path d={contours[id]} />
           </svg>{label}</button>)}
     </div>
-    <div className="vg-intensity" style={{ '--level':percent + '%' } as CSSProperties}>
+    <div className="vg-intensity">
       <label htmlFor={uid}>涡旋强度</label>
       <input id={uid} type="range" className="art-range" min="0" max="100" step="1" value={percent}
         aria-valuetext={percent + '%'} onChange={event => setStrength(Number(event.target.value) / 100)} />
@@ -92,7 +92,6 @@ export default function FlowExhibit({ settings }: { settings: Settings }) {
     if (input.valueAsNumber === value && readout.current.value === text) return
     if (value > Number(input.max)) input.max = String(Math.ceil(value / 60) * 60)
     input.value = String(value)
-    input.style.setProperty('--level', 100 * value / Number(input.max) + '%')
     input.setAttribute('aria-valuetext', text)
     readout.current.value = text
   }

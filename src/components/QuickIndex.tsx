@@ -16,7 +16,8 @@ type Entry = { title: string; area: string; anchor: string; fragment?: string; t
 
 const entries: Entry[] = [
   ...projects.filter(item => !item.reserved).map(item => ({
-    title: item.title, area: '项目', anchor: item.id, aliases: item.chineseTitle.split(' · '), terms: item.tags.join(' '), Icon: FolderOpen,
+    title: item.title, area: '项目', anchor: item.id, aliases: item.chineseTitle.split(' · '),
+    terms: [...item.tags, item.caseStudy?.verification].join(' '), Icon: FolderOpen,
   })),
   ...getExhibits('ion').map(({ id, label }) => ({
     title: label, area: '画廊', anchor: galleryAnchors[id], terms: hints[id] ?? '', Icon: Eclipse,

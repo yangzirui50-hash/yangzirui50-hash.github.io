@@ -42,18 +42,17 @@ body:has(dialog[open]) { overflow:hidden; }
 dialog { margin:auto; }
 input.art-range { cursor:ew-resize; }
 @media (forced-colors:none) {
-  input.art-range {
-    appearance:none; border:0;
-    background:linear-gradient(90deg, transparent var(--level,0%),var(--edge) var(--level,0%)) center/100% 4px no-repeat,
-      var(--spectrum) center/100% 4px no-repeat;
-  }
+  /* Only the thumb moves. Keep the spectrum fixed while dragging or seeking. */
+  input.art-range { appearance:none; border:0; background:none; }
+  input.art-range::-webkit-slider-runnable-track { height:4px; background:var(--spectrum); }
+  input.art-range::-moz-range-track { height:4px; background:var(--spectrum); }
   input.art-range::-webkit-slider-thumb {
-    appearance:none; border:3px solid var(--surface); width:19px; height:19px; border-radius:50%;
-    background:var(--light-button); box-shadow:0 0 0 1px var(--accent);
+    appearance:none; border:2px solid var(--paper); width:18px; height:18px; margin-top:-7px;
+    border-radius:50%; background:var(--light-button);
   }
   input.art-range::-moz-range-thumb {
-    border:3px solid var(--surface); width:13px; height:13px; border-radius:50%;
-    background:var(--light-button); box-shadow:0 0 0 1px var(--accent);
+    border:2px solid var(--paper); width:14px; height:14px; border-radius:50%;
+    background:var(--light-button);
   }
 }
 dialog::backdrop { background:#040409cd; backdrop-filter:blur(12px); }

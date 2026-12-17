@@ -61,7 +61,6 @@ export default function ShowcaseCarousel<Id extends string>({
   const [playback, setPlayback] = useState(() => !window.matchMedia(reducedMotion).matches)
   const [playedLinkVersion, setPlayedLinkVersion] = useState(0)
   const [visible, setVisible] = useState(false)
-  const [available, setAvailable] = useState(false)
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   const [touching, setTouching] = useState(false)
@@ -69,7 +68,7 @@ export default function ShowcaseCarousel<Id extends string>({
   const selectableCount = items.filter(item => item.autoplay !== false).length
   const manualOnly = items[index]?.autoplay === false
   const autoplay = playback && playedLinkVersion === deepLinkVersion
-  const running = autoplay && !manualOnly && visible && available && !hovered && !focused && !touching && selectableCount > 1
+  const running = autoplay && !manualOnly && visible && !hovered && !focused && !touching && selectableCount > 1
 
   // Scroll only the directory. A deep link or an automatic change must never
   // move the page, even when the carousel is below the current viewport.
@@ -98,12 +97,13 @@ export default function ShowcaseCarousel<Id extends string>({
       setReduced(media.matches)
       if (media.matches) setPlayback(false)
     }
-    const stopExposure = stage.current && observeArtworkExposure(stage.current, setAvailable)
     media.addEventListener('change', onMotion)
+    let available = false
     let frame = 0
     const header = document.querySelector('.site-header')
     const updateStage = () => {
       frame = 0
+      if (!available) return
       const rect = stage.current?.getBoundingClientRect()
       if (!rect) return
       const viewport = window.innerHeight
@@ -115,15 +115,19 @@ export default function ShowcaseCarousel<Id extends string>({
     const scheduleStage = () => {
       if (!frame) frame = window.requestAnimationFrame(updateStage)
     }
+    // Wait for the reader to settle before measuring or starting the timer.
+    // Both carousels used to read layout on every single scroll frame.
+    const stopExposure = stage.current && observeArtworkExposure(stage.current, (exposed, scrolling) => {
+      available = exposed && !scrolling
+      if (available) scheduleStage()
+      else setVisible(false)
+    })
     const observer = new ResizeObserver(scheduleStage)
     if (stage.current) observer.observe(stage.current)
-    window.addEventListener('scroll', scheduleStage, { passive: true })
     window.addEventListener('resize', scheduleStage)
-    scheduleStage()
     return () => {
       observer.disconnect()
       window.cancelAnimationFrame(frame)
-      window.removeEventListener('scroll', scheduleStage)
       window.removeEventListener('resize', scheduleStage)
       stopExposure?.()
       media.removeEventListener('change', onMotion)

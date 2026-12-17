@@ -1,12 +1,11 @@
 import { useRef, useState } from 'react'
-import { ArrowUpRight, BookOpen, Github, Play, Sparkles } from 'lucide-react'
+import { ArrowUpRight, BookOpen, GalleryHorizontal, Github, House, Play } from 'lucide-react'
 import ShowcaseCarousel from '../components/ShowcaseCarousel'
 import ProjectVisual from '../components/ProjectVisual'
 import VaultCaseLink from '../components/VaultCaseLink'
 import { parallaxViews } from '../data/exhibits'
 import { mtg } from '../data/mtg'
-import { projects } from '../data/portfolio'
-import type { Project } from '../data/portfolio'
+import { portfolioSource, projects, type Project } from '../data/portfolio'
 import { usePalette } from '../hooks/usePalette'
 import { useShowcaseAnchor } from '../hooks/useShowcaseAnchor'
 import VaultViewer, { type VaultMode } from './VaultViewer'
@@ -36,6 +35,36 @@ function VaultPreview({ open }: { open: (mode: VaultMode) => void }) {
   )
 }
 
+function SitePreview() {
+  const { palette } = usePalette()
+  const screens = parallaxViews[palette]
+  return (
+    <div className="case-media case-site">
+      <a href="#top" className="case-film-trigger case-site-link" aria-label="浏览网站首页">
+        <ProjectVisual scene="site">
+          <span className="case-laptop">
+            <img src={screens.desktop} width="1147" height="645" loading="lazy" decoding="async" alt="电脑端首页" />
+          </span>
+          <span className="case-tablet">
+            <img src={screens.tablet} width="576" height="768" loading="lazy" decoding="async" alt="平板端交互画廊" />
+          </span>
+          <span className="case-phone">
+            <img src={screens.phone} width="293" height="597" loading="lazy" decoding="async" alt="手机端精选项目" />
+          </span>
+        </ProjectVisual>
+        <span className="case-film-bar"><House size={17} aria-hidden="true" /><span><span className="case-verb">浏览</span>网站首页</span></span>
+      </a>
+      <a className="case-side-action case-open-gallery" href="#gallery" aria-label="探索交互画廊">
+        <GalleryHorizontal size={17} aria-hidden="true" /><span><span className="case-verb">探索</span>交互画廊</span>
+      </a>
+      <a className="case-side-action case-open-source" href={portfolioSource} target="_blank" rel="noopener noreferrer"
+        aria-label="查看项目源码（在新标签页打开 GitHub）">
+        <Github size={16} aria-hidden="true" /><span><span className="case-verb">查看</span>项目源码</span><ArrowUpRight size={14} aria-hidden="true" />
+      </a>
+    </div>
+  )
+}
+
 function ProjectImage({ preview }: { preview: NonNullable<Project['preview']> }) {
   const picture = <span className="case-overview-preview">
     <img src={preview.src} alt={preview.alt} width={preview.width} height={preview.height} loading="lazy" decoding="async" />
@@ -51,16 +80,13 @@ function ProjectImage({ preview }: { preview: NonNullable<Project['preview']> })
 }
 
 export default function Projects() {
-  const { palette } = usePalette()
-  const sitePreview = parallaxViews[palette]
   const opener = useRef<HTMLElement | null>(null)
   const [viewer, setViewer] = useState<VaultMode | null>(null)
   const [activeId, select, deepLinkVersion] = useShowcaseAnchor('projects', anchors, mtg.id)
   const current = projects.find(project => project.id === activeId) ?? projects[0]
   const isVault = current.id === mtg.id
   const isParallax = current.id === 'zy-parallax'
-  const source = isParallax ? current.links.find(link => link.href.startsWith('https://github.com/')) : undefined
-  const related = isParallax ? [{ label: '探索折面光场', href: '#gallery-fold' }, ...current.links.filter(link => link !== source)] : current.links
+  const related = current.links
   const reserved = isReserved(current)
   const hasMedia = isVault || isParallax || reserved || Boolean(current.preview)
   const titleId = isVault ? 'mtg-title' : `${current.id}-title`
@@ -80,7 +106,7 @@ export default function Projects() {
           data-text-only={!hasMedia || undefined}>
           <div className="case-feature-copy">
             <p className="case-edition">
-              {isVault ? '个人软件项目' : isParallax ? <>独立开发 <span aria-hidden="true">/</span> {current.status}</> : current.status}
+              {isVault ? '个人软件项目' : isParallax ? <>独立设计与开发 <span aria-hidden="true">/</span> {current.status}</> : current.status}
             </p>
             <h3 id={titleId}>{current.title}</h3>
             {(current.caseStudy || current.chineseTitle) && <p className="case-name">{current.caseStudy?.summary ?? current.chineseTitle}</p>}
@@ -92,18 +118,7 @@ export default function Projects() {
           {isVault ? <VaultPreview open={openViewer} /> : reserved ? (
             <div className="case-reserved-preview" aria-hidden="true" />
           ) : isParallax ? (
-            <div className="case-media case-site">
-              <a href="#gallery-flow" className="case-film-trigger case-site-link" aria-label="体验作品 · Vector Bloom">
-                <ProjectVisual scene={palette}><span className="case-site-preview">
-                  <img src={sitePreview.src} width={sitePreview.width} height={sitePreview.height}
-                    alt={sitePreview.alt} loading="lazy" decoding="async" />
-                </span></ProjectVisual>
-                <span className="case-film-bar"><Sparkles size={17} aria-hidden="true" />体验作品</span>
-              </a>
-              {source && <a className="case-side-action" href={source.href} target="_blank" rel="noreferrer">
-                <Github size={16} aria-hidden="true" />{source.label}<ArrowUpRight size={14} aria-hidden="true" />
-              </a>}
-            </div>
+            <SitePreview />
           ) : current.preview ? <ProjectImage preview={current.preview} /> : null}
           {!reserved && (current.caseStudy || related.length > 0) && (
             <div className="case-details">

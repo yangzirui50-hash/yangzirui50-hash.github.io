@@ -4,6 +4,19 @@ type Listener = (foreground: Element | null) => void
 const listeners = new Set<Listener>()
 let foreground: Element | null = null
 let observer: MutationObserver | undefined
+let scrollTimer = 0
+
+// A motionless page and a scrolling page can expose exactly the same art.
+// Notify only at the edges of a scroll, including on engines without scrollend.
+function onScroll() {
+  const starting = !scrollTimer
+  window.clearTimeout(scrollTimer)
+  scrollTimer = window.setTimeout(() => {
+    scrollTimer = 0
+    listeners.forEach(listener => listener(foreground))
+  }, 120)
+  if (starting) listeners.forEach(listener => listener(foreground))
+}
 
 function refresh() {
   const dialog = document.activeElement?.closest('dialog[open]') ?? document.querySelector('dialog[open]')
@@ -11,13 +24,16 @@ function refresh() {
   listeners.forEach(listener => listener(foreground))
 }
 
-export function observeArtworkExposure(artwork: HTMLElement, change: (exposed: boolean) => void) {
+export function observeArtworkExposure(artwork: HTMLElement, change: (exposed: boolean, scrolling: boolean) => void) {
   let previous: boolean | undefined
+  let moving = false
   function update(view: Element | null) {
     const exposed = !document.hidden && (!view || view.contains(artwork))
-    if (exposed !== previous) {
+    const scrolling = !view && !!scrollTimer
+    if (exposed !== previous || moving !== scrolling) {
       previous = exposed
-      change(exposed)
+      moving = scrolling
+      change(exposed, scrolling)
     }
   }
   if (!observer) {
@@ -29,6 +45,7 @@ export function observeArtworkExposure(artwork: HTMLElement, change: (exposed: b
     observer.observe(document.body, { childList:true, subtree:true, attributes:true, attributeFilter:['open'] })
     document.addEventListener('fullscreenchange', refresh)
     document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('scroll', onScroll, { passive:true })
     refresh()
   }
   listeners.add(update)
@@ -41,5 +58,8 @@ export function observeArtworkExposure(artwork: HTMLElement, change: (exposed: b
     foreground = null
     document.removeEventListener('fullscreenchange', refresh)
     document.removeEventListener('visibilitychange', refresh)
+    window.removeEventListener('scroll', onScroll)
+    window.clearTimeout(scrollTimer)
+    scrollTimer = 0
   }
 }

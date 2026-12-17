@@ -84,6 +84,30 @@ function releaseModel(model: Group) {
   textures.forEach((texture) => texture.dispose())
 }
 
+// The hero and a modal studio are mutually exclusive. Move a single canvas
+// between their hosts instead of blocking the click on a second GL context.
+// The dialog can also be the first (or only) consumer on a direct visit.
+let surface: { renderer: WebGLRenderer; users: number } | undefined
+function acquireSurface() {
+  if (!surface || surface.renderer.getContext().isContextLost()) {
+    const renderer = new WebGLRenderer({ alpha:true, antialias:true, powerPreference:'low-power' })
+    renderer.toneMapping = AgXToneMapping
+    renderer.setClearColor(0x000000, 0)
+    surface = { renderer, users:0 }
+  }
+  const current = surface
+  current.users++
+  return {
+    renderer:current.renderer,
+    release() {
+      if (--current.users) return
+      if (surface === current) surface = undefined
+      current.renderer.dispose()
+      if (!current.renderer.getContext().isContextLost()) current.renderer.forceContextLoss()
+    },
+  }
+}
+
 function studioPose(angle: PhaseAngle, iris: boolean) {
   const pose = iris ? {
     direction: angle === 'front' ? [0, 0, 1] : [-.84, .28, .55],
@@ -111,7 +135,7 @@ async function mountStudio(
 ) {
   const iris = options.work === 'iris' ? createIris(initialPalette) : null
   let model: Group
-  let renderer: WebGLRenderer
+  let display: ReturnType<typeof acquireSurface>
   let initialStudio: DataTexture | undefined
   if (iris) model = iris.group
   else {
@@ -127,25 +151,30 @@ async function mountStudio(
   }
   try {
     signal.throwIfAborted()
-    renderer = new WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' })
+    display = acquireSurface()
   } catch (error) {
     initialStudio?.dispose()
-    releaseModel(model)
+    if (iris) iris.dispose()
+    else releaseModel(model)
     throw error
   }
 
-  renderer.toneMapping = AgXToneMapping
-  renderer.toneMappingExposure = 1
-  renderer.setClearColor(0x000000, 0)
+  const { renderer } = display
   const canvas = renderer.domElement
   canvas.style.display = 'block'
   canvas.style.width = canvas.style.height = '100%'
-  if (preview) {
-    canvas.style.pointerEvents = 'none'
-    canvas.setAttribute('aria-hidden', 'true')
-  } else {
-    canvas.setAttribute('role', 'img')
-    canvas.setAttribute('aria-label', '三维雕塑，拖动旋转，滚轮或双指缩放')
+  function attach() {
+    canvas.style.pointerEvents = preview ? 'none' : 'auto'
+    if (preview) {
+      canvas.setAttribute('aria-hidden', 'true')
+      canvas.removeAttribute('role')
+      canvas.removeAttribute('aria-label')
+    } else {
+      canvas.removeAttribute('aria-hidden')
+      canvas.setAttribute('role', 'img')
+      canvas.setAttribute('aria-label', '三维雕塑，拖动旋转，滚轮或双指缩放')
+    }
+    host.appendChild(canvas)
   }
 
   const scene = new Scene()
@@ -244,6 +273,8 @@ async function mountStudio(
   let visible = false
   let frame = 0,
     last = 0,
+    lastPaint = -Infinity,
+    interactiveUntil = 0,
     phase = 0
   let targetX = 0,
     targetY = 0,
@@ -301,14 +332,17 @@ async function mountStudio(
   function tick(now: number) {
     frame = 0
     if (disposed || !visible || !active || document.hidden) return
-    if (last && now - last < 1000 / 30 - 1) {
+    // Follow direct manipulation more closely than the quiet idle rotation.
+    const interval = transitioning || now < interactiveUntil ? 1000 / 60 : 1000 / 30
+    if (now - lastPaint < interval - 1) {
       schedule()
       return
     }
-    if (resizeNeeded && !updateSize()) return
+    if ((resizeNeeded || canvas.parentElement !== host) && !updateSize()) return
     const dt = last ? Math.min(0.08, (now - last) / 1000) : 0
     const ease = 1 - Math.exp(-8.5 * (dt || 1 / 30))
     last = now
+    lastPaint = now
     if (running && controls) controls.update(dt)
     else if (running) {
       phase += dt * 0.36
@@ -361,7 +395,7 @@ async function mountStudio(
     glint.color.setHex(palette === 'ion' ? 0xcceaff : 0xffe3b0)
     glint.intensity = glintAmount * glintDistance * glintDistance * 0.87
     renderer.render(scene, camera)
-    if (!canvas.isConnected) host.appendChild(canvas)
+    if (canvas.parentElement !== host) attach()
     if (running || transitioning || lightingMoves || glintMoves || aimPending) schedule()
     else last = 0
   }
@@ -377,6 +411,7 @@ async function mountStudio(
       1 - (2 * (event.clientY - art.top)) / art.height,
     )
     hover = aimPending = true
+    interactiveUntil = performance.now() + 240
     schedule()
   }
   function recenterLight() {
@@ -390,6 +425,7 @@ async function mountStudio(
   }
   function orbitChanged() {
     aimPending = hover
+    if (!running) interactiveUntil = performance.now() + 240
     schedule()
   }
   function takeControl() {
@@ -399,7 +435,7 @@ async function mountStudio(
   }
   // A sliver of the preview can sit behind the sticky header even after
   // navigating to the gallery. Stop rendering before it leaves the screen.
-  const threshold = preview ? 0.15 : 0
+  const threshold = preview ? 0.4 : 0
   const visibility = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting && entry.intersectionRatio >= threshold
     syncActivity()
@@ -426,11 +462,11 @@ async function mountStudio(
     controls?.removeEventListener('start', takeControl)
     controls?.dispose()
     glint.dispose()
-    releaseModel(model)
+    if (iris) iris.dispose()
+    else releaseModel(model)
     studios.forEach((texture) => texture.dispose())
-    renderer.dispose()
-    if (!renderer.getContext().isContextLost()) renderer.forceContextLoss()
-    canvas.remove()
+    if (canvas.parentElement === host) canvas.remove()
+    display.release()
   }
   function onContextLost(event: Event) {
     event.preventDefault()

@@ -49,6 +49,7 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
   let frontDepth = new Float32Array(0)
   let laneLight = new Float32Array(0)
   let lightRidge = new Float32Array(0)
+  let curves = new Float64Array(0)
   let depthContrast = 0
   let depthWidth = 1,
     depthHeight = 1,
@@ -57,8 +58,12 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
   let background: CanvasGradient
   let frame = 0,
     last = 0,
+    lastPaint = -Infinity,
+    dirty = true,
+    scrolling = false,
     elapsed = 0,
     visible = false,
+    nearby = false,
     inFrame = false,
     exposed = true,
     disposed = false
@@ -108,9 +113,11 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
   function resize() {
     const bounds = canvas.getBoundingClientRect()
     if (bounds.width < 2 || bounds.height < 2) return
+    const density = Math.min(window.devicePixelRatio || 1, 1.65, Math.sqrt(1450000 / (bounds.width * bounds.height)))
+    if (bounds.width === w && bounds.height === h && density === ratio) return
     w = bounds.width
     h = bounds.height
-    ratio = Math.min(window.devicePixelRatio || 1, 1.65, Math.sqrt(1450000 / (w * h)))
+    ratio = density
     delete canvas.dataset.painted
     canvas.width = Math.round(w * ratio)
     canvas.height = Math.round(h * ratio)
@@ -124,6 +131,7 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
     frontDepth = new Float32Array(depthWidth * depthHeight)
     laneLight = new Float32Array(lanes)
     lightRidge = new Float32Array(lanes)
+    curves = new Float64Array(lanes * 3)
     for (let i = 0; i < lanes; i++) {
       const u = i / (lanes - 1)
       const wave = 0.5 + 0.5 * Math.cos(u * 22 + 0.6)
@@ -131,6 +139,12 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
       // These two continuous strands identify the same folds all the way around the loop.
       const ridgeDistance = Math.min(Math.abs(u - 0.16), Math.abs(u - 0.84))
       lightRidge[i] = Math.exp(-(ridgeDistance * ridgeDistance) / 0.00013)
+      // Split sin(lane + phase) into two products. The lane terms do not
+      // change between frames, even for a high-strength vortex.
+      const v = 2 * u - 1
+      curves[i * 3] = 0.057 * Math.sin(Math.PI * v)
+      curves[i * 3 + 1] = 0.018 * (1 - v * v) * Math.sin(5.5 * v)
+      curves[i * 3 + 2] = 0.018 * (1 - v * v) * Math.cos(5.5 * v)
     }
     paintSetup()
     invalidate()
@@ -181,11 +195,13 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
       }
       const ca = Math.cos(curl), sa = Math.sin(curl)
       const spread = width * (0.84 + 0.38 * strength)
+      const bendWave = Math.sin(2 * t + 0.59 * phase)
+      const flutterX = Math.cos(3 * t + phase), flutterY = Math.sin(3 * t + phase)
       for (let i = 0; i < lanes; i++) {
         const u = (2 * i) / (lanes - 1) - 1
         const r = u * spread
-        const bend = Math.sin(Math.PI * u) * 0.057 * Math.sin(2 * t + 0.59 * phase)
-        const flutter = 0.018 * Math.sin(5.5 * u + 3 * t + phase) * (1 - u * u)
+        const bend = curves[i * 3] * bendWave
+        const flutter = curves[i * 3 + 1] * flutterX + curves[i * 3 + 2] * flutterY
         const x = cx + r * (ca * c - 0.39 * sa * s) + flutter * c
         const y = cy + r * (ca * s + 0.92 * sa) + bend + flutter * s
         const z = cz + r * (0.72 * sa - 0.38 * ca * s)
@@ -494,19 +510,28 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
     ctx.globalCompositeOperation = 'source-over'
     if (!canvas.dataset.painted) canvas.dataset.painted = 'true'
   }
+  function canPaint() {
+    // A direct project link puts the gallery just above the viewport. Prepare
+    // its first still at rest so the first scroll doesn't also start Canvas.
+    const firstStill = nearby && !scrolling && lastPaint === -Infinity
+    return !disposed && w > 1 && h > 1 && exposed && !document.hidden && (visible || firstStill)
+  }
   function tick(now: number) {
     frame = 0
-    if (disposed || !visible || !exposed || document.hidden) {
+    if (!canPaint()) {
       last = 0
       return
     }
-    // A narrow glimpse below the hero only needs a still. Reuse the live
-    // renderer for that frame instead of fetching a separate poster.
-    const animate = options.running && inFrame
-    if (animate && last && now - last < 31) {
+    const animate = options.running && inFrame && !scrolling
+    // A paused drag still needs a budget. Only paint the latest input, and
+    // never use the simulation clock to decide when a still can be redrawn.
+    const interval = dirty || (pointer !== null && moved) ? 1000 / 60 : 1000 / 30
+    if (now - lastPaint < interval - 1) {
       frame = requestAnimationFrame(tick)
       return
     }
+    lastPaint = now
+    dirty = false
     const dt = animate && last ? Math.min((now - last) / 1000, 0.075) : 0
     last = animate ? now : 0
     elapsed += dt * (.21 + options.strength * .13) / .288
@@ -516,39 +541,44 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
     options.onTime?.(elapsed)
     if (animate) frame = requestAnimationFrame(tick)
   }
+  function schedule() {
+    if (!frame && canPaint()) frame = requestAnimationFrame(tick)
+  }
   function invalidate() {
-    if (!frame && !disposed && visible && exposed && !document.hidden) frame = requestAnimationFrame(tick)
+    dirty = true
+    schedule()
   }
   function activity() {
-    if (!visible || !exposed || document.hidden) {
+    // Keep the last image during a scroll. A newly visible or resized canvas
+    // can still paint once, even if the visitor hasn't stopped scrolling yet.
+    if (!canPaint() || (!dirty && (!options.running || scrolling || !inFrame))) {
       if (frame) cancelAnimationFrame(frame)
       frame = 0
       last = 0
-    } else invalidate()
+    } else schedule()
   }
   function pointerDown(e: PointerEvent) {
     if (options.interactive === false || !e.isPrimary || e.button !== 0) return
-    const b = canvas.getBoundingClientRect()
     pointer = e.pointerId
     pointerStartX = e.clientX
     pointerStartY = e.clientY
     moved = false
-    vortexX = clip((e.clientX - b.left) / w, 0, 1)
-    vortexY = clip((e.clientY - b.top) / h, 0, 1)
-    direction = 1
-    impulse = 0.68
     canvas.setPointerCapture(e.pointerId)
-    invalidate()
+    // A finger landing on the artwork may just be starting a vertical scroll.
+    if (e.pointerType !== 'touch') pointerMove(e)
   }
   function pointerMove(e: PointerEvent) {
     if (pointer !== e.pointerId) return
-    const b = canvas.getBoundingClientRect()
     const dx = e.clientX - pointerStartX,
       dy = e.clientY - pointerStartY
+    if (e.pointerType === 'touch' && !moved && e.type !== 'pointerup' &&
+      (Math.abs(dx) < 5 || Math.abs(dy) >= Math.abs(dx))) return
     if (!moved && Math.abs(dx) + Math.abs(dy) > 4) {
       direction = dx + 0.38 * dy >= 0 ? 1 : -1
       moved = true
     }
+    if (!moved) direction = 1
+    const b = canvas.getBoundingClientRect()
     vortexX = clip((e.clientX - b.left) / w, 0, 1)
     vortexY = clip((e.clientY - b.top) / h, 0, 1)
     impulse = clip(0.68 + (Math.hypot(dx, dy) / Math.max(w, h)) * 2, 0.68, 1.47)
@@ -556,8 +586,9 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
   }
   function pointerUp(e: PointerEvent) {
     if (pointer === e.pointerId) {
+      if (e.type === 'pointerup' && e.pointerType === 'touch' && !moved &&
+        Math.hypot(e.clientX - pointerStartX, e.clientY - pointerStartY) < 8) pointerMove(e)
       pointer = null
-      invalidate()
     }
   }
   function key(e: KeyboardEvent) {
@@ -599,15 +630,18 @@ function createField(canvas: HTMLCanvasElement, initial: FluxProps) {
     }
   }
   initial.renderStill.current = renderStill
-  const threshold = 0.25
+  const threshold = 0.55
   const observer = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting
+    const { top, bottom } = entry.boundingClientRect
+    nearby = bottom > -360 && top < window.innerHeight + 360
     inFrame = entry.intersectionRatio >= threshold
     activity()
   }, { threshold: [0, threshold] })
   const sizeObserver = new ResizeObserver(resize)
-  const stopExposure = observeArtworkExposure(canvas, value => {
+  const stopExposure = observeArtworkExposure(canvas, (value, moving) => {
     exposed = value
+    scrolling = moving
     activity()
   })
   observer.observe(canvas)

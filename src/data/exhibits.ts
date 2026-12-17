@@ -25,16 +25,14 @@ export const sculptureTitles = { iris: 'Iris Loop', phase: 'Phase Form' }
 
 export const parallaxViews = {
   ion: {
-    id: 'ion', title: '离子紫首页',
-    description: '紫、粉、蓝的高光沿着金属曲面展开，画廊里的流线延续同一组色彩。',
-    src: '/media/zy-parallax-project.webp', width: 1440, height: 900,
-    alt: 'ZY Parallax 离子紫首页，左侧是个人简介，右侧是紫蓝色光带雕塑 Iris Loop，下方为视觉画廊。',
+    desktop: '/media/zy-parallax-project.webp?v=2',
+    tablet: '/media/zy-gallery-ion.webp?v=2',
+    phone: '/media/zy-projects-ion.webp',
   },
   solar: {
-    id: 'solar', title: '日冕橙首页',
-    description: '日冕橙让同一件雕塑呈现珊瑚红和琥珀色反光，导航与画廊的强调色也随之改变。',
-    src: '/media/zy-parallax-solar.webp', width: 1440, height: 900,
-    alt: 'ZY Parallax 日冕橙首页，Iris Loop 和画廊流线呈现暖橙、金黄与珊瑚红。',
+    desktop: '/media/zy-parallax-solar.webp?v=2',
+    tablet: '/media/zy-gallery-solar.webp?v=2',
+    phone: '/media/zy-projects-solar.webp',
   },
 } as const
 

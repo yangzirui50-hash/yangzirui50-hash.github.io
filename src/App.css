@@ -97,9 +97,9 @@
 .phase-preview-surface canvas { width:100%; height:100%; }
 .phase-art[data-state=ready] .phase-preview-surface:has(canvas) { opacity:1; }
 .phase-art[data-state=ready]:has(canvas) .phase-cover { opacity:0; }
-.phase-aura { position:absolute; z-index:-1; inset:6%; transform:rotate(-12deg);
-  background:radial-gradient(ellipse at 33% 36%,color-mix(in srgb,var(--tip) 17%,transparent), transparent 57%),
-  radial-gradient(ellipse at 62% 61%,color-mix(in srgb,var(--signal-secondary) 26%,transparent),transparent 61%); filter:blur(25px); }
+.phase-aura { position:absolute; z-index:-1; inset:0;
+  background:radial-gradient(ellipse 33% 36% at 33% 42%,color-mix(in srgb,var(--tip) 15%,transparent), transparent),
+  radial-gradient(ellipse 37% 39% at 62% 56%,color-mix(in srgb,var(--signal-secondary) 23%,transparent),transparent); }
 .phase-caption { display:flex; align-items:center; justify-content:center; margin-top:2px; gap:9px; }
 .phase-choices { display:flex; align-items:center; gap:16px; }
 .phase-choices::after { content:''; width:1px; height:16px; background:var(--edge); }
@@ -112,9 +112,10 @@
 .phase-enter:hover,.phase-motion:hover,.phase-dialog button:hover { background:var(--tint); border-color:var(--accent); }
 .phase-choices button:hover { color:var(--accent); }
 @media (prefers-reduced-motion:no-preference) {
-  .hero:has(.phase-study[data-moving=true]) .orbit-dust { animation:dust 20s ease-in-out infinite alternate; }
-  .hero:has(.phase-study[data-moving=true]) .orbit-star { animation:glow 5s ease-in-out infinite alternate; }
-  .hero:has(.phase-study[data-moving=true]) .orbit-star:nth-child(even) { animation-delay:-3s; }
+  .orbit-dust { animation:dust 20s ease-in-out infinite alternate; }
+  .orbit-star { animation:glow 5s ease-in-out infinite alternate; }
+  .orbit-star:nth-child(even) { animation-delay:-3s; }
+  .hero:has(.phase-study[data-moving=false]) :is(.orbit-dust,.orbit-star) { animation-play-state:paused; }
   @keyframes dust { from { transform:translate(-9px,8px); } to { transform:translate(16px,-20px); } }
   @keyframes glow { 0% { opacity:.3; } 95%,100% { opacity:1; } }
 }
@@ -126,7 +127,7 @@
 .phase-colors { display:flex; margin-left:auto; }
 .phase-dialog button { display:inline-grid; width:42px; height:42px; place-items:center; border-radius:50%; color:var(--soft-ink); }
 .phase-dialog button:disabled { opacity:.5; }
-.phase-canvas { position:relative; height:min(60dvh,640px); min-height:180px; background:radial-gradient(ellipse,var(--tint) 0%,var(--paper) 75%); }
+.phase-canvas { position:relative; height:min(60dvh,640px); min-height:180px; background:var(--paper); }
 .phase-canvas img,.phase-canvas canvas { display:block; width:100%; height:100%; object-fit:contain; }
 .phase-canvas canvas { position:absolute; inset:0; cursor:grab; }
 .phase-canvas canvas:active { cursor:grabbing; }
