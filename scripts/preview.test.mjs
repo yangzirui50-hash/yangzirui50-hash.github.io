@@ -55,7 +55,7 @@ try {
     page.on('response', r => { if (r.status() >= 400) issues.push(r.status() + ' ' + r.url()) })
     const heavy = []
     page.on('request', r => {
-      if (/\.mp4$|\.glb$|\.hdr$|phase(?:Viewer|Renderer|Worker|Loaders)-|three-core-/.test(r.url())) heavy.push(r.url())
+      if (/\.(mp4|glb|bin|hdr)$|phase(?:Viewer|Renderer|Worker|Loaders)-|three-core-/.test(r.url())) heavy.push(r.url())
     })
     const find = selector => page.locator(selector).first()
     const click = selector => find(selector).click()
@@ -407,7 +407,7 @@ try {
   const assets = []
   studio.context().on('request', req => {
     const url = req.url()
-    if (/phaseLoaders-|\.(glb|hdr)$/.test(url)) assets.push(url)
+    if (/phaseLoaders-|\.(glb|bin|hdr)$/.test(url)) assets.push(url)
   })
   studio.on('pageerror', error => issues.push(error.message))
   studio.on('response', r => { if (r.status() >= 400) issues.push(r.status() + ' ' + r.url()) })
@@ -450,7 +450,7 @@ try {
     await studio.locator('.phase-enter').click()
     await studio.locator('.phase-canvas[data-state=ready] canvas').waitFor()
     assert.equal(assets.filter(url => url.includes('phaseLoaders-')).length, 1)
-    assert.equal(assets.filter(url => url.endsWith('.glb')).length, 1)
+    assert.equal(assets.filter(url => /\.(bin|glb)$/.test(url)).length, 1)
     assert.equal(assets.filter(url => url.endsWith('.hdr')).length, 1)
     await studio.keyboard.press('Escape')
     await studio.locator('.phase-enter:focus').waitFor()
@@ -460,6 +460,39 @@ try {
   // Keep the controller pending and verify the order without a timing limit.
   const cold = await browser.newPage({ viewport:{ width:768, height:1024 }, reducedMotion:'reduce' })
   cold.on('pageerror', error => issues.push(error.message))
+  // Model the network stopping after the interactive portion. Neither
+  // the viewer nor its controls may have to wait for the last bytes.
+  await cold.addInitScript(() => {
+    const request = window.fetch
+    const post = Worker.prototype.postMessage
+    Worker.prototype.postMessage = function (message, ...args) {
+      if (message.frame?.geometry) {
+        this.addEventListener('message', event => {
+          if (event.data.type === 'painted') window.usedPhaseWorker = true
+        }, { once:true })
+      }
+      if (message.frame?.precision) {
+        this.addEventListener('message', event => {
+          if (event.data.type === 'painted') window.refined = true
+        }, { once:true })
+      }
+      return post.call(this, message, ...args)
+    }
+    window.fetch = async (...args) => {
+      const response = await request(...args)
+      if (!/phase-form-.*\.bin$/.test(response.url)) return response
+      const bytes = new Uint8Array(await response.arrayBuffer())
+      return new Response(new ReadableStream({
+        start(controller) {
+          controller.enqueue(bytes.slice(0, 340_000))
+          window.finishPhase = () => {
+            controller.enqueue(bytes.slice(340_000))
+            controller.close()
+          }
+        },
+      }))
+    }
+  })
   let releaseCamera
   const cameraReady = new Promise(resolve => { releaseCamera = resolve })
   await cold.route('**/phaseViewer-*.js', async route => {
@@ -470,7 +503,7 @@ try {
   try {
     await Promise.all([
       cold.waitForRequest('**/phaseViewer-*.js'),
-      cold.waitForRequest('**/vesper-form.glb'),
+      cold.waitForRequest(/\/(?:phase-form-[\w-]+\.bin|vesper-form\.glb)$/),
       cold.waitForRequest('**/phase-ion-studio.hdr'),
       cold.locator('.phase-enter').click(),
     ])
@@ -479,7 +512,15 @@ try {
     releaseCamera()
   }
   await cold.locator('.phase-canvas[data-state=ready] canvas, .phase-canvas[data-state=fallback] img').waitFor()
-  if (webgl) assert.equal(await cold.locator('.phase-canvas').getAttribute('data-state'), 'ready')
+  if (webgl) {
+    const canvas = await cold.locator('.phase-canvas[data-state=ready] canvas').elementHandle()
+    await cold.locator('.phase-angles button:last-child').click()
+    assert.equal(await cold.locator('.phase-angles button:last-child').getAttribute('aria-pressed'), 'true')
+    await cold.evaluate(() => window.finishPhase())
+    if (await cold.evaluate(() => window.usedPhaseWorker)) await cold.waitForFunction(() => window.refined)
+    assert(await canvas.evaluate(node => node.isConnected))
+    assert.equal(await cold.locator('.phase-angles button:last-child').getAttribute('aria-pressed'), 'true')
+  }
   await cold.close()
   // A delayed first flow frame must never look like a failed PNG export.
   const flow = await browser.newPage({ viewport:{ width:390, height:844 }, reducedMotion:'reduce' })
@@ -509,7 +550,42 @@ try {
   await field.waitFor()
   assert(await field.evaluate(canvas => canvas.width > 480 && canvas.height > 240))
   assert.equal(painters.length, 1, 'Use one Vector Bloom painter on the homepage')
+  // Reversing a narrow-screen transition must cancel its previous snapshot.
+  await home.setViewportSize({ width:390, height:844 })
+  await home.locator('#gallery').evaluate(section => section.scrollIntoView({ behavior:'instant' }))
+  const clipping = await home.evaluate(async () => {
+    document.querySelector('#gallery .showcase-next').click()
+    await new Promise(resolve => requestAnimationFrame(resolve))
+    const animations = document.querySelector('#gallery .showcase-slide').getAnimations()
+    const reveal = animations.some(a => a.effect.getKeyframes().some(frame => frame.clipPath))
+    document.querySelector('#gallery .showcase-prev').click()
+    return reveal
+  })
+  assert(clipping, 'The mobile gallery should use a directional reveal')
+  await home.locator('#gallery [data-active="flow"] .flux-field[data-painted]').waitFor()
+  await home.waitForFunction(() => !document.querySelector('#gallery .showcase-ghost').firstChild)
   await home.close()
+  // With the full stylesheet stalled, the hero should already be styled
+  // and usable. The visitor's selection must survive the hand-off to React.
+  const intro = await browser.newPage({ viewport:{ width:390, height:844 }, reducedMotion:'reduce' })
+  intro.on('pageerror', error => issues.push(error.message))
+  let releaseStyles
+  const styles = new Promise(resolve => { releaseStyles = resolve })
+  await intro.route('**/index-*.css', async route => {
+    await styles
+    await route.continue()
+  })
+  await intro.goto(root, { waitUntil:'commit' })
+  try {
+    await intro.locator('.static-visual img').evaluate(img => img.decode())
+    assert.equal(await intro.locator('.site-header').count(), 0)
+    await intro.locator('.static-actions a[href="#gallery"]').click()
+  } finally {
+    releaseStyles()
+  }
+  await intro.locator('#main-navigation [href="#gallery"][aria-current]').waitFor()
+  assert.equal(await intro.locator('.static-folio').count(), 0)
+  await intro.close()
   const fallback = await browser.newPage({javaScriptEnabled:false})
   await fallback.goto(root)
   await fallback.locator('.static-folio a[href$=".pdf"]').waitFor({ timeout:5000 })

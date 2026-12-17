@@ -3,6 +3,7 @@ import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Play, Repeat2, X } from 'lucide-react'
 import ShareLink from './ShareLink'
 import { observeArtworkExposure } from '../lib/artworkExposure'
+import { previewBudget } from '../lib/previewBudget'
 import './ShowcaseCarousel.css'
 
 const dwell = 8000
@@ -20,6 +21,8 @@ type Props<Id extends string> = {
   deepLinkVersion?: number
   getShareHash?: (id: Id) => string
   shareLabel?: string
+  mobileReveal?: boolean
+  nextImages?: readonly string[]
   children: ReactNode
   className?: string
 }
@@ -44,10 +47,13 @@ function lastFrame(slide: HTMLElement) {
 
 export default function ShowcaseCarousel<Id extends string>({
   items, activeId, onChange, ariaLabel, heading, deepLinkVersion = 0, getShareHash, shareLabel, children, className = '',
+  mobileReveal, nextImages,
 }: Props<Id>) {
   const stage = useRef<HTMLDivElement>(null)
   const slide = useRef<HTMLDivElement>(null)
   const ghost = useRef<HTMLDivElement>(null)
+  const seam = useRef<HTMLSpanElement>(null)
+  const prepared = useRef<readonly string[] | undefined>(undefined)
   const directory = useRef<HTMLDivElement>(null)
   const picker = useRef<HTMLDialogElement>(null)
   const pickerButton = useRef<HTMLButtonElement>(null)
@@ -173,6 +179,23 @@ export default function ShowcaseCarousel<Id extends string>({
     return () => window.clearTimeout(timer)
   }, [running, advance])
 
+  // Give the current image and any foreground navigation priority. Only
+  // decode the next pair once the visitor has actually stopped here.
+  useEffect(() => {
+    if (!visible || !nextImages || prepared.current === nextImages) return
+    const timer = window.setTimeout(() => {
+      if (document.hidden || previewBudget() !== 'full') return
+      prepared.current = nextImages
+      for (const src of nextImages) {
+        const image = new Image()
+        image.fetchPriority = 'low'
+        image.src = src
+        void image.decode().catch(() => {}) // The visible exhibit owns retries.
+      }
+    }, 800)
+    return () => window.clearTimeout(timer)
+  }, [visible, nextImages])
+
   useLayoutEffect(() => {
     const change = transition.current
     transition.current = null
@@ -183,10 +206,26 @@ export default function ShowcaseCarousel<Id extends string>({
     old.replaceChildren(change.snapshot)
     const timing = { duration: 460, easing: 'cubic-bezier(.32,.05,.19,1)' }
     const distance = change.direction * 100
-    const animations = [
-      live.animate([{ transform: `translateX(${distance}%)` }, { transform: 'translateX(0)' }], timing),
-      old.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-distance}%)` }], timing),
-    ]
+    const animations: Animation[] = []
+    if (seam.current && window.matchMedia('(max-width:930px)').matches && CSS.supports('clip-path', 'inset(0)')) {
+      // Translating two full panels (including a copied canvas) stalls the
+      // first switch on high-DPI phones. Move a shared cut across them.
+      const forward = distance > 0
+      const left = 'inset(0 100% 0 0)'
+      const right = 'inset(0 0 0 100%)'
+      const start = 'inset(0 calc(100% - 1px) 0 0)'
+      const end = 'inset(0 0 0 calc(100% - 1px))'
+      animations.push(
+        live.animate({ clipPath:[forward ? right : left, 'inset(0)'] }, timing),
+        old.animate({ clipPath:['inset(0)', forward ? left : right] }, timing),
+        seam.current.animate({ clipPath:forward ? [end, start] : [start, end] }, timing),
+      )
+    } else {
+      animations.push(
+        live.animate([{ transform: `translateX(${distance}%)` }, { transform: 'translateX(0)' }], timing),
+        old.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-distance}%)` }], timing),
+      )
+    }
     const newHeight = live.getBoundingClientRect().height
     if (Math.abs(newHeight - change.height) > 1) {
       animations.push(frame.animate([{ height: `${change.height}px` }, { height: `${newHeight}px` }], timing))
@@ -353,6 +392,7 @@ export default function ShowcaseCarousel<Id extends string>({
         onPointerCancelCapture={() => { swipe.current = null; setTouching(false) }}>
         <div ref={slide} className="showcase-slide" key={activeId}>{children}</div>
         <div ref={ghost} className="showcase-ghost" aria-hidden="true" inert />
+        {mobileReveal && <span ref={seam} className="showcase-seam" aria-hidden="true" />}
       </div>
       <span className="sr-only" role="status">{announcement}</span>
     </div>

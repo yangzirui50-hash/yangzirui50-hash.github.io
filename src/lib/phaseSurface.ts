@@ -1,4 +1,5 @@
 import type { StudioFrame, StudioRenderer, StudioReply, StudioRequest } from './phaseTypes'
+import { loadPhaseModel } from './phaseStream'
 
 type Owner = { work: StudioFrame['work']; onLost?: () => void; refresh?: () => void }
 type LocalModules = {
@@ -36,6 +37,8 @@ function createSurface() {
   const lit = new Set<StudioFrame['palette']>()
   const owners = new Set<Owner>()
   let initial: ReturnType<typeof startPhase> | undefined
+  let transfer: AbortController | undefined
+  let precision: ArrayBuffer | undefined
   let nextLight: LightChange | undefined
   let idle = 0
 
@@ -99,7 +102,7 @@ function createSurface() {
           // Some embedded browsers expose OffscreenCanvas but never start
           // module workers. Don't leave the preview and all retries waiting.
           if (!started) startupTimer = window.setTimeout(unavailableWorker, 12_000)
-          // The two optional buffers are sent only on the first use. Leave
+          // Each optional buffer is sent only on the first use. Leave
           // them readable in case worker startup needs the local fallback.
           worker!.postMessage({ type:'draw', frame } satisfies StudioRequest)
         })
@@ -134,12 +137,24 @@ function createSurface() {
   function startPhase(palette: StudioFrame['palette']) {
     if (worker) worker.postMessage({ type:'preparePhase' } satisfies StudioRequest)
     const request = new AbortController()
-    const geometry = loadAsset('/media/vesper-form.glb', request.signal)
+    const geometry = loadPhaseModel(request.signal, detail => {
+      if (closed || request.signal.aborted) return
+      precision = detail
+      owners.forEach(owner => owner.refresh?.())
+    })
     const lighting = loadAsset(`/media/phase-${palette}-studio.hdr`, request.signal)
     // Observe early failures now. The first draw handles them through the
     // regular retry path, unless all viewers were closed in the meantime.
     void Promise.all([geometry, lighting]).catch(() => {})
-    return { request, geometry, lighting, palette }
+    return { request, geometry, lighting, palette, submitted:false }
+  }
+
+  function cancelInitial(first: ReturnType<typeof startPhase>) {
+    first.request.abort()
+    if (initial === first) {
+      initial = undefined
+      precision = undefined
+    }
   }
 
   let queue = Promise.resolve()
@@ -160,9 +175,9 @@ function createSurface() {
         if (signal.aborted || closed) return false
         frame.geometry = geometry
         frame.lighting = lighting
+        first.submitted = true
       } catch (error) {
-        first.request.abort()
-        if (initial === first) initial = undefined
+        cancelInitial(first)
         throw error
       }
     } else if (frame.work === 'phase' && !lit.has(frame.palette)) {
@@ -178,13 +193,23 @@ function createSurface() {
         frame.palette = lit.values().next().value!
       }
     }
-    const moving = await render(frame)
+    if (frame.work === 'phase' && precision) frame.precision = precision
+    let moving: boolean
+    try {
+      moving = await render(frame)
+    } catch (error) {
+      // A failed parser or shader may have already consumed the buffers.
+      // Give a retry a fresh model, including when Iris keeps the surface alive.
+      if (frame.geometry && initial) cancelInitial(initial)
+      throw error
+    }
     if (frame.work === 'phase') {
       lit.add(frame.palette)
-      // Keep the buffers until the first frame is ready. A dialog can
-      // acquire the same surface while the preview is compiling shaders.
-      initial?.request.abort()
+      // The second part belongs to the shared mesh, even if the first
+      // frame is already on screen or the view changes during compilation.
+      if (initial) transfer = initial.request
       initial = undefined
+      if (frame.precision) precision = undefined
     }
     return moving
   }
@@ -202,6 +227,7 @@ function createSurface() {
     if (shared === surface) shared = undefined
     failed('Studio closed')
     initial?.request.abort()
+    transfer?.abort()
     nextLight?.request.abort()
     worker?.terminate()
     // Never dispose a material while Three is polling its shader program.
@@ -219,8 +245,9 @@ function createSurface() {
       // A theme change can still be loading when a visitor closes the
       // dialog. The preview can use that same light as soon as it arrives.
       if (![...owners].some(view => view.work === 'phase')) {
-        initial?.request.abort()
-        initial = undefined
+        // Once submitted, the worker may already have this mesh. Keep its
+        // refinement alive across quick switches to Iris and back.
+        if (initial && !initial.submitted) cancelInitial(initial)
         nextLight?.request.abort()
         nextLight = undefined
       }

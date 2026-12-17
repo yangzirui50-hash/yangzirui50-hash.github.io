@@ -1,6 +1,5 @@
 import { useLayoutEffect } from 'react'
 import { currentAnchorId } from '../lib/anchor'
-import '../App.css'
 import '../sections.css'
 import '../interactions.css'
 import SiteHeader from '../sections/SiteHeader'
@@ -32,7 +31,12 @@ export default function Home() {
       marked?.setAttribute('data-located', '')
     }
     function revealAnchor() {
-      document.getElementById(currentAnchorId())?.scrollIntoView({ block:'start', behavior:'instant' })
+      const target = document.getElementById(currentAnchorId())
+      // A direct sculpture link already has the correct poster in the
+      // initial layout. Keep that position if the controls also fit.
+      const study = target?.closest('.phase-study')
+      if (study && window.scrollY === 0 && study.getBoundingClientRect().bottom <= window.innerHeight) return
+      target?.scrollIntoView({ block:'start', behavior:'instant' })
     }
     markProfile()
     if (location.hash && navigation?.type !== 'back_forward') revealAnchor()

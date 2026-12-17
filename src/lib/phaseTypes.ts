@@ -24,6 +24,7 @@ export interface StudioFrame {
   ease: number
   preview: boolean
   geometry?: ArrayBuffer
+  precision?: ArrayBuffer
   lighting?: ArrayBuffer
 }
 

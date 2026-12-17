@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { gzipSync } from 'node:zlib'
+import { gzipSync, gunzipSync } from 'node:zlib'
 
 const root = process.argv[2] ?? 'dist'
 const read = path => readFileSync(join(root, path))
@@ -11,6 +11,10 @@ const urls = new Set()
 const entry = html.match(/<script\b[^>]*\ssrc="\.?\/(assets\/index-[^"]+\.js)"/)?.[1]
 assert(entry, 'The production entry module is missing')
 assert.match(html, /<main class="static-folio">/, 'The static fallback is missing')
+assert(!html.includes('@import') && html.includes('.hero-edition'), 'First-view styles must be inline')
+const sheet = html.match(/<link data-portfolio rel="stylesheet"[^>]*href="([^"]+)"/)
+assert(sheet && sheet.index > html.indexOf('</main>'), 'The static first view must precede the app stylesheet')
+assert(html.includes('rel="preload" as="style" crossorigin href="' + sheet[1] + '"'), 'Start the stylesheet in the head')
 assert.match(html, /href="\/media\/Zane-Yang-Portfolio\.pdf"/, 'The fallback must offer the PDF')
 
 for (const file of files) {
@@ -18,7 +22,7 @@ for (const file of files) {
   const source = read(file).toString()
   const base = new URL(file, 'https://build.invalid/')
   // Vite emits bare relative filenames inside new URL() for module workers.
-  for (const match of source.matchAll(/["'(]((?:\.\/|(?:phase|flux)Worker-)[\w.-]+\.js|[./]*?(?:assets|fonts|media)\/[\w./-]+\.(?:woff2|pdf|jpg|png|webp|mp4|glb|hdr|js|css))(?=["')?#])/g)) {
+  for (const match of source.matchAll(/["'(]((?:\.\/|(?:phase|flux)Worker-)[\w.-]+\.js|[./]*?(?:assets|fonts|media)\/[\w./-]+\.(?:woff2|pdf|jpg|png|webp|mp4|glb|bin|hdr|js|css))(?=["')?#])/g)) {
     urls.add(new URL(match[1], base).pathname.slice(1))
   }
 }
@@ -93,6 +97,13 @@ const controller = [...urls].find(path => path.startsWith('assets/phaseViewer-')
 assert(controller && gzipSync(read(controller)).length < 35_000, 'Keep WebGL out of the camera controls')
 assert([...urls].some(path => path.startsWith('assets/phaseWorker-')), 'Missing 3D worker')
 assert([...urls].some(path => path.startsWith('assets/phaseLoaders-')), 'Missing Phase Form parsers')
+const streams = [...urls].filter(path => /^assets\/phase-form-[a-f0-9]+\.bin$/.test(path))
+assert.equal(streams.length, 1, 'Use one versioned model stream for Phase Form')
+assert(html.includes('data-phase-src="/' + streams[0] + '"'), 'Phase Form link must use the same model stream')
+const decoded = gunzipSync(read(streams[0]))
+assert.equal(decoded.toString('ascii', 0, 4), 'ZPF1')
+assert.equal(decoded.readUInt32LE(8), read('media/vesper-form.glb').length)
+assert(decoded.length > decoded.readUInt32LE(8), 'Missing Phase Form refinement')
 const flowWorker = [...urls].find(path => path.startsWith('assets/fluxWorker-'))
 assert(flowWorker && html.includes(`data-flow-src="./${flowWorker}"`), 'Missing Vector Bloom worker URL')
 console.log('Verified', urls.size, 'resources. Entry gzip:', gzipSync(read(entry)).length, 'bytes.')

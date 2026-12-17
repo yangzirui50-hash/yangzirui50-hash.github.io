@@ -1,10 +1,6 @@
 import ExhibitComparison from './ExhibitComparison'
+import { editions } from '../data/exhibits'
 import './VaultPrints.css'
-
-const editions = [
-  { number: '275', name: '标准边框', image: '/media/mtg-275.webp' },
-  { number: '362', name: '无边框', image: '/media/mtg-362.webp' },
-] as const
 
 function Label({ number, name }: typeof editions[number]) {
   return <span className="print-edition">

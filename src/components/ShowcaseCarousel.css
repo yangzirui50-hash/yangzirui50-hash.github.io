@@ -87,6 +87,9 @@
 .showcase-slide,.showcase-snapshot { display:flow-root; min-width:0; }
 .showcase-ghost { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
 .showcase-ghost:empty { display:none; }
+@supports (clip-path:inset(0)) {
+  .showcase-seam { position:absolute; inset:0; pointer-events:none; clip-path:inset(0 100% 0 0); background:var(--highlight); opacity:.55; }
+}
 .showcase-share-dialog { width:min(calc(100% - 32px),460px); padding:20px; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:16px; }
 .showcase-share-dialog form { display:grid; gap:14px; }
 .showcase-share-dialog form>div { display:flex; justify-content:space-between; align-items:center; gap:12px; }

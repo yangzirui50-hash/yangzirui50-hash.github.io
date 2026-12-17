@@ -1,6 +1,11 @@
 import type { Palette } from '../hooks/usePalette'
 import { artworks } from './portfolio'
 
+export const editions = [
+  { number: '275', name: '标准边框', image: '/media/mtg-275.webp' },
+  { number: '362', name: '无边框', image: '/media/mtg-362.webp' },
+] as const
+
 export const vaultViews = [
   { id: 'printings', title: '卡面对照', detail: '拖动卡面，比较「蛋白玛珂」的两个版本。' },
   { id: 'film', title: '卡册短片' },

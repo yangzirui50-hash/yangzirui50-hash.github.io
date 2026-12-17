@@ -6,40 +6,13 @@ import { usePalette } from '../hooks/usePalette'
 import type { mountPhasePreview } from '../lib/phaseViewer'
 import { acquireSurface } from '../lib/phaseSurface'
 import { observeArtworkExposure } from '../lib/artworkExposure'
+import { observeDataPreference, previewBudget } from '../lib/previewBudget'
 import { useShowcaseAnchor } from '../hooks/useShowcaseAnchor'
 
 type Preview = Awaited<ReturnType<typeof mountPhasePreview>>
 type PreviewState = 'poster' | 'loading' | 'ready' | 'fallback'
 const motionPreference = '(prefers-reduced-motion: reduce)'
-const dataPreference = '(prefers-reduced-data: reduce)'
 const sculptures = { iris: 'iris-loop', phase: 'phase-form' }
-
-interface NetworkConnection extends EventTarget {
-  saveData?: boolean
-  effectiveType?: string
-}
-
-function connection() {
-  return (navigator as Navigator & { connection?: NetworkConnection }).connection
-}
-
-function previewBudget() {
-  const network = connection()
-  if (network?.saveData || ['slow-2g', '2g'].includes(network?.effectiveType ?? '') ||
-    window.matchMedia(dataPreference).matches) return 'poster'
-  return network?.effectiveType === '3g' ? 'procedural' : 'full'
-}
-
-function observeDataPreference(update: () => void) {
-  const network = connection()
-  const media = window.matchMedia(dataPreference)
-  network?.addEventListener?.('change', update)
-  media.addEventListener('change', update)
-  return () => {
-    network?.removeEventListener?.('change', update)
-    media.removeEventListener('change', update)
-  }
-}
 
 export default function PhaseSculpture() {
   const [work, select] = useShowcaseAnchor<Sculpture>('top', sculptures, 'iris')

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { galleryAliases, galleryAnchors, galleryArtworks, getExhibits } from '../data/exhibits'
+import { editions, galleryAliases, galleryAnchors, galleryArtworks, getExhibits, phaseViews } from '../data/exhibits'
 import type { PhaseAngle, Sculpture } from '../data/exhibits'
 import { readGalleryLink, foldLink, printLink } from '../lib/galleryLinks'
 import { usePalette } from '../hooks/usePalette'
@@ -28,6 +28,14 @@ export default function Gallery() {
   const setDisplayed = useCallback((scene: typeof displayed.current) => { displayed.current = scene }, [])
   const [printView, setPrintView] = useState(print?.selected ?? 0)
   const [printSplit, setPrintSplit] = useState(print?.split ?? 50)
+  const nextImages = useMemo(() => {
+    const next = items[(items.findIndex(item => item.id === id) + 1) % items.length].id
+    if (next === 'fold') {
+      const i = angle === 'front' ? 0 : 1
+      return [phaseViews('ion', model)[i].src, phaseViews('solar', model)[i].src]
+    }
+    if (next === 'mtg' && printView === 0) return editions.map(edition => edition.image)
+  }, [id, items, angle, model, printView])
 
   useEffect(() => {
     const follow = () => {
@@ -54,7 +62,7 @@ export default function Gallery() {
   return <section id="gallery" className="visual-gallery chapter" aria-labelledby="gallery-heading">
     {[...Object.values(galleryAnchors), ...Object.keys(galleryAliases)].map(anchor =>
       <span className="vg-anchor" key={anchor} id={anchor} aria-hidden="true" />)}
-    <ShowcaseCarousel items={items} activeId={id} onChange={select} ariaLabel="画廊作品"
+    <ShowcaseCarousel items={items} activeId={id} onChange={select} ariaLabel="画廊作品" mobileReveal nextImages={nextImages}
       heading={<header className="section-header vg-heading"><h2 id="gallery-heading">Visual Gallery</h2><p>视觉画廊</p></header>}
       deepLinkVersion={deepLinkVersion} getShareHash={id === 'flow' ? undefined : share}>
       {id === 'flow' && <FlowExhibit settings={flow} />}

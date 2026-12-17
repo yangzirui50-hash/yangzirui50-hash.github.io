@@ -6,6 +6,8 @@ import {
 import type { Palette } from '../hooks/usePalette'
 import type { StudioFrame, StudioRenderer } from './phaseTypes'
 import { createIris } from './irisForm'
+import { decodePhase, restorePhase } from './phaseCodec'
+import type { BufferAttribute } from 'three'
 
 async function studioTexture(lighting: ArrayBuffer) {
   const { HDRLoader } = await import('./phaseLoaders')
@@ -158,11 +160,22 @@ export function createRenderer(
   type Model = ReturnType<typeof createScene>
   const models = new Map<StudioFrame['work'], Model>()
   const studios = new Map<Palette, DataTexture>()
+  let refine: ((detail: ArrayBuffer) => void) | undefined
 
   async function loadPhase(geometry: ArrayBuffer) {
     const { GLTFLoader } = await import('./phaseLoaders')
     signal.throwIfAborted()
-    const { scene } = await new GLTFLoader().parseAsync(geometry, '/media/')
+    const indices = decodePhase(geometry)
+    const { scene, parser } = await new GLTFLoader().parseAsync(geometry, '/media/')
+    if (indices.length && !signal.aborted) {
+      const fields: BufferAttribute[] = await Promise.all(indices.map(i => parser.getDependency('accessor', i)))
+      // Reuse the live GLTF attributes. No second scene, shader compilation,
+      // camera reset or cross-fade when the final precision bytes arrive.
+      refine = detail => {
+        restorePhase(fields.map(field => field.array as Float32Array), new Uint8Array(detail))
+        for (const field of fields) field.needsUpdate = true
+      }
+    }
     if (signal.aborted) releaseModel(scene)
     else models.set('phase', createScene(scene, null))
   }
@@ -187,6 +200,10 @@ export function createRenderer(
         !studios.has(palette) && loadStudio(palette, frame.lighting),
       ])
       signal.throwIfAborted()
+    }
+    if (work === 'phase' && frame.precision && refine) {
+      refine(frame.precision)
+      refine = undefined
     }
     const model = models.get(work)!
     const moving = model.update(frame, work === 'phase' ? studios.get(palette) : undefined)

@@ -5,6 +5,14 @@
 .print-pair .comparison-print {
   aspect-ratio:182/254; border-radius:7px; box-shadow:0 12px 30px #0008; outline:1px solid #e2ce9529;
 }
+/* Keep the soft shadow on the grid cell so it needn't be rasterized
+   through the rounded, sliding comparison mask on every gallery switch. */
+.print-panel .print-pair { position:relative; isolation:isolate; }
+.print-panel .print-pair::before {
+  content:''; position:absolute; inset:0; grid-area:1 / 2 / 2 / 3; z-index:-1;
+  pointer-events:none; box-shadow:0 12px 30px #0008;
+}
+.print-panel .comparison-print { box-shadow:none; }
 .print-pair .comparison-print { width:clamp(176px,16vw,245px); }
 .comparison-print .comparison-seam i { bottom:10%; }
 .print-edition { display:block; color:#dedbd0; }
