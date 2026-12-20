@@ -46,6 +46,7 @@ npm run dev
 - `src/data/mtg.ts` 维护项目速览、卡册短片与示例账本。`VaultPrints` 提供卡面交互，`PrintExhibit` 在画廊内播放横版短片，`VaultViewer` 负责精选项目中的速览和示例账本。
 - 画廊和精选项目共用 `VaultCaseLink`，以“查看项目案例”指向同一个地址。当前标签页暂存返回位置，分享网址不带来源参数。`#gallery-mtg?image=film&split=50` 打开短片封面，主动切换或点击播放才读取视频。旧版 `image=pair` 链接会打开卡面对照并保留分界位置。搜索「藏于光中」直达影片封面，搜索「印次」回到卡面对照。旧的 `#gallery-mtg?image=overview` 和 `image=pnl` 链接仍可查看相应截图。
 - `public/projects/mtg-vault/` 是独立静态案例页。速览在窄屏竖持设备上使用竖版，点击播放前不加载视频。用 `#brief`、`#story`、`#lesson` 或 `#gallery` 直达影片，`#demo` 直达收据试算，`#engineering` 查看重复同步、写入冲突和备份恢复的测试记录。试算仅使用固定样例，不连接个人账本。
+- [系列筛选](https://yangzirui50-hash.github.io/projects/mtg-vault/#series)用独立的 6 张合成卡展示「虚空边域」全系列和 EOE、EOC、EOS 三个印刷代码。修改网页示例时同步核对 `scripts/preview.test.mjs` 中的筛选结果。收据试算与影片仍使用各自的原始示例。
 - 工程验证数字来自 MTG Vault 演示仓库 2026 年 12 月 14 日的检查记录。直接运行依赖由 24 项降至 6 项，26 个回归脚本通过，恢复测试另计 8 组。首屏数据仅衡量 534 张持仓样本的未压缩响应体积。更新数字时同时复核页面和项目单页。
 - `src/data/exhibits.ts` 管理展项锚点、图像尺寸、替代文字及旧链接映射。
 - ZY Parallax 封面使用两套配色的实站截图。更新 `parallaxViews` 时，分别截取电脑首页、平板画廊与手机项目页，保留同一主题的配色和画幅。

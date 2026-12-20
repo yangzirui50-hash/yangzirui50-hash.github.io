@@ -43,6 +43,27 @@
   showRecord(buttons[0])
   scenarios.hidden = false
 
+  // This sample is independent of the receipt above. A family includes all three codes.
+  const editions = [...$('editions').querySelectorAll('button')]
+  const cards = document.querySelectorAll('.series-cards li')
+  function filterEdition(active) {
+    const code = active?.dataset.edition
+    for (const button of editions) button.setAttribute('aria-pressed', String(button === active))
+    let count = 0
+    for (const card of cards) {
+      card.hidden = Boolean(code && card.dataset.set !== code)
+      if (!card.hidden) count += Number(card.dataset.qty)
+    }
+    $('series-count').textContent = (code || '全系列') + ' · ' + count + ' 张'
+    $('all-editions').hidden = !code
+  }
+  for (const button of editions) button.addEventListener('click', () => filterEdition(button))
+  $('all-editions').addEventListener('click', () => {
+    $('series-menu').querySelector('summary').focus({preventScroll:true})
+    filterEdition(null)
+  })
+  $('editions').hidden = false
+
   const catalog = {
     brief: {
       title:'一张牌，两种价格', detail:'中文字幕', duration:'00:45',

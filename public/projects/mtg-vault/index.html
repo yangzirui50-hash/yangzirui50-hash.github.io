@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0a1521">
   <title>MTG Vault 秘藏 · 杨梓睿的万智牌收藏账本</title>
-  <meta name="description" content="杨梓睿的万智牌收藏账本。用一张收据试算历史盈亏，查看重复同步、写入冲突和备份恢复的实测结果。">
+  <meta name="description" content="杨梓睿的万智牌收藏账本。试着按系列筛选卡牌，用一张收据重算历史盈亏，查看重复同步、写入冲突和备份恢复的实测结果。">
   <link rel="canonical" href="https://yangzirui50-hash.github.io/projects/mtg-vault/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="MTG Vault · 秘藏｜杨梓睿的个人项目">
@@ -15,8 +15,8 @@
   <meta property="og:url" content="https://yangzirui50-hash.github.io/projects/mtg-vault/">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../../favicon.svg">
-  <link rel="stylesheet" href="case.css?v=20261215">
-  <script src="case.js?v=20261215-2" defer></script>
+  <link rel="stylesheet" href="case.css?v=20261220">
+  <script src="case.js?v=20261220" defer></script>
 </head>
 <body id="top">
 <a href="#demo" class="skip">跳到收据试算</a>
@@ -96,6 +96,40 @@
       <noscript>补录后总成本降到 1,600 元。总估值不变，今天和历史那天的参考盈亏分别为 800 元和 400 元。</noscript>
     </div>
     <p class="boundary">试算只在当前页面切换两组演示数据。账本会把收据匹配到原来的买入批次，保留历史当天的价格和持有数量。缺少报价的两张牌一直不计入总值。</p>
+  </div>
+</section>
+<section class="sheet" id="series" aria-labelledby="series-title">
+  <div class="shell proof">
+    <div class="why">
+      <p class="kicker">系列筛选 <span>独立示例 · 6 张卡</span></p>
+      <h2 id="series-title">同一个系列，<br>为什么有三个代码？</h2>
+      <p>「虚空边域」包含主牌库、指挥官和星际奇景。只搜主牌库代码 EOE，就会漏掉另外两组牌。</p>
+      <p>展开「虚空边域」，选一个代码查看对应的卡牌。选「全系列」可以回到完整清单。</p>
+    </div>
+    <div class="ledger series-picker">
+      <details id="series-menu">
+        <summary>
+          <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="10"/><ellipse cx="16" cy="16" rx="16" ry="4" transform="rotate(-32 16 16)"/></svg>
+          虚空边域
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div id="editions" role="group" aria-label="按印刷系列筛选" hidden>
+          <button type="button" data-edition="EOE" aria-pressed="false">主牌库<span>EOE</span></button>
+          <button type="button" data-edition="EOC" aria-pressed="false">指挥官<span>EOC</span></button>
+          <button type="button" data-edition="EOS" aria-pressed="false">星际奇景<span>EOS</span></button>
+        </div>
+        <noscript>主牌库 EOE · 指挥官 EOC · 星际奇景 EOS</noscript>
+      </details>
+      <div class="series-status">
+        <span role="status" id="series-count">全系列 · 6 张</span>
+        <button type="button" id="all-editions" hidden>查看全系列</button>
+      </div>
+      <ul class="series-cards" aria-label="示例卡牌">
+        <li data-set="EOE" data-qty="3"><span>EOE #132</span><b lang="en">Devastating Onslaught</b>3 张</li>
+        <li data-set="EOC" data-qty="2"><span>EOC #79</span><b lang="en">Thought Monitor</b>2 张</li>
+        <li data-set="EOS" data-qty="1"><span>EOS #67</span><b lang="en">Lavaclaw Reaches</b>1 张</li>
+      </ul>
+    </div>
   </div>
 </section>
 <section class="shell craft" id="engineering" aria-labelledby="decisions">

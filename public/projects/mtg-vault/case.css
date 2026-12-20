@@ -105,6 +105,26 @@ h2{font-size:clamp(1.8rem,3.3vw,3.35rem);font-weight:560;line-height:1.34;letter
 .formula,.boundary{font-size:.93rem;line-height:1.85}
 .formula{margin-top:1rem;color:#3c5756;min-height:3.7em}
 .boundary{grid-column:1/-1;border-top:1px solid #dce5e3;padding-top:1.25rem}
+#series .proof{border-top:1px solid #d6e2df}
+.series-picker{min-width:0}
+.series-picker summary{display:flex;align-items:center;gap:.65rem;list-style:none;min-height:48px;color:var(--fern);font-size:1.26rem;font-weight:600}
+.series-picker summary::-webkit-details-marker{display:none}
+.series-picker summary svg:first-child{width:1.46em;height:1.46em}
+.series-picker summary svg:last-child{margin-left:auto}
+.series-picker details[open] summary svg:last-child{transform:rotate(180deg)}
+#editions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;margin:.75rem 0;padding:.3rem;background:#eef3f2;border-radius:8px}
+#editions button{border-radius:5px;line-height:1.4;padding:.6rem 0;font-size:clamp(.85rem,1.25vw,1rem);font-weight:510;color:#38524f}
+#editions span{display:block;font-size:.77rem;letter-spacing:.1em;margin-top:.24rem}
+#editions button:hover,.series-picker summary:hover{background:#dbe9e7}
+#editions button[aria-pressed=true]{background:#18554f;color:white}
+.series-status,.series-cards li{display:flex;align-items:center;gap:.8rem;min-height:46px;color:#556764;font-size:.9rem}
+.series-status{justify-content:space-between}
+#all-editions{min-height:44px;color:var(--fern);text-decoration:underline;text-underline-offset:.22em}
+.series-cards{padding:0;margin:0;list-style:none}
+.series-cards li{border-top:1px solid #e4eae9;padding:.62rem 0;line-height:1.45;white-space:nowrap}
+.series-cards li span{width:5.35em;flex-shrink:0;color:var(--fern);font-size:.93em;letter-spacing:.02em}
+.series-cards b{margin-right:auto;white-space:normal;overflow-wrap:anywhere;color:#152629;font-weight:540;font-size:1rem}
+.series-picker :focus-visible{outline-color:var(--fern);outline-offset:2px}
 .craft{padding-block:clamp(3.4rem,6vw,6.2rem)}
 .craft h2{margin-bottom:2.2rem}
 .evidence{display:grid;grid-template-columns:minmax(13rem,24%) minmax(0,1fr);border:1px solid #c2d4f12b;border-radius:15px;background:#101e2e;overflow:hidden}
@@ -231,6 +251,8 @@ h2{font-size:clamp(1.8rem,3.3vw,3.35rem);font-weight:560;line-height:1.34;letter
  h2,.craft h2{font-size:1.85rem;margin:.9rem 0 1.3rem}
  .kicker{font-size:.86rem;gap:.8rem}
  .ledger{padding:1.1rem}
+ .series-cards li{gap:.48rem;font-size:.83rem}
+ .series-cards b{font-size:.9rem}
  .lot{gap:.7rem}
  .lot img{width:42px;height:auto}
  .lot strong{font-size:1rem}
@@ -286,7 +308,7 @@ h2{font-size:clamp(1.8rem,3.3vw,3.35rem);font-weight:560;line-height:1.34;letter
 }
 @media (prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*{transition:none!important}}
 @media print{
- .site-head,.tools,.jump,.films,.film-info,.control,.lesson-link,.tail nav,.scenario-list,.skip{display:none}
+ .site-head,.tools,.jump,.films,.film-info,.control,.lesson-link,.tail nav,.scenario-list,.skip,#all-editions,#editions{display:none}
  .records,.sheet,.engineering>div{break-inside:avoid}
  .records{grid-column:1/-1;padding:0}
  .records [hidden]{display:block!important}

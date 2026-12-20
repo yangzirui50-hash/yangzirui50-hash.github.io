@@ -4,7 +4,7 @@ export const mtg = {
   id: 'mtg-vault',
   title: 'MTG Vault',
   chineseTitle: '秘藏 · 万智牌收藏账本',
-  description: '用系列和编号区分同名卡的不同印次，再把每张卡连到购入批次。从今天的收藏估值，可以追溯当初的买入记录与持仓盈亏。',
+  description: '展开一个系列，分开查看主牌库、指挥官和特别印次。按编号和闪面核对报价，再沿着买入记录追溯每张牌的成本与盈亏。',
   status: '可演示',
   visual: 'product',
   tags: ['React', 'TypeScript', 'Cloudflare D1'],
