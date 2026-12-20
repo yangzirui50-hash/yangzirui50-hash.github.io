@@ -52,8 +52,8 @@ export default function ProjectVisual({ children, scene }: Props) {
     <span className="project-layers" ref={layers}>
       {children}
       {scene === 'vault' && <span className="case-pair" aria-hidden="true">
-        <img src="/media/mtg-275.webp" width="182" height="254" loading="lazy" alt="" />
-        <img src="/media/mtg-362.webp" width="182" height="254" loading="lazy" alt="" />
+        <img src="/projects/mtg-vault/media/classic/lea-39-thumb.webp" width="300" height="418" loading="lazy" alt="" />
+        <img src="/projects/mtg-vault/media/classic/lea-174-thumb.webp" width="300" height="418" loading="lazy" alt="" />
       </span>}
     </span>
   </span>

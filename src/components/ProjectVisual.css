@@ -9,7 +9,8 @@
     radial-gradient(ellipse at 4% 0%,color-mix(in srgb,var(--case-key) 55%,transparent),transparent 66%),
     var(--case-shadow);
 }
-.project-visual[data-scene=vault] { --case-key:#e1a249; --case-rim:#ffd983; --case-shadow:#1d1915; }
+.project-visual[data-scene=vault] { --case-key:#425368; --case-rim:#b1c4d8; --case-shadow:#0c0e12; }
+.project-visual[data-scene=vault] .project-lines { opacity:.13; }
 .project-layers { display:contents; }
 .project-lines {
   position:absolute; inset:0; z-index:-1; width:100%; height:100%; color:var(--case-rim); opacity:.72; stroke-width:.78;
@@ -33,6 +34,7 @@
 .case-pair { width:20%; right:7%; bottom:13%; aspect-ratio:182/254; }
 .case-pair img {
   position:absolute; inset:0; transform-origin:40% 90%;
+  border-radius:6.6% / 4.8%;
   box-shadow:0 9px 25px #0009,0 2px 4px #0006; transition:var(--stage-move);
 }
 .case-pair img:first-child { transform:translate(-32%,-5%) rotate(-12deg); }

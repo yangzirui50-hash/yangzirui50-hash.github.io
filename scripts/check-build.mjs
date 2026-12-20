@@ -43,6 +43,16 @@ const dossier = 'projects/mtg-vault/'
 for (const file of ['index.html','case.css','case.js','MTG-Vault-Zane-Yang.pdf','media/overview.webp','share.jpg']) {
   urls.add(dossier + file)
 }
+// Only the opening trio and the first comparison are present in the HTML.
+const classic = dossier + 'media/classic/'
+for (const number of [232, 83, 174, 39, 186, 47]) {
+  urls.add(classic + 'lea-' + number + '.webp')
+  urls.add(classic + 'lea-' + number + '-art.webp')
+}
+for (const print of ['lea-161', 'sta-42', 'lea-54', 'sta-15']) urls.add(classic + print + '.webp')
+for (const asset of ['lea-39-thumb','lea-174-thumb','ema-49-art','3ed-274','eoe-132','eoc-79','eos-67']) {
+  urls.add(classic + asset + '.webp')
+}
 for (const [key, cues] of Object.entries({brief:15,story:17,lesson:21,gallery:11,'brief-portrait':0})) {
   const base = dossier + 'media/' + key
   const movie = read(base + '.mp4')

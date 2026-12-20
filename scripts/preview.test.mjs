@@ -331,6 +331,51 @@ try {
   dossier.on('request', r => { if (r.url().includes('.mp4')) idleMovies.push(r.url()) })
   const publicCase = root + 'projects/mtg-vault/'
   await dossier.goto(publicCase)
+  // Swap physical positions, wrap at the first card and navigate the art without
+  // leaving the case study. Decode both resources after each selection.
+  const front = dossier.locator('#cards .front')
+  const lightbox = dossier.locator('#art-dialog')
+  assert.equal(await front.locator('img').getAttribute('alt'), 'Black Lotus')
+  await dossier.locator('#prev').click()
+  assert.equal(await dossier.locator('#art-name').textContent(), 'Ancestral Recall')
+  await front.press('ArrowRight')
+  assert.equal(await dossier.locator('#num').textContent(), '01')
+  await front.press('Enter')
+  await lightbox.waitFor()
+  for (const number of [232, 83, 174, 39, 186, 47]) {
+    const base = 'media/classic/lea-' + number
+    assert.equal(await front.locator('img').getAttribute('src'), base + '.webp')
+    assert.equal(await dossier.locator('#art-image').getAttribute('src'), base + '-art.webp')
+    assert.equal(await dossier.locator('#credit').evaluate(a => a.pathname.split('/')[3]), String(number))
+    await dossier.locator('#cards .front img, #art-image').evaluateAll(images => Promise.all(images.map(img => img.decode())))
+    await dossier.keyboard.press('ArrowRight')
+  }
+  assert.match(await dossier.locator('#art-caption').textContent(), /Black Lotus/)
+  await dossier.keyboard.press('Escape')
+  await lightbox.waitFor({state:'hidden'})
+  assert.equal(await front.evaluate(node => node === document.activeElement), true)
+
+  const navToggle = dossier.locator('#menu')
+  await navToggle.click()
+  assert.equal(await navToggle.getAttribute('aria-expanded'), 'true')
+  await dossier.keyboard.press('Escape')
+  assert.equal(await navToggle.getAttribute('aria-expanded'), 'false')
+  await navToggle.click()
+  await dossier.locator('#nav a[href="#printings"]').click()
+  await dossier.waitForURL(publicCase + '#printings')
+  assert.equal(await navToggle.getAttribute('aria-expanded'), 'false')
+  for (const [name, prints] of [['反击咒语', ['lea-54','sta-15']], ['闪电击', ['lea-161','sta-42']]]) {
+    const option = dossier.locator('#pair-options').getByRole('button', {name})
+    await option.click()
+    assert.equal(await option.getAttribute('aria-pressed'), 'true')
+    const images = dossier.locator('#printings .pair img')
+    await images.first().scrollIntoViewIfNeeded()
+    assert.deepEqual(await images.evaluateAll(async nodes => {
+      await Promise.all(nodes.map(img => img.decode()))
+      return nodes.map(img => img.getAttribute('src'))
+    }), prints.map(print => 'media/classic/' + print + '.webp'))
+  }
+  assert.deepEqual(idleMovies, [])
   await dossier.evaluate(() => sessionStorage.setItem('mtg-vault-return', 'gallery-mtg?image=pair&split=80'))
   await dossier.goto(root)
   await dossier.goto(publicCase + '#lesson')

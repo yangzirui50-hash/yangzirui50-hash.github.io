@@ -3,49 +3,96 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#0a1521">
+  <meta name="theme-color" content="#0a0b0d">
   <title>MTG Vault 秘藏 · 杨梓睿的万智牌收藏账本</title>
-  <meta name="description" content="杨梓睿的万智牌收藏账本。试着按系列筛选卡牌，用一张收据重算历史盈亏，查看重复同步、写入冲突和备份恢复的实测结果。">
+  <meta name="description" content="杨梓睿的万智牌收藏账本。从经典牌面认识不同印次，按系列查看收藏，用一张收据重算历史盈亏。">
   <link rel="canonical" href="https://yangzirui50-hash.github.io/projects/mtg-vault/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="MTG Vault · 秘藏｜杨梓睿的个人项目">
-  <meta property="og:description" content="从两张同名卡到一张旧收据。看 45 秒速览，亲手核对一笔成本。">
-  <meta property="og:image" content="https://yangzirui50-hash.github.io/projects/mtg-vault/share.jpg">
-  <meta property="og:image:alt" content="MTG Vault 的两张同名卡分别有普通与闪面版本">
+  <meta property="og:description" content="从 Alpha 的黑莲花开始，查看经典卡图、对照不同印次、试算一笔收藏。">
+  <meta property="og:image" content="https://yangzirui50-hash.github.io/projects/mtg-vault/media/classic/lea-232-art.webp">
+  <meta property="og:image:alt" content="Black Lotus · Christopher Rush">
   <meta property="og:url" content="https://yangzirui50-hash.github.io/projects/mtg-vault/">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../../favicon.svg">
-  <link rel="stylesheet" href="case.css?v=20261220">
-  <script src="case.js?v=20261220" defer></script>
+  <link rel="preload" as="font" href="../../fonts/geist-latin-wght-normal.woff2" type="font/woff2" crossorigin>
+  <link rel="preload" as="image" href="media/classic/lea-232.webp">
+  <link rel="stylesheet" href="case.css?v=20261220-4">
+  <script src="case.js?v=20261220-4" defer></script>
 </head>
 <body id="top">
 <a href="#demo" class="skip">跳到收据试算</a>
-<header class="shell site-head">
-  <a class="moniker" id="return" href="../../#mtg-vault">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
-    <b>ZY</b> Parallax <span id="origin-label">精选项目</span>
-  </a>
-  <nav aria-label="项目资料">
-    <a href="MTG-Vault-Zane-Yang.pdf" class="pdf" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>下载项目单页<span> PDF</span></a>
-  </nav>
-</header>
-<main>
-<section class="shell showcase" aria-labelledby="lead">
-  <div class="intro">
-    <p class="byline">杨梓睿 <span></span> 个人软件项目</p>
-    <h1 id="lead">MTG Vault</h1>
-    <p class="name">秘藏 <i></i> 万智牌收藏账本</p>
-    <p class="deck">示例中，同一张牌的闪卡比普通版贵 26.45 美元。<br>我把每次报价关联到具体版本和买入记录。补上一张收据，就能按当时的价格重算盈亏。</p>
-    <div class="stack" lang="en">React <span>TypeScript</span> Cloudflare D1</div>
-    <div class="jump">
-      <a href="#demo">试着补一张收据<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-6-6 6 6 6-6"/></svg></a>
-      <a href="#engineering">看工程验证<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-6-6 6 6 6-6"/></svg></a>
+<svg aria-hidden="true" class="symbols" width="0" height="0" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4.3c0-1 1-1.6 1.9-1.1l12.4 7.7c.8.5.8 1.7 0 2.2L7.9 20.8c-.9.5-1.9-.1-1.9-1.1z"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M4.8 5 19 19M6 19h13V6"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M3.5 9V3.5H9m6 0h5.5V9m0 6v5.5H15m-6 0H3.5V15"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+</svg>
+<header id="mast">
+  <div class="nav-wrap">
+    <a id="return" class="brand" href="../../#mtg-vault" title="返回个人作品集">
+      <svg width="35" height="30" viewBox="0 0 36 30" fill="currentColor" stroke="none" aria-hidden="true"><path d="M1 6.5 8 3l4.4 22.9L8.8 27 1 6.5ZM10.4 3l7.3-1.4-.2 24.2-3.1.4L10.4 3ZM20.5 1.8 35 5.4l-5.8 23.1-11.1-2.8 2.4-23.9Z"/></svg>
+      <span>ZY Parallax</span><span id="origin-label" class="sr">精选项目</span>
+    </a>
+    <nav aria-label="项目导航" id="nav">
+      <a href="#top" aria-current="location">概览</a><a href="#cinema">影片</a><a href="#printings">版本对照</a><a href="#series">账本体验</a><a href="#engineering">工程验证</a>
+    </nav>
+    <div class="nav-end">
+      <a class="pdf" href="MTG-Vault-Zane-Yang.pdf" download><svg aria-hidden="true"><use href="#download"/></svg>项目 PDF</a>
+      <button id="menu" aria-expanded="false" aria-label="项目导航" aria-controls="nav" hidden><i></i><i></i></button>
     </div>
   </div>
-  <div class="cinema" id="cinema">
-    <div class="stage" id="stage">
-      <a class="poster" id="poster" href="media/brief.mp4" aria-label="播放一张牌，两种价格，45 秒">
-        <img src="media/brief.webp" id="cover" alt="同一张牌，两种价格。卡册里的一张非闪和一张闪卡。" width="1440" height="810" fetchpriority="high">
+</header>
+<main>
+<section class="hero" aria-labelledby="lead" aria-roledescription="轮播图">
+  <div class="wash" aria-hidden="true"></div>
+  <div class="shell hero-grid">
+    <div class="intro">
+      <p class="eyebrow"><span>秘藏</span><i></i>万智牌收藏账本</p>
+      <h1 id="lead" lang="en">MTG Vault</h1>
+      <p class="dek">记录每张牌的版本和买价，<br>追踪整本收藏的价值变化。</p>
+      <div class="actions">
+        <a id="watch" href="media/brief.mp4"><svg aria-hidden="true"><use href="#play"/></svg>观看短片<time>00:45</time></a>
+        <a href="#series">体验账本<svg aria-hidden="true"><use href="#down"/></svg></a>
+      </div>
+    </div>
+    <div class="gallery" role="group" aria-label="Alpha 经典牌面">
+      <div id="cards">
+        <button class="card left" aria-label="切换到先人的召还"><img draggable="false" src="media/classic/lea-47.webp" width="672" height="936" alt="Ancestral Recall"></button>
+        <button class="card front" aria-label="查看黑莲花插画"><img draggable="false" src="media/classic/lea-232.webp" width="672" height="936" alt="Black Lotus" fetchpriority="high"></button>
+        <button class="card right" aria-label="切换到时间行走"><img draggable="false" src="media/classic/lea-83.webp" width="672" height="936" alt="Time Walk"></button>
+      </div>
+    </div>
+    <div class="hero-footer">
+      <div class="stepper" hidden>
+        <button class="round" id="prev" aria-label="上一张卡牌"><svg aria-hidden="true"><use href="#back"/></svg></button>
+        <button class="round" id="next" aria-label="下一张卡牌"><svg aria-hidden="true" class="rotate"><use href="#back"/></svg></button>
+        <div class="count"><span id="num">01</span><span class="rule"><i></i></span>06</div>
+      </div>
+      <button id="open-art" aria-label="放大查看插画" hidden>
+        <span aria-live="polite"><strong id="art-name">Black Lotus</strong><small id="art-meta">Alpha · 1993</small></span>
+        <svg aria-hidden="true"><use href="#expand"/></svg>
+      </button>
+    </div>
+  </div>
+</section>
+<dialog id="art-dialog" aria-labelledby="art-caption">
+  <div class="art-body">
+    <div class="art-title"><span>Limited Edition Alpha &nbsp; / &nbsp; 1993</span><button type="button" class="round" aria-label="关闭插画" id="close-art" autofocus><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+    <img id="art-image" alt="">
+    <div class="art-foot"><div><h2 id="art-caption">黑莲花</h2><a id="credit" target="_blank" rel="noreferrer"></a></div>
+    <div class="stepper"><button class="round" id="art-prev" aria-label="上一幅"><svg aria-hidden="true"><use href="#back"/></svg></button><button class="round" id="art-next" aria-label="下一幅"><svg class="rotate" aria-hidden="true"><use href="#back"/></svg></button></div></div>
+  </div>
+</dialog>
+<section id="cinema" class="cinema wide" aria-labelledby="film-title">
+  <div class="shell">
+    <div class="sec-head"><h2 id="film-title">产品影像</h2><span class="meta">04 FILMS</span></div>
+    <div class="theater">
+      <div class="screening">
+        <div class="stage" id="stage">
+      <a class="poster" id="poster" href="media/brief.mp4" aria-label="播放项目速览，45 秒">
+        <img src="media/classic/ema-49-art.webp" id="cover" alt="Force of Will · Terese Nielsen，项目速览封面" width="1440" height="810" loading="lazy">
         <span class="play"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 5v22l17-11Z"/></svg></span>
       </a>
       <div id="screen"></div>
@@ -55,58 +102,48 @@
       <p id="track" aria-live="polite">一张牌，两种价格 <span>· 中文字幕</span></p>
       <div class="tools"><button type="button" id="format" hidden>换竖版</button><button type="button" id="share" hidden>复制直达链接</button></div>
     </div>
-    <nav class="films" aria-label="选择影片">
-      <a href="media/brief.mp4" data-id="brief" aria-current="true">项目速览 <time>00:45</time></a>
-      <a href="media/story.mp4" data-id="story">使用流程 <time>01:15</time></a>
-      <a href="media/lesson.mp4" data-id="lesson">补录教学 <time>01:40</time></a>
-      <a href="media/gallery.mp4" data-id="gallery">卡册短片 <time>00:48</time></a>
-    </nav>
+      </div>
+      <nav class="films" aria-label="选择影片">
+        <a href="media/brief.mp4" data-id="brief" aria-current="true" ><span class="film-no">01</span><span class="desc"><b>项目速览</b><small>一张牌，两种价格</small></span><time>00:45</time><svg aria-hidden="true"><use href="#play"/></svg></a>
+        <a href="media/story.mp4" data-id="story" ><span class="film-no">02</span><span class="desc"><b>使用流程</b><small>从入库到成交</small></span><time>01:15</time><svg aria-hidden="true"><use href="#play"/></svg></a>
+        <a href="media/lesson.mp4" data-id="lesson" ><span class="film-no">03</span><span class="desc"><b>补录教学</b><small>一张收据如何影响盈亏</small></span><time>01:40</time><svg aria-hidden="true"><use href="#play"/></svg></a>
+        <a href="media/gallery.mp4" data-id="gallery" ><span class="film-no">04</span><span class="desc"><b>卡册短片</b><small>藏于光中</small></span><time>00:48</time><svg aria-hidden="true"><use href="#play"/></svg></a>
+      </nav>
+    </div>
     <div class="film-info">
       <p id="synopsis">同一张牌，普通版和闪卡分别查价。补查 100 天的行情，缺了 4 天报价，曲线上就留下 4 天空白。</p>
       <details id="notes" hidden><summary>章节与文字稿</summary><div class="chapters" id="chapters"></div><div id="transcript"></div></details>
     </div>
   </div>
 </section>
-<section class="sheet" id="demo" aria-labelledby="demotitle">
-  <div class="shell proof">
+<section class="wide stock" id="printings" aria-labelledby="print-title">
+  <div class="shell split">
     <div class="why">
-      <p class="kicker">收据试算 <span>合成账本 · 人民币</span></p>
-      <h2 id="demotitle">卡价没变，<br>盈亏为什么变了？</h2>
-      <p>这个演示账本有四张牌，其中两张有报价，合计值 2,400 元。一张花了 800 元，另一张缺收据，暂按入库时的 1,000 元估算。</p>
-      <p>后来找到了收据，第二张实际也只花了 800 元。补上这笔买价，看看今天和过去的盈亏会怎么变。</p>
-      <a class="lesson-link" href="media/lesson.mp4#t=48" id="show-lesson"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z"/></svg>播放补录教学 <span>从 00:48 开始</span></a>
-    </div>
-    <div class="ledger">
-      <div class="lot">
-        <img src="../../media/mtg-275.webp" width="56" height="78" alt="蛋白玛珂标准版">
-        <div><strong>蛋白玛珂</strong><p>Mox Opal <span>· 2XM #275</span></p></div>
-        <div class="value"><span id="basis">参考成本</span><strong id="cost">¥1,000</strong></div>
+      <p class="kicker">版本对照</p>
+      <h2 id="print-title">同一张牌，<br>不同的印次。</h2>
+      <p>从 1993 年的 Alpha 到 2021 年的斯翠海文秘典，画师和牌框都变了。秘藏会按系列、编号、语种和闪面分别查价。</p>
+      <div class="segments" role="group" aria-label="选择对照牌名" id="pair-options" hidden>
+        <button type="button" aria-pressed="true">闪电击</button><button type="button" aria-pressed="false">反击咒语</button>
       </div>
-      <div id="control" class="control" role="group" aria-label="更换批次的成本依据" hidden>
-        <button aria-pressed="true" type="button" data-amount="1000">补录前</button>
-        <button aria-pressed="false" type="button" data-amount="800">补录 ¥800 收据</button>
-      </div>
-      <dl class="numbers">
-        <div><dt>两张牌的总估值</dt><dd>¥2,400</dd></div>
-        <div><dt>两张牌的总成本</dt><dd id="combined">¥1,800</dd></div>
-        <div><dt>今天的参考盈亏</dt><dd class="profit" id="today">+¥600</dd></div>
-        <div><dt>所选日期的参考盈亏</dt><dd class="profit" id="past">+¥200</dd></div>
-      </dl>
-      <p class="formula" role="status" id="explanation">今天估值 2,400 元，历史那天估值 2,000 元。分别扣除 1,800 元，得到 600 元和 200 元。</p>
-      <noscript>补录后总成本降到 1,600 元。总估值不变，今天和历史那天的参考盈亏分别为 800 元和 400 元。</noscript>
     </div>
-    <p class="boundary">试算只在当前页面切换两组演示数据。账本会把收据匹配到原来的买入批次，保留历史当天的价格和持有数量。缺少报价的两张牌一直不计入总值。</p>
+    <div class="pair" aria-live="polite">
+      <figure><a href="https://scryfall.com/card/lea/161/lightning-bolt" target="_blank" rel="noreferrer"><img src="media/classic/lea-161.webp" alt="闪电击 Alpha 版" width="672" height="936" loading="lazy"></a>
+        <figcaption><b>Alpha</b><span>Christopher Rush</span></figcaption></figure>
+      <figure><a href="https://scryfall.com/card/sta/42/lightning-bolt" target="_blank" rel="noreferrer"><img src="media/classic/sta-42.webp" alt="闪电击 斯翠海文秘典版" width="672" height="936" loading="lazy"></a>
+        <figcaption><b>斯翠海文秘典</b><span>Anato Finnstark</span></figcaption></figure>
+    </div>
   </div>
 </section>
-<section class="sheet" id="series" aria-labelledby="series-title">
-  <div class="shell proof">
+<section class="sheet wide" id="series" aria-labelledby="series-title">
+  <div class="shell split">
     <div class="why">
-      <p class="kicker">系列筛选 <span>独立示例 · 6 张卡</span></p>
-      <h2 id="series-title">同一个系列，<br>为什么有三个代码？</h2>
-      <p>「虚空边域」包含主牌库、指挥官和星际奇景。只搜主牌库代码 EOE，就会漏掉另外两组牌。</p>
-      <p>展开「虚空边域」，选一个代码查看对应的卡牌。选「全系列」可以回到完整清单。</p>
+      <p class="kicker">账本体验 &nbsp; / &nbsp; 系列筛选</p>
+      <h2 id="series-title">一个虚空边域，<br>三种系列代码。</h2>
+      <p>「虚空边域」的主牌库、指挥官和星际奇景各有一个代码。点开系列名，可以分开看，也可以统计全系列。</p>
+      <a class="inline-link" href="#demo">试算买入成本<svg aria-hidden="true"><use href="#down"/></svg></a>
     </div>
     <div class="ledger series-picker">
+      <div class="book-head">我的卡牌 <small>6 张示例牌</small></div>
       <details id="series-menu">
         <summary>
           <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="10"/><ellipse cx="16" cy="16" rx="16" ry="4" transform="rotate(-32 16 16)"/></svg>
@@ -125,16 +162,50 @@
         <button type="button" id="all-editions" hidden>查看全系列</button>
       </div>
       <ul class="series-cards" aria-label="示例卡牌">
-        <li data-set="EOE" data-qty="3"><span>EOE #132</span><b lang="en">Devastating Onslaught</b>3 张</li>
-        <li data-set="EOC" data-qty="2"><span>EOC #79</span><b lang="en">Thought Monitor</b>2 张</li>
-        <li data-set="EOS" data-qty="1"><span>EOS #67</span><b lang="en">Lavaclaw Reaches</b>1 张</li>
+        <li data-set="EOE" data-qty="3"><img src="media/classic/eoe-132.webp" alt="" width="146" height="204" loading="lazy"><div><b lang="en">Devastating Onslaught</b><span>EOE #132</span></div>3 张</li>
+        <li data-set="EOC" data-qty="2"><img src="media/classic/eoc-79.webp" alt="" width="146" height="204" loading="lazy"><div><b lang="en">Thought Monitor</b><span>EOC #79</span></div>2 张</li>
+        <li data-set="EOS" data-qty="1"><img src="media/classic/eos-67.webp" alt="" width="146" height="204" loading="lazy"><div><b lang="en">Lavaclaw Reaches</b><span>EOS #67</span></div>1 张</li>
       </ul>
     </div>
   </div>
 </section>
-<section class="shell craft" id="engineering" aria-labelledby="decisions">
-  <p class="kicker">工程验证 <span>v1.2 演示版 · 合成数据测试记录</span></p>
-  <h2 id="decisions">怎样验证账本算得对？</h2>
+
+<section class="sheet wide" id="demo" aria-labelledby="demotitle">
+  <div class="shell split">
+    <div class="why">
+      <p class="kicker">账本体验 &nbsp; / &nbsp; 收据试算</p>
+      <h2 id="demotitle">补上收据，<br>重算历史盈亏。</h2>
+      <p>两张有报价的牌，今天合计 2,400 元。一张花了 800 元，另一张暂以入库时的 1,000 元估价记账。</p>
+      <p>收据显示，第二张实际也花了 800 元。补上实付金额，看看两天的账各差多少。</p>
+      <a class="lesson-link" href="media/lesson.mp4#t=48" id="show-lesson"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z"/></svg>播放补录教学 <span>从 00:48 开始</span></a>
+    </div>
+    <div class="ledger receipt">
+      <div class="lot">
+        <img src="media/classic/3ed-274.webp" width="56" height="78" alt="阳光戒 第三版" loading="lazy">
+        <div><strong>阳光戒</strong><p>Sol Ring <span>· 3ED #274</span></p></div>
+        <div class="value"><span id="basis">参考成本</span><strong id="cost">¥1,000</strong></div>
+      </div>
+      <div id="control" class="control" role="group" aria-label="更换批次的成本依据" hidden>
+        <button aria-pressed="true" type="button" data-amount="1000">补录前</button>
+        <button aria-pressed="false" type="button" data-amount="800">补录 ¥800 收据</button>
+      </div>
+      <dl class="numbers">
+        <div><dt>两张牌的总估值</dt><dd>¥2,400</dd></div>
+        <div><dt>两张牌的总成本</dt><dd id="combined">¥1,800</dd></div>
+        <div><dt>今天的参考盈亏</dt><dd class="profit" id="today">+¥600</dd></div>
+        <div><dt>所选日期的参考盈亏</dt><dd class="profit" id="past">+¥200</dd></div>
+      </dl>
+      <p class="formula" role="status" id="explanation">今天估值 2,400 元，历史那天估值 2,000 元。分别扣除 1,800 元，得到 600 元和 200 元。</p>
+      <noscript>补录后总成本降到 1,600 元。总估值不变，今天和历史那天的参考盈亏分别为 800 元和 400 元。</noscript>
+    </div>
+    <div class="jump"><a class="inline-link" href="#engineering">查看工程验证<svg aria-hidden="true"><use href="#down"/></svg></a></div>
+    <p class="boundary">金额为演示数据。四张牌中只有两张有报价，另外两张未计入总值。补录只调整原批次成本，保留历史当天的报价和持有数量。</p>
+  </div>
+</section>
+
+<section class="shell craft wide" id="engineering" aria-labelledby="decisions">
+  <p class="kicker">工程验证 &nbsp; / &nbsp; v1.2 演示版</p>
+  <h2 id="decisions">账本如何应对意外？</h2>
   <div class="evidence">
     <div class="scenario-list" role="group" aria-label="选择一项测试记录" hidden>
       <button type="button" aria-controls="retry" aria-pressed="true"><span>01</span>重复同步</button>
@@ -199,10 +270,20 @@
   </details>
 </section>
 </main>
-<footer class="shell tail">
-  <div><b>杨梓睿 <span>Zane Yang</span></b><p>成都理工大学 · 软件工程</p></div>
-  <nav aria-label="更多内容"><a href="#top">回到页首 ↑</a><a href="../../#contact">联系我</a></nav>
-  <small>个人非官方项目 · 卡图与相关标识归 Wizards of the Coast 及相应权利人所有。卡图来自 Wizards 与 Scryfall。实操旁白由 IndexTTS 2.5 合成，配乐使用即梦 SeedMusic 与自编乐段。</small>
+
+<footer class="tail">
+  <div class="shell">
+    <div class="closing">
+      <div><b>杨梓睿 <span>Zane Yang</span></b><p>成都理工大学 · 软件工程</p></div>
+      <nav aria-label="更多内容">
+        <a href="../../#contact">联系我</a>
+        <a href="MTG-Vault-Zane-Yang.pdf" download>项目单页 PDF</a>
+        <a class="round" href="#top" aria-label="回到页首"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20V4M5 11l7-7 7 7"/></svg></a>
+      </nav>
+    </div>
+    <p>秘藏为免费、非官方的万智牌玩家项目，未经威世智批准或背书。部分素材 © Wizards of the Coast LLC。速览封面采用 <a href="https://scryfall.com/card/ema/49/force-of-will">Terese Nielsen 的《Force of Will》</a>。卡图由 <a href="https://scryfall.com/sets/lea">Scryfall</a> 提供，遵循 <a href="https://company.wizards.com/en/legal/fancontentpolicy">Wizards Fan Content Policy</a>。</p>
+    <p>影片实操旁白由 IndexTTS 2.5 合成。配乐使用即梦 SeedMusic 与自编乐段。所有试算均使用示例数据。</p>
+  </div>
 </footer>
 </body>
 </html>

@@ -12,7 +12,7 @@
 | [Vector Bloom](https://yangzirui50-hash.github.io/#gallery-flow) | 选择涡旋、星环或双翼，用拖动或方向键改变涡旋中心。进入沉浸模式可拖动时间轴，保存高清 PNG 或分享[定格画面](https://yangzirui50-hash.github.io/#gallery-flow?shape=wings&color=solar&strength=94&t=13.2&x=0.4&y=0.5&spin=-0.96)。 |
 | [折面光场](https://yangzirui50-hash.github.io/#gallery-fold) | 切换雕塑和视角，拖动分界线对照离子紫与日冕橙两种光色。 |
 | [印次之间](https://yangzirui50-hash.github.io/#gallery-mtg) | 拖动分界线比较同名卡的两个版本。在上方切换栏右滑，直接在画廊内横屏播放 48 秒短片《藏于光中》。左滑回到对照时保留分界位置。 |
-| 精选项目 | [MTG Vault](https://yangzirui50-hash.github.io/#mtg-vault) 提供 45 秒速览和四张卡的示例账本，在“比较版本”中可直接拖动卡面。[项目案例](https://yangzirui50-hash.github.io/projects/mtg-vault/) 展示四部短片、补录收据试算、工程证据与项目 PDF。[ZY Parallax](https://yangzirui50-hash.github.io/#zy-parallax) 用电脑首页、平板画廊和手机项目页展示整站设计，介绍响应式布局、三维渲染和自动发布流程。封面直达首页，另有交互画廊和 GitHub 源码入口。 |
+| 精选项目 | [MTG Vault](https://yangzirui50-hash.github.io/#mtg-vault) 提供 45 秒速览和四张卡的示例账本，在“比较版本”中可直接拖动卡面。[项目案例](https://yangzirui50-hash.github.io/projects/mtg-vault/) 从六张 Alpha 牌面进入，提供插画放大、跨印次对照、四部短片、系列筛选、补录收据试算与项目 PDF。[ZY Parallax](https://yangzirui50-hash.github.io/#zy-parallax) 用电脑首页、平板画廊和手机项目页展示整站设计，介绍响应式布局、三维渲染和自动发布流程。封面直达首页，另有交互画廊和 GitHub 源码入口。 |
 | [能力与工具](https://yangzirui50-hash.github.io/#capabilities) | 按交互与前端开发、生成视觉与实时图形、影像设计与制作分组，展开查看简要用途和对应作品。 |
 
 按 `Ctrl / ⌘ + K` 或 `/` 搜索作品和工具。目录支持左右方向键与 Home、End。画廊与精选项目可以单独暂停，自动播放时每 8 秒切换一次。作品链接可直接定位到对应展项。Dragon Universe 只预留手动浏览入口。
@@ -46,7 +46,8 @@ npm run dev
 - `src/data/mtg.ts` 维护项目速览、卡册短片与示例账本。`VaultPrints` 提供卡面交互，`PrintExhibit` 在画廊内播放横版短片，`VaultViewer` 负责精选项目中的速览和示例账本。
 - 画廊和精选项目共用 `VaultCaseLink`，以“查看项目案例”指向同一个地址。当前标签页暂存返回位置，分享网址不带来源参数。`#gallery-mtg?image=film&split=50` 打开短片封面，主动切换或点击播放才读取视频。旧版 `image=pair` 链接会打开卡面对照并保留分界位置。搜索「藏于光中」直达影片封面，搜索「印次」回到卡面对照。旧的 `#gallery-mtg?image=overview` 和 `image=pnl` 链接仍可查看相应截图。
 - `public/projects/mtg-vault/` 是独立静态案例页。速览在窄屏竖持设备上使用竖版，点击播放前不加载视频。用 `#brief`、`#story`、`#lesson` 或 `#gallery` 直达影片，`#demo` 直达收据试算，`#engineering` 查看重复同步、写入冲突和备份恢复的测试记录。试算仅使用固定样例，不连接个人账本。
-- [系列筛选](https://yangzirui50-hash.github.io/projects/mtg-vault/#series)用独立的 6 张合成卡展示「虚空边域」全系列和 EOE、EOC、EOS 三个印刷代码。修改网页示例时同步核对 `scripts/preview.test.mjs` 中的筛选结果。收据试算与影片仍使用各自的原始示例。
+- 经典牌面可用两侧卡牌、方向键或左右滑动切换，点中间的牌可查看插画和画师。[版本对照](https://yangzirui50-hash.github.io/projects/mtg-vault/#printings)展示《闪电击》和《反击咒语》的 Alpha 及斯翠海文秘典印次。卡图来自 [Scryfall](https://scryfall.com/)，版权归 Wizards of the Coast 等权利人所有。素材保存在 `media/classic/`，更新时同步核对页面署名和构建测试。
+- [系列筛选](https://yangzirui50-hash.github.io/projects/mtg-vault/#series)用独立的 6 张合成卡展示「虚空边域」全系列和 EOE、EOC、EOS 三个印刷代码。修改网页示例时同步核对 `scripts/preview.test.mjs` 中的筛选结果。网页收据试算用阳光戒演示补录，价格为示例数字。影片保留拍摄时的账本。
 - 工程验证数字来自 MTG Vault 演示仓库 2026 年 12 月 14 日的检查记录。直接运行依赖由 24 项降至 6 项，26 个回归脚本通过，恢复测试另计 8 组。首屏数据仅衡量 534 张持仓样本的未压缩响应体积。更新数字时同时复核页面和项目单页。
 - `src/data/exhibits.ts` 管理展项锚点、图像尺寸、替代文字及旧链接映射。
 - ZY Parallax 封面使用两套配色的实站截图。更新 `parallaxViews` 时，分别截取电脑首页、平板画廊与手机项目页，保留同一主题的配色和画幅。
