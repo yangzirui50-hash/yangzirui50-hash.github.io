@@ -4,7 +4,7 @@ import ShowcaseCarousel from '../components/ShowcaseCarousel'
 import ProjectVisual from '../components/ProjectVisual'
 import VaultCaseLink from '../components/VaultCaseLink'
 import { parallaxViews } from '../data/exhibits'
-import { mtg } from '../data/mtg'
+import { mtg, vaultFilms } from '../data/mtg'
 import { portfolioSource, projects, type Project } from '../data/portfolio'
 import { usePalette } from '../hooks/usePalette'
 import { useShowcaseAnchor } from '../hooks/useShowcaseAnchor'
@@ -22,13 +22,13 @@ function VaultPreview({ open }: { open: (mode: VaultMode) => void }) {
         <BookOpen size={17} aria-hidden="true" />示例账本
       </button>
       <button className="case-film-trigger" type="button" onClick={() => open('film')}
-        aria-label="观看项目速览 00:45 · MTG Vault" aria-haspopup="dialog">
+        aria-label={`播放《${vaultFilms.brief.title}》，${vaultFilms.brief.subtitle}，${vaultFilms.brief.duration}`} aria-haspopup="dialog">
         <ProjectVisual scene="vault"><span className="case-overview-preview">
           <img src="/projects/mtg-vault/media/overview.webp" width="1440" height="900" loading="lazy" decoding="async"
             alt="MTG Vault 收藏概览，展示卡牌数量、参考估值及走势。" />
         </span></ProjectVisual>
         <span className="case-film-bar">
-          <Play size={15} fill="currentColor" aria-hidden="true" />播放速览 <span className="case-film-time">00:45</span>
+          <Play size={15} fill="currentColor" aria-hidden="true" />{vaultFilms.brief.title} <span className="case-film-time">{vaultFilms.brief.duration}</span>
         </span>
       </button>
     </div>

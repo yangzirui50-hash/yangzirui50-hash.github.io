@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { ArrowUpRight, Box, Braces, Command, CornerDownLeft, Download, Eclipse, Film, FolderOpen, Mail, Search, UserRound, X } from 'lucide-react'
 import { projects } from '../data/portfolio'
+import { galleryChapters, vaultFilms } from '../data/mtg'
 import { galleryAnchors, getExhibits } from '../data/exhibits'
 import { printLink } from '../lib/galleryLinks'
 import { skillAnchor, skillAreas } from '../data/skills'
@@ -17,13 +18,16 @@ type Entry = { title: string; area: string; anchor: string; fragment?: string; t
 const entries: Entry[] = [
   ...projects.filter(item => !item.reserved).map(item => ({
     title: item.title, area: '项目', anchor: item.id, aliases: item.chineseTitle.split(' · '),
-    terms: [...item.tags, item.caseStudy?.verification].join(' '), Icon: FolderOpen,
+    terms: [...item.tags, item.caseStudy?.verification, ...(item.id === 'mtg-vault'
+      ? [vaultFilms.brief, vaultFilms.story, vaultFilms.lesson].flatMap(film => [film.title, film.subtitle]) : [])].join(' '),
+    Icon: FolderOpen,
   })),
   ...getExhibits('ion').map(({ id, label }) => ({
     title: label, area: '画廊', anchor: galleryAnchors[id], terms: hints[id] ?? '', Icon: Eclipse,
   })),
-  { title: '藏于光中', area: '画廊短片', anchor: galleryAnchors.mtg, fragment: printLink({ selected:1, split:50 }),
-    terms: '卡册短片 视觉短片 卡册影片', aliases: ['藏余光中'], Icon: Film },
+  { title: vaultFilms.gallery.title, area: '画廊短片', anchor: galleryAnchors.mtg, fragment: printLink({ selected:1, split:50 }),
+    terms: ['卡展短片 卡册短片 视觉短片 卡册影片', vaultFilms.gallery.subtitle, ...galleryChapters.map(chapter => chapter.title)].join(' '),
+    aliases: ['藏于光中', '藏余光中'], Icon: Film },
   { title: 'Iris Loop', area: '首页', anchor: 'iris-loop', terms: '3D 三维雕塑 光带', Icon: Box },
   { title: 'Phase Form', area: '首页', anchor: 'phase-form', terms: '3D 三维雕塑 折面光场', Icon: Box },
   ...skillAreas.map((area, index) => ({

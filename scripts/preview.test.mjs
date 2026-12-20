@@ -7,6 +7,9 @@ import { preview } from 'vite'
 const server = await preview({ preview:{ port:0, host:'127.0.0.1', open:false } })
 const root = server.resolvedUrls.local[0]
 const issues = []
+const movieUrl = file => new URL('projects/mtg-vault/media/' + file + '.mp4?v=classic2', root).href
+const movieLinks = async locator => (await locator.evaluateAll(links => links.map(link => link.href)))
+  .filter(href => new URL(href).pathname.endsWith('.mp4'))
 
 // Sample the first frame after activation. A later locator wait would hide stale markers.
 async function search(page, term, chapter, action = 'keyboard') {
@@ -55,7 +58,7 @@ try {
     page.on('response', r => { if (r.status() >= 400) issues.push(r.status() + ' ' + r.url()) })
     const heavy = []
     page.on('request', r => {
-      if (/\.(mp4|glb|bin|hdr)$|phase(?:Viewer|Renderer|Worker|Loaders)-|three-core-/.test(r.url())) heavy.push(r.url())
+      if (/\.(mp4|glb|bin|hdr)$|phase(?:Viewer|Renderer|Worker|Loaders)-|three-core-/.test(new URL(r.url()).pathname)) heavy.push(r.url())
     })
     const find = selector => page.locator(selector).first()
     const click = selector => find(selector).click()
@@ -155,7 +158,7 @@ try {
     }
     assert.equal(await page.locator('.print-exhibit a,.case-feature[data-project=mtg-vault] a').count(), 2)
     const modes = page.locator('.print-toolbar .exhibition-switch button')
-    assert.deepEqual(await modes.allTextContents(), ['卡面对照', '卡册短片00:48'])
+    assert.deepEqual(await modes.allTextContents(), ['卡面对照', '卡展短片00:48'])
     await find('.print-pair input').press('ArrowRight')
     assert.equal(new URL(page.url()).hash, '#gallery-mtg?image=printings&split=64')
     // Shared film URLs show the poster without starting an MP4 download.
@@ -163,14 +166,18 @@ try {
     await page.goto(root + galleryHash)
     const player = find('.print-cinema video')
     await player.waitFor()
-    assert.equal(await player.getAttribute('src'), '/projects/mtg-vault/media/gallery.mp4')
+    assert.equal(await player.evaluate(v => v.src), movieUrl('gallery'))
+    assert.equal(await player.evaluate(v => v.poster), movieUrl('gallery').replace('.mp4', '.webp'))
     assert.equal(await player.evaluate(v => v.paused && v.playsInline && v.controls && v.preload === 'none'), true)
     const bounds = await player.boundingBox()
     const surface = await find('.print-surface').boundingBox()
     const toolbar = await find('.print-toolbar').boundingBox()
     assert(bounds && surface && toolbar && bounds.width >= surface.width - 1 && bounds.y >= toolbar.y + toolbar.height - 1)
     assert.equal(await player.locator('track').count(), 2)
-    assert.equal(await page.locator('.print-chapters button').count(), 4)
+    assert.deepEqual(await page.locator('.print-chapters button').allTextContents(), [
+      '00:00黑莲花', '00:06撒拉天使', '00:12时间行走', '00:18黑暗祭礼',
+      '00:24西瓦巨龙', '00:30天堂鸟', '00:36五色同展', '00:43回到卡册',
+    ])
     await click(entry)
     await page.waitForURL(caseUrl)
     await find('#return').waitFor()
@@ -211,7 +218,7 @@ try {
     await page.goBack()
     await find('.case-feature[data-project="mtg-vault"]').waitFor()
     assert.equal(new URL(page.url()).hash, '#mtg-vault')
-    await search(page, '藏于光中', 'gallery')
+    await search(page, 'Alpha 经典卡展', 'gallery')
     await player.waitFor()
     assert.equal(new URL(page.url()).hash, '#gallery-mtg?image=film&split=50')
     assert(await player.evaluate(v => v.paused))
@@ -328,7 +335,7 @@ try {
   dossier.setDefaultTimeout(10000)
   dossier.on('pageerror', error => issues.push(error.message))
   const idleMovies = []
-  dossier.on('request', r => { if (r.url().includes('.mp4')) idleMovies.push(r.url()) })
+  dossier.on('request', r => { if (new URL(r.url()).pathname.endsWith('.mp4')) idleMovies.push(r.url()) })
   const publicCase = root + 'projects/mtg-vault/'
   await dossier.goto(publicCase)
   // Swap physical positions, wrap at the first card and navigate the art without
@@ -382,7 +389,14 @@ try {
   await dossier.locator('[data-id=lesson][aria-current]').waitFor()
   assert.equal(await dossier.locator('#return').evaluate(a => a.hash), '#mtg-vault', 'A shared URL starts a fresh visit')
   assert.deepEqual(idleMovies, [])
-  assert.equal(await dossier.locator('#poster').getAttribute('href'), 'media/lesson.mp4')
+  assert.equal(await dossier.locator('#poster').evaluate(a => a.href), movieUrl('lesson'))
+  assert.deepEqual(await dossier.locator('.films b').allTextContents(), [
+    '收藏账本速览', '版本与估值', '补录买价', 'Alpha 经典卡展',
+  ])
+  assert.deepEqual(await dossier.locator('.films small').allTextContents(), [
+    '从卡牌入库到整本估值', '两版闪电击，怎样算进总值', '用收据回算历史盈亏', '从黑莲花到五色代表牌',
+  ])
+  assert.equal(await dossier.locator('#related').getAttribute('href'), '#demo')
   await dossier.locator('#notes summary').click()
   await dossier.locator('.cue').last().waitFor({state:'attached'})
   assert.equal(await dossier.locator('.cue').count(), 21)
@@ -426,7 +440,7 @@ try {
   assert(await dossier.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
   assert.deepEqual(idleMovies, [])
   // Check in-place gallery playback independently of a CI browser's codec support.
-  await dossier.route('**/*.mp4', route => route.fulfill({ status:200, contentType:'video/mp4', body:'' }))
+  await dossier.route(url => url.pathname.endsWith('.mp4'), route => route.fulfill({ status:200, contentType:'video/mp4', body:'' }))
   await dossier.goto(root + '#gallery-mtg?image=printings&split=61')
   const beforeFilm = dossier.url()
   const switches = dossier.locator('.print-toolbar .exhibition-switch button')
@@ -443,7 +457,7 @@ try {
   await dossier.locator('.print-surface[data-view=film] .film-retry').waitFor()
   assert.equal(dossier.url(), root + '#gallery-mtg?image=film&split=61')
   assert.equal(await dossier.locator('dialog[open]').count(), 0)
-  assert(idleMovies.some(url => url.endsWith('/media/gallery.mp4')))
+  assert(idleMovies.includes(movieUrl('gallery')))
   await swipe(switches.last(), switches.first())
   // Pointer input can return before Playwright has received the history update.
   await dossier.waitForURL(beforeFilm)
@@ -462,6 +476,20 @@ try {
   await switches.last().click()
   await dossier.locator('.film-retry:visible').waitFor()
   assert(idleMovies.length > previousRequests, 'The film switch starts playback from a shared poster')
+  // Exercise both cuts of the same tour with the local media stub, without a codec dependency.
+  await dossier.goto(root + '#mtg-vault')
+  for (const [width, cut] of [[390, 'brief-portrait'], [1024, 'brief']]) {
+    await dossier.setViewportSize({width, height:844})
+    await dossier.locator('.case-feature[data-project=mtg-vault] .case-film-trigger').click()
+    await dossier.locator('.vault-error').waitFor()
+    assert(idleMovies.includes(movieUrl(cut)))
+    assert.deepEqual(await dossier.locator('.vault-chapters button').allTextContents(), [
+      '00:00收藏账本', '00:06按版本入库', '00:14按系列筛选',
+      '00:23查看总值', '00:32核对成本', '00:41回到卡册',
+    ])
+    await dossier.locator('.vault-close').click()
+    await dossier.locator('.case-film').waitFor({state:'detached'})
+  }
   await dossier.close()
   // Hold the controller request to inspect the actual loading layout. No
   // timing assumption about how quickly this browser compiles shaders.
@@ -700,11 +728,11 @@ try {
   const fallback = await browser.newPage({javaScriptEnabled:false})
   await fallback.goto(root)
   await fallback.locator('.static-folio a[href$=".pdf"]').waitFor({ timeout:5000 })
-  assert.equal(await fallback.locator('.static-folio a[href$=".mp4"]').count(), 1)
+  assert.deepEqual(await movieLinks(fallback.locator('.static-folio a')), [movieUrl('brief')])
   await fallback.goto(root + 'projects/mtg-vault/')
   assert.equal(await fallback.locator('.records article:visible').count(), 3)
   assert.equal(await fallback.locator('.scenario-list:visible').count(), 0)
-  assert.equal(await fallback.locator('.films a[href$=".mp4"]').count(), 4)
+  assert.deepEqual(await movieLinks(fallback.locator('.films a')), ['brief','story','lesson','gallery'].map(movieUrl))
   await fallback.close()
   assert.deepEqual(issues, [])
 } finally {

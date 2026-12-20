@@ -258,6 +258,7 @@
     }
     $('series-count').textContent = (code || '全系列') + ' · ' + count + ' 张'
     $('all-editions').hidden = !code
+    $('chosen-edition').textContent = active ? ' / ' + active.firstChild.textContent : ''
   }
   for (const button of editions) button.addEventListener('click', () => filterEdition(button))
   $('all-editions').addEventListener('click', () => {
@@ -268,54 +269,66 @@
 
   const catalog = {
     brief: {
-      title: '一张牌，两种价格',
-      detail: '中文字幕',
+      title: '收藏账本速览',
+      detail: '中英字幕',
       duration: '00:45',
-      note: '同一张牌，普通版和闪卡分别查价。补查 100 天的行情，缺了 4 天报价，曲线上就留下 4 天空白。',
+      note: '从拍照入库开始，核对版本，按系列筛选，再看整本收藏值多少。示例里的 6 张牌合计估值 100 元，买入花了 80 元，参考盈利 20 元。',
+      action: ['series', '试试系列筛选'],
       chapters: [
-        [0, '两种价格'],
-        [10, '核对入库'],
-        [20, '补查行情'],
-        [35, '收藏总值'],
+        [0, '收藏账本'],
+        [6, '按版本入库'],
+        [14, '按系列筛选'],
+        [23, '查看总值'],
+        [32, '核对成本'],
+        [41, '回到卡册'],
       ],
     },
     story: {
-      title: '每一笔，都有来处',
-      detail: '产品片 · 中文字幕',
+      title: '版本与估值',
+      detail: '中英字幕',
       duration: '01:15',
-      note: '一盒 60 张牌值多少钱？跟一张卡查报价、补收据，再算出扣掉手续费后能拿到多少。金额是示例。',
+      note: '1 张 Alpha 版闪电击和 2 张斯翠海文秘典版闪电击分别查价，示例总估值为 1,080 元。假设按估值卖出，扣除 5% 手续费，预计到手 1,026 元。',
+      action: ['printings', '查看版本对照'],
       chapters: [
-        [0, '整盒估值'],
-        [10, '确认规格'],
-        [24, '补查历史'],
-        [39, '补一张收据'],
-        [56, '卖出试算'],
+        [0, '两版闪电击'],
+        [6, '核对印次'],
+        [21, '按版计价'],
+        [29, '合并估值'],
+        [36, '补查行情'],
+        [44, '成交记录'],
+        [51, '卖出试算'],
+        [64, '扣除成本'],
       ],
     },
     lesson: {
-      title: '补录买价，回算盈亏',
-      detail: '普通话 · 中文字幕',
+      title: '补录买价',
+      detail: '普通话 · 中英字幕',
       duration: '01:40',
-      note: '在 v1.2 合成账本里找到原批次，补录 800 元收据。跳到 00:48 看操作，01:09 核对两组结果。普通话配音。',
+      note: '在演示账本里找到蛋白玛珂的原始买入记录。00:48 开始补录 800 元买价，01:09 回到盈亏走势，核对今天和过去的盈利各增加了多少。',
+      action: ['demo', '试算一张收据'],
       chapters: [
         [0, '启动演示'],
-        [15, '核对估值'],
+        [15, '核对金额'],
         [32, '找到卡牌'],
         [48, '补录买价'],
         [69, '复核盈亏'],
       ],
     },
     gallery: {
-      title: '藏于光中',
-      detail: '音乐 · 中文字幕',
+      title: 'Alpha 经典卡展',
+      detail: '配乐 · 中英字幕',
       duration: '00:48',
-      note: '从三张地牌的光影展柜走进数字卡册。观察印次编号、系列筛选和五幅黑白插画是怎样对应的。',
+      note: '从 Christopher Rush 绘制的黑莲花开始，依次看白、蓝、黑、红、绿五色代表牌。对照 1993 年 Alpha 牌面，近看每幅插画的细节。',
+      action: ['top', '浏览经典牌面'],
       chapters: [
-        [0, '三张地牌'],
-        [19, '系列筛选'],
-        [24, '墨色侧影'],
-        [34, '五幅连作'],
-        [39, '双色界面'],
+        [0, '黑莲花'],
+        [6, '撒拉天使'],
+        [12, '时间行走'],
+        [18, '黑暗祭礼'],
+        [24, '西瓦巨龙'],
+        [30, '天堂鸟'],
+        [36, '五色同展'],
+        [43, '回到卡册'],
       ],
     },
   }
@@ -353,7 +366,7 @@
     cueIndex = -1
     if (!$('notes').open) return
     try {
-      const result = await fetch('media/' + id + '.zh.vtt')
+      const result = await fetch('media/' + id + '.zh.vtt?v=classic2')
       if (!result.ok) throw Error('Missing transcript')
       const vtt = await result.text()
       if (version !== requested || id !== selected) return
@@ -362,7 +375,7 @@
         .split(/\r?\n\r?\n/)
         .slice(1)) {
         const [time, ...lines] = raw.split(/\r?\n/)
-        const [start, end] = time.split(' --> ').map(parse)
+        const [start, end] = time.split(' --> ').map((part) => parse(part.split(' ')[0]))
         if (!Number.isFinite(start + end)) continue
         const button = cueButton(start, lines.join(' '), 'cue')
         captions.push({ start, end, button })
@@ -373,7 +386,7 @@
     } catch {
       if (version !== requested) return
       const alt = document.createElement('a')
-      alt.href = 'media/' + id + '.zh.vtt'
+      alt.href = 'media/' + id + '.zh.vtt?v=classic2'
       alt.textContent = '打开中文字幕文件'
       area.replaceChildren(alt)
     }
@@ -389,7 +402,7 @@
   function labelFormat() {
     $('format').hidden = selected !== 'brief'
     $('format').textContent = portrait ? '换横版' : '换竖版'
-    $('poster').href = $('fallback').href = 'media/' + movie() + '.mp4'
+    $('poster').href = $('fallback').href = 'media/' + movie() + '.mp4?v=classic2'
   }
   function stop() {
     const old = media
@@ -414,14 +427,16 @@
       if (id === link.dataset.id) link.setAttribute('aria-current', 'true')
       else link.removeAttribute('aria-current')
     }
-    $('cover').src = id === 'brief' ? 'media/classic/ema-49-art.webp' : 'media/' + id + '.webp'
+    $('cover').src = id === 'brief' ? 'media/classic/ema-49-art.webp' : 'media/' + id + '.webp?v=classic2'
     $('cover').alt =
-      id === 'brief' ? 'Force of Will · Terese Nielsen，项目速览封面' : info.title + ' · 影片封面'
+      id === 'brief' ? 'Force of Will · Terese Nielsen，收藏账本速览封面' : info.title + ' · 影片封面'
     $('poster').setAttribute('aria-label', '播放' + info.title + '，时长 ' + info.duration)
     const tail = document.createElement('span')
     tail.textContent = '· ' + info.detail
     $('track').replaceChildren(document.createTextNode(info.title), tail)
     $('synopsis').textContent = info.note
+    $('related').href = '#' + info.action[0]
+    $('related').textContent = info.action[1]
     $('chapters').replaceChildren(...info.chapters.map(([time, label]) => cueButton(time, label, 'chapter')))
     labelFormat()
     transcript()
@@ -440,8 +455,8 @@
       player.controls = true
       player.preload = 'none'
       player.setAttribute('aria-label', catalog[selected].title + ' · ' + catalog[selected].detail)
-      player.poster = 'media/' + key + '.webp'
-      player.src = 'media/' + key + '.mp4'
+      player.poster = 'media/' + key + '.webp?v=classic2'
+      player.src = 'media/' + key + '.mp4?v=classic2'
       for (const [lang, label] of [
         ['zh', '简体中文'],
         ['en', 'English'],
@@ -449,7 +464,7 @@
         const track = document.createElement('track')
         Object.assign(track, {
           kind: 'subtitles',
-          src: 'media/' + selected + '.' + lang + '.vtt',
+          src: 'media/' + selected + '.' + lang + '.vtt?v=classic2',
           srclang: lang,
           label,
         })
@@ -571,8 +586,8 @@
       $('past').textContent = '+' + cash(2000 - total)
       $('explanation').textContent =
         amount === 800
-          ? '成本少了 200 元。总估值仍是 2,400 元，今天的参考盈亏变为 800 元，历史那天变为 400 元。'
-          : '今天估值 2,400 元，历史那天估值 2,000 元。分别扣除 1,800 元，得到 600 元和 200 元。'
+          ? '买入成本下调了 200 元，两次估值都没变。今天的参考盈利增加到 800 元，上次记录的参考盈利也从 200 元增至 400 元。'
+          : '今天估值 2,400 元，上次记录的估值为 2,000 元。两次都扣除 1,800 元成本，参考盈利分别为 600 元和 200 元。'
     })
   }
   $('control').hidden = false

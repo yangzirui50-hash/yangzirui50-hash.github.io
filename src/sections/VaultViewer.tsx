@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { MouseEvent } from 'react'
 import { ArrowUpRight, BookOpen, CirclePlay, RefreshCw, X, ZoomIn, ZoomOut } from 'lucide-react'
-import { mtg, vaultSteps, filmChapters } from '../data/mtg'
+import { mtg, vaultSteps, filmChapters, vaultFilms } from '../data/mtg'
 import VaultPrints from './VaultPrints'
 import './VaultViewer.css'
 
@@ -131,7 +131,7 @@ export default function VaultViewer({ initial, initialStep = 0, onClose }: Props
       <header>
         <h3 id="case-film-title">MTG Vault</h3>
         <div className="vault-mode" role="group" aria-label="查看方式">
-          <button type="button" aria-pressed={film} onClick={() => switchTo('film')}><CirclePlay size={16}/>项目速览</button>
+          <button type="button" aria-pressed={film} onClick={() => switchTo('film')}><CirclePlay size={16}/>{vaultFilms.brief.title}</button>
           <button type="button" aria-pressed={!film} onClick={() => switchTo('guide')}><BookOpen size={16}/>示例账本</button>
         </div>
         <button type="button" className="vault-close" aria-label="关闭 MTG Vault" onClick={() => dialog.current?.close()}><X size={19}/></button>
@@ -140,7 +140,7 @@ export default function VaultViewer({ initial, initialStep = 0, onClose }: Props
       <div className="vault-surface" data-portrait={vertical || undefined}>
         {film ? <>
           {!failed && <video ref={video} src={movie} controls playsInline autoPlay
-            poster={poster} aria-label="MTG Vault 项目速览，45 秒，配乐及中文字幕"
+            poster={poster} aria-label={`MTG Vault ${vaultFilms.brief.title}，${vaultFilms.brief.subtitle}，${vaultFilms.brief.duration}`}
             onLoadStart={() => buffer(true)} onWaiting={() => buffer(true)}
             onCanPlay={() => buffer(false)} onPlaying={() => buffer(false)}
             onLoadedMetadata={event => { if (position.current > 0) event.currentTarget.currentTime = position.current }}
@@ -152,8 +152,8 @@ export default function VaultViewer({ initial, initialStep = 0, onClose }: Props
               setStep((next === -1 ? chapters.length : next) - 1)
             }}
             onError={() => { setFailed(true); buffer(false) }}>
-            <track kind="subtitles" src="/projects/mtg-vault/media/brief.en.vtt" srcLang="en" label="English" />
-            <track kind="subtitles" src="/projects/mtg-vault/media/brief.zh.vtt" srcLang="zh" label="简体中文" />
+            <track kind="subtitles" src={mtg.briefTracks.en} srcLang="en" label="English" />
+            <track kind="subtitles" src={mtg.briefTracks.zh} srcLang="zh" label="简体中文" />
           </video>}
           {(failed || slow) && <div className="vault-error" role="status">
             <p>{failed ? '视频暂时无法播放。' : '视频还在加载。'}</p>
@@ -177,7 +177,7 @@ export default function VaultViewer({ initial, initialStep = 0, onClose }: Props
         </div>}
       </div>
       <footer>
-        <span>{film ? '应用 v35 · 配乐与中文字幕' : '演示版 v1.2 · 合成账本'}</span>
+        <span>{film ? vaultFilms.brief.subtitle + ' · ' + vaultFilms.brief.duration : '演示版 v1.2 · 合成账本'}</span>
         <span>卡图 © Wizards of the Coast</span>
       </footer>
     </div>

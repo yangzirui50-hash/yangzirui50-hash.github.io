@@ -55,6 +55,15 @@
 }
 .case-side-action { position:absolute; z-index:1; left:0; bottom:0; width:50%; }
 .case-media .case-film-bar { width:50%; align-self:flex-end; }
+.case-feature[data-project="mtg-vault"] .case-media { container-type:inline-size; }
+@container (max-width:355px) {
+  .case-gallery-link + .case-film-trigger .case-film-bar { gap:5px; font-size:.79rem; white-space:nowrap; }
+  .case-gallery-link + .case-film-trigger .case-film-time { font-size:.72rem; }
+}
+@container (max-width:292px) {
+  .case-gallery-link + .case-film-trigger .case-film-bar { flex-wrap:wrap; align-content:center; gap:1px 5px; }
+  .case-gallery-link + .case-film-trigger .case-film-time { width:100%; text-align:center; }
+}
 .case-site { container-type:inline-size; }
 .case-site :is(.case-film-bar,.case-side-action) { width:calc(100% / 3); white-space:nowrap; }
 .case-site .case-film-bar { align-self:flex-start; }

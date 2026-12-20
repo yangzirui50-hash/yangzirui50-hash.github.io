@@ -8,7 +8,7 @@ export const editions = [
 
 export const vaultViews = [
   { id: 'printings', title: '卡面对照', detail: '拖动卡面，比较「蛋白玛珂」的两个版本。' },
-  { id: 'film', title: '卡册短片' },
+  { id: 'film', title: '卡展短片' },
   // Previously shared gallery links can still open the original interface details.
   {
     id: 'overview', title: '收藏估值', src: '/media/mtg-overview.webp', width: 1585, height: 892,

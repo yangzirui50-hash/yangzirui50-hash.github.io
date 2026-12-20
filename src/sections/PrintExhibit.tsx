@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { Expand, Play, RefreshCw } from 'lucide-react'
 import VaultCaseLink from '../components/VaultCaseLink'
 import { vaultViews } from '../data/exhibits'
-import { galleryChapters, mtg } from '../data/mtg'
+import { galleryChapters, mtg, vaultFilms } from '../data/mtg'
 import { replaceAnchor } from '../lib/anchor'
 import { printLink } from '../lib/galleryLinks'
 import VaultPrints from './VaultPrints'
@@ -113,8 +113,8 @@ export default function PrintExhibit({ selected, select, split, setSplit }: Prop
       }}>
       <header className="print-toolbar">
         <div className="exhibition-title">
-          <span>MTG Vault</span>
-          <h3 id={uid}>{film ? '藏于光中' : 'src' in view ? view.title : '印次之间'}</h3>
+          <span>{film ? vaultFilms.gallery.subtitle : 'MTG Vault'}</span>
+          <h3 id={uid}>{film ? vaultFilms.gallery.title : 'src' in view ? view.title : '印次之间'}</h3>
         </div>
         <div className="exhibition-switch" role="group" aria-label="卡面与短片"
           onKeyDown={event => {
@@ -129,7 +129,7 @@ export default function PrintExhibit({ selected, select, split, setSplit }: Prop
           {vaultViews.slice(0, 2).map((item, index) => <button key={item.id} type="button"
             aria-pressed={index === selected} aria-controls={uid + '-stage'} onClick={() => switchTo(index)}>
             {item.id === 'film' && <Play size={13} fill="currentColor" aria-hidden="true"/>}
-            {item.title}{item.id === 'film' && <small>00:48</small>}
+            {item.title}{item.id === 'film' && <small>{vaultFilms.gallery.duration}</small>}
           </button>)}
         </div>
       </header>
@@ -145,15 +145,15 @@ export default function PrintExhibit({ selected, select, split, setSplit }: Prop
           onCommit={value => replaceAnchor(printLink({ selected, split:value }))} />)}
         {(film || started) && <div className="print-cinema" hidden={!film}>
           <video ref={video} src={mtg.galleryFilm} poster={mtg.galleryPoster} controls playsInline preload="none"
-            aria-label="藏于光中，48 秒，配乐及中文字幕" onPlay={() => setStarted(true)}
+            aria-label={`${vaultFilms.gallery.title}，${vaultFilms.gallery.subtitle}，${vaultFilms.gallery.duration}`} onPlay={() => setStarted(true)}
             onError={() => setFailed(true)}
             onTimeUpdate={event => {
               const time = event.currentTarget.currentTime
               const next = galleryChapters.findIndex(mark => mark.time > time)
               setChapter((next < 0 ? galleryChapters.length : next) - 1)
             }}>
-            <track kind="subtitles" src="/projects/mtg-vault/media/gallery.en.vtt" srcLang="en" label="English" />
-            <track kind="subtitles" src="/projects/mtg-vault/media/gallery.zh.vtt" srcLang="zh" label="简体中文" />
+            <track kind="subtitles" src={mtg.galleryTracks.en} srcLang="en" label="English" />
+            <track kind="subtitles" src={mtg.galleryTracks.zh} srcLang="zh" label="简体中文" />
           </video>
           {failed && <div className="film-retry" role="status">
             <p>短片暂时无法播放</p>

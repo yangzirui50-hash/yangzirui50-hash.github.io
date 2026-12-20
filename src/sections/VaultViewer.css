@@ -33,6 +33,7 @@
 .vault-image[data-zoom=true] .vault-enlarge img { width:auto; min-width:min(1300px,180vw); height:auto; }
 .vault-image[data-zoom=true] .vault-enlarge>span { display:none; }
 .vault-chapters { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; padding:0 var(--space); }
+.case-film:not(.case-guide) .vault-chapters { grid-template-columns:repeat(6,minmax(0,1fr)); }
 .vault-chapters button {
   min-height:62px; color:var(--muted); position:relative; font-size:.9rem; gap:10px;
   transition:color .2s;
@@ -48,6 +49,10 @@
 .vault-inner>footer { flex-wrap:wrap; padding:12px var(--space); color:var(--muted); font-size:.7rem; border-top:1px solid var(--line); }
 .vault-error { position:absolute; top:43%; left:50%; transform:translate(-50%,-50%); width:max-content; max-width:95%; text-align:center; background:var(--surface); border:1px solid var(--line); border-radius:15px; padding:12px; font-size:.86rem; }
 .vault-error button { padding:4px 12px; color:var(--accent); }
+@media(max-width:960px) {
+  .case-film:not(.case-guide) .vault-chapters { grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px 8px; }
+  .case-film:not(.case-guide) .vault-chapters button { min-height:46px; }
+}
 @media(max-width:700px) {
   .vault-surface:has([data-zoom=true]) { height:min(46dvh,calc(100dvh - 355px)); aspect-ratio:auto; }
   .case-film { width:calc(100vw - 16px); max-height:calc(100dvh - 20px); border-radius:16px; }
@@ -60,6 +65,7 @@
   .vault-surface { max-height:none; }
   .vault-chapters { gap:4px; }
   .vault-chapters button { font-size:.76rem; gap:2px; flex-direction:column; min-height:68px; }
+  .case-film:not(.case-guide) .vault-chapters button { min-height:50px; }
   .vault-chapters button span { font-size:.71rem; }
   .vault-caption { display:block; padding:3px var(--space); font-size:.8rem; }
   .vault-inner>footer { display:grid; gap:4px; font-size:.64rem; }
@@ -75,7 +81,8 @@
   .vault-inner > header { grid-column:1/-1; padding-block:4px; }
   .vault-inner .vault-surface,.vault-inner .vault-surface:has([data-zoom=true]) { height:100%; aspect-ratio:auto; max-height:none; min-height:0; }
   .vault-panel { overflow:auto; align-content:center; border-left:1px solid var(--line); }
-  .vault-chapters { grid-template-columns:1fr; padding:4px 10px; gap:2px; }
+  .vault-chapters,.case-film:not(.case-guide) .vault-chapters { grid-template-columns:1fr; padding:4px 10px; gap:2px; }
+  .case-film:not(.case-guide) .vault-chapters button { min-height:40px; }
   .vault-chapters button { flex-direction:row; justify-content:flex-start; gap:10px; padding-left:14px; border-radius:10px; min-height:clamp(38px,10.5dvh,52px); font-size:.8rem; }
   .vault-chapters button::before { display:none; }
   .vault-chapters button[aria-pressed=true] { background:var(--tint); }
@@ -85,7 +92,7 @@
 }
 
 .vault-error a { color:var(--accent); }
-.vault-surface[data-portrait] { aspect-ratio:9/16; height:min(calc(100dvh - 252px),172vw); max-height:none; }
+.vault-surface[data-portrait] { aspect-ratio:9/16; height:min(calc(100dvh - 262px),172vw); max-height:none; }
 @media (max-height:540px) and (orientation:landscape) {
   .vault-surface[data-portrait] { height:100%; aspect-ratio:auto; }
 }

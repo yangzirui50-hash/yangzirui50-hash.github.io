@@ -17,8 +17,8 @@
   <link rel="icon" href="../../favicon.svg">
   <link rel="preload" as="font" href="../../fonts/geist-latin-wght-normal.woff2" type="font/woff2" crossorigin>
   <link rel="preload" as="image" href="media/classic/lea-232.webp">
-  <link rel="stylesheet" href="case.css?v=20261220-4">
-  <script src="case.js?v=20261220-4" defer></script>
+  <link rel="stylesheet" href="case.css?v=classic2">
+  <script src="case.js?v=classic2" defer></script>
 </head>
 <body id="top">
 <a href="#demo" class="skip">跳到收据试算</a>
@@ -39,7 +39,7 @@
       <a href="#top" aria-current="location">概览</a><a href="#cinema">影片</a><a href="#printings">版本对照</a><a href="#series">账本体验</a><a href="#engineering">工程验证</a>
     </nav>
     <div class="nav-end">
-      <a class="pdf" href="MTG-Vault-Zane-Yang.pdf" download><svg aria-hidden="true"><use href="#download"/></svg>项目 PDF</a>
+      <a class="pdf" href="MTG-Vault-Zane-Yang.pdf?v=classic2" download><svg aria-hidden="true"><use href="#download"/></svg>项目 PDF</a>
       <button id="menu" aria-expanded="false" aria-label="项目导航" aria-controls="nav" hidden><i></i><i></i></button>
     </div>
   </div>
@@ -53,7 +53,7 @@
       <h1 id="lead" lang="en">MTG Vault</h1>
       <p class="dek">记录每张牌的版本和买价，<br>追踪整本收藏的价值变化。</p>
       <div class="actions">
-        <a id="watch" href="media/brief.mp4"><svg aria-hidden="true"><use href="#play"/></svg>观看短片<time>00:45</time></a>
+        <a id="watch" href="media/brief.mp4?v=classic2"><svg aria-hidden="true"><use href="#play"/></svg>观看速览<time>00:45</time></a>
         <a href="#series">体验账本<svg aria-hidden="true"><use href="#down"/></svg></a>
       </div>
     </div>
@@ -87,31 +87,31 @@
 </dialog>
 <section id="cinema" class="cinema wide" aria-labelledby="film-title">
   <div class="shell">
-    <div class="sec-head"><h2 id="film-title">产品影像</h2><span class="meta">04 FILMS</span></div>
+    <div class="sec-head"><h2 id="film-title">项目短片</h2><span class="meta">04 FILMS</span></div>
     <div class="theater">
       <div class="screening">
         <div class="stage" id="stage">
-      <a class="poster" id="poster" href="media/brief.mp4" aria-label="播放项目速览，45 秒">
-        <img src="media/classic/ema-49-art.webp" id="cover" alt="Force of Will · Terese Nielsen，项目速览封面" width="1440" height="810" loading="lazy">
+      <a class="poster" id="poster" href="media/brief.mp4?v=classic2" aria-label="播放收藏账本速览，45 秒">
+        <img src="media/classic/ema-49-art.webp" id="cover" alt="Force of Will · Terese Nielsen，收藏账本速览封面" width="1440" height="810" loading="lazy">
         <span class="play"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 5v22l17-11Z"/></svg></span>
       </a>
       <div id="screen"></div>
-      <p id="error" class="error" hidden>影片加载中断。<a href="media/brief.mp4" id="fallback">单独打开视频</a> 或 <a href="#demo">体验收据试算</a></p>
+      <p id="error" class="error" hidden>影片加载中断。<a href="media/brief.mp4?v=classic2" id="fallback">单独打开视频</a> 或 <a href="#demo">体验收据试算</a></p>
     </div>
     <div class="trackbar">
-      <p id="track" aria-live="polite">一张牌，两种价格 <span>· 中文字幕</span></p>
+      <p id="track" aria-live="polite">收藏账本速览 <span>· 中英字幕</span></p>
       <div class="tools"><button type="button" id="format" hidden>换竖版</button><button type="button" id="share" hidden>复制直达链接</button></div>
     </div>
       </div>
       <nav class="films" aria-label="选择影片">
-        <a href="media/brief.mp4" data-id="brief" aria-current="true" ><span class="film-no">01</span><span class="desc"><b>项目速览</b><small>一张牌，两种价格</small></span><time>00:45</time><svg aria-hidden="true"><use href="#play"/></svg></a>
-        <a href="media/story.mp4" data-id="story" ><span class="film-no">02</span><span class="desc"><b>使用流程</b><small>从入库到成交</small></span><time>01:15</time><svg aria-hidden="true"><use href="#play"/></svg></a>
-        <a href="media/lesson.mp4" data-id="lesson" ><span class="film-no">03</span><span class="desc"><b>补录教学</b><small>一张收据如何影响盈亏</small></span><time>01:40</time><svg aria-hidden="true"><use href="#play"/></svg></a>
-        <a href="media/gallery.mp4" data-id="gallery" ><span class="film-no">04</span><span class="desc"><b>卡册短片</b><small>藏于光中</small></span><time>00:48</time><svg aria-hidden="true"><use href="#play"/></svg></a>
+        <a href="media/brief.mp4?v=classic2" data-id="brief" aria-current="true" ><span class="film-no">01</span><span class="desc"><b>收藏账本速览</b><small>从卡牌入库到整本估值</small></span><time>00:45</time><svg aria-hidden="true"><use href="#play"/></svg></a>
+        <a href="media/story.mp4?v=classic2" data-id="story" ><span class="film-no">02</span><span class="desc"><b>版本与估值</b><small>两版闪电击，怎样算进总值</small></span><time>01:15</time><svg aria-hidden="true"><use href="#play"/></svg></a>
+        <a href="media/lesson.mp4?v=classic2" data-id="lesson" ><span class="film-no">03</span><span class="desc"><b>补录买价</b><small>用收据回算历史盈亏</small></span><time>01:40</time><svg aria-hidden="true"><use href="#play"/></svg></a>
+        <a href="media/gallery.mp4?v=classic2" data-id="gallery" ><span class="film-no">04</span><span class="desc"><b>Alpha 经典卡展</b><small>从黑莲花到五色代表牌</small></span><time>00:48</time><svg aria-hidden="true"><use href="#play"/></svg></a>
       </nav>
     </div>
     <div class="film-info">
-      <p id="synopsis">同一张牌，普通版和闪卡分别查价。补查 100 天的行情，缺了 4 天报价，曲线上就留下 4 天空白。</p>
+      <div class="film-description"><p id="synopsis">从拍照入库开始，核对版本，按系列筛选，再看整本收藏值多少。示例里的 6 张牌合计估值 100 元，买入花了 80 元，参考盈利 20 元。</p><a id="related" href="#series">试试系列筛选</a></div>
       <details id="notes" hidden><summary>章节与文字稿</summary><div class="chapters" id="chapters"></div><div id="transcript"></div></details>
     </div>
   </div>
@@ -138,22 +138,24 @@
   <div class="shell split">
     <div class="why">
       <p class="kicker">账本体验 &nbsp; / &nbsp; 系列筛选</p>
-      <h2 id="series-title">一个虚空边域，<br>三种系列代码。</h2>
-      <p>「虚空边域」的主牌库、指挥官和星际奇景各有一个代码。点开系列名，可以分开看，也可以统计全系列。</p>
+      <h2 id="series-title">展开系列，<br>再选子系列。</h2>
+      <p>在系列下拉菜单中点开「虚空边域」，就能看到主牌库、指挥官和星际奇景三个子系列。</p>
+      <p>选「指挥官」，列表只显示这个子系列的 2 张牌。点「查看全系列」，就能看到全部 6 张。</p>
       <a class="inline-link" href="#demo">试算买入成本<svg aria-hidden="true"><use href="#down"/></svg></a>
     </div>
     <div class="ledger series-picker">
-      <div class="book-head">我的卡牌 <small>6 张示例牌</small></div>
+      <div class="book-head">系列筛选 <small>6 张示例牌</small></div>
       <details id="series-menu">
         <summary>
           <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="10"/><ellipse cx="16" cy="16" rx="16" ry="4" transform="rotate(-32 16 16)"/></svg>
-          虚空边域
+          <span>虚空边域<span id="chosen-edition"></span></span>
+          <small class="menu-hint" aria-hidden="true"><span>展开</span><span>收起</span></small>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </summary>
-        <div id="editions" role="group" aria-label="按印刷系列筛选" hidden>
-          <button type="button" data-edition="EOE" aria-pressed="false">主牌库<span>EOE</span></button>
-          <button type="button" data-edition="EOC" aria-pressed="false">指挥官<span>EOC</span></button>
-          <button type="button" data-edition="EOS" aria-pressed="false">星际奇景<span>EOS</span></button>
+        <div id="editions" role="group" aria-label="选择虚空边域的子系列" hidden>
+          <button type="button" data-edition="EOE" aria-pressed="false">主牌库<span>EOE · 3 张</span></button>
+          <button type="button" data-edition="EOC" aria-pressed="false">指挥官<span>EOC · 2 张</span></button>
+          <button type="button" data-edition="EOS" aria-pressed="false">星际奇景<span>EOS · 1 张</span></button>
         </div>
         <noscript>主牌库 EOE · 指挥官 EOC · 星际奇景 EOS</noscript>
       </details>
@@ -175,9 +177,9 @@
     <div class="why">
       <p class="kicker">账本体验 &nbsp; / &nbsp; 收据试算</p>
       <h2 id="demotitle">补上收据，<br>重算历史盈亏。</h2>
-      <p>两张有报价的牌，今天合计 2,400 元。一张花了 800 元，另一张暂以入库时的 1,000 元估价记账。</p>
-      <p>收据显示，第二张实际也花了 800 元。补上实付金额，看看两天的账各差多少。</p>
-      <a class="lesson-link" href="media/lesson.mp4#t=48" id="show-lesson"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z"/></svg>播放补录教学 <span>从 00:48 开始</span></a>
+      <p>账本里有 4 张牌，其中 2 张有报价，今天合计估值 2,400 元。一张花了 800 元，阳光戒暂按入库时的估价 1,000 元记账。</p>
+      <p>找到收据后，发现阳光戒实付 800 元。点「补录 ¥800 收据」，看看今天和上次记录的盈亏各变了多少。</p>
+      <a class="lesson-link" href="media/lesson.mp4?v=classic2#t=48" id="show-lesson"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z"/></svg>看补录买价操作 <span>从 00:48 开始</span></a>
     </div>
     <div class="ledger receipt">
       <div class="lot">
@@ -190,22 +192,22 @@
         <button aria-pressed="false" type="button" data-amount="800">补录 ¥800 收据</button>
       </div>
       <dl class="numbers">
-        <div><dt>两张牌的总估值</dt><dd>¥2,400</dd></div>
+        <div><dt>今天的总估值</dt><dd>¥2,400</dd></div>
         <div><dt>两张牌的总成本</dt><dd id="combined">¥1,800</dd></div>
         <div><dt>今天的参考盈亏</dt><dd class="profit" id="today">+¥600</dd></div>
-        <div><dt>所选日期的参考盈亏</dt><dd class="profit" id="past">+¥200</dd></div>
+        <div><dt>上次记录的参考盈亏</dt><dd class="profit" id="past">+¥200</dd></div>
       </dl>
-      <p class="formula" role="status" id="explanation">今天估值 2,400 元，历史那天估值 2,000 元。分别扣除 1,800 元，得到 600 元和 200 元。</p>
-      <noscript>补录后总成本降到 1,600 元。总估值不变，今天和历史那天的参考盈亏分别为 800 元和 400 元。</noscript>
+      <p class="formula" role="status" id="explanation">今天估值 2,400 元，上次记录的估值为 2,000 元。两次都扣除 1,800 元成本，参考盈利分别为 600 元和 200 元。</p>
+      <noscript>补录后总成本降到 1,600 元。总估值不变，今天和上次记录的参考盈亏分别为 800 元和 400 元。</noscript>
     </div>
     <div class="jump"><a class="inline-link" href="#engineering">查看工程验证<svg aria-hidden="true"><use href="#down"/></svg></a></div>
-    <p class="boundary">金额为演示数据。四张牌中只有两张有报价，另外两张未计入总值。补录只调整原批次成本，保留历史当天的报价和持有数量。</p>
+    <p class="boundary">本页用阳光戒试算，教学片用蛋白玛珂演示。两例都使用模拟数据，未报价的牌不计入总值。补录只更新原批次的成本，保留当时的报价和持有数量。</p>
   </div>
 </section>
 
 <section class="shell craft wide" id="engineering" aria-labelledby="decisions">
   <p class="kicker">工程验证 &nbsp; / &nbsp; v1.2 演示版</p>
-  <h2 id="decisions">账本如何应对意外？</h2>
+  <h2 id="decisions">账本数据如何核对？</h2>
   <div class="evidence">
     <div class="scenario-list" role="group" aria-label="选择一项测试记录" hidden>
       <button type="button" aria-controls="retry" aria-pressed="true"><span>01</span>重复同步</button>
@@ -215,7 +217,7 @@
     <div class="records" aria-live="polite" aria-atomic="true">
       <article id="retry">
         <h3>同一天同步两次，会多算一笔吗？</h3>
-        <p>用三张牌的独立样本连续执行两次日更。按北京时间归档，当天已有记录时更新原记录。</p>
+        <p>用 3 张示例牌连续同步两次。系统按北京时间归档，当天已有一条记录时，第二次同步会更新这一条。</p>
         <dl class="track">
           <div><dt>同日执行</dt><dd>2 次</dd></div>
           <div><dt>当天记录</dt><dd>1 条</dd></div>
@@ -246,9 +248,9 @@
     </div>
   </div>
   <div class="engineering" aria-label="工程改进">
-    <div><h3>直接运行依赖</h3><strong>24 <span>→</span> 6</strong><p>将收藏、成交、设置和弹窗拆成独立模块。清理未使用的界面模板，移除 18 项直接依赖。</p></div>
-    <div><h3>回归脚本通过</h3><strong>26 <span>/</span> 26</strong><p>提交代码后，GitHub Actions 自动检查格式、类型和账本逻辑。构建后再通过 HTTP 验证收据回算和日更。</p></div>
-    <div><h3>首屏响应体积</h3><strong>−67.4%</strong><p>先取资产摘要，点击后再读详情。固定 534 张持仓，未压缩响应从 924,138 降到 300,830 字节。</p></div>
+    <div><h3>运行时直接依赖</h3><strong>24 <span>→</span> 6</strong><p>将收藏、成交、设置和弹窗拆成独立模块。清理未使用的界面模板，移除 18 项直接依赖。</p></div>
+    <div><h3>通过的回归测试</h3><strong>26 <span>/</span> 26</strong><p>提交代码后，GitHub Actions 自动检查格式、类型和账本逻辑。构建后再通过 HTTP 验证收据回算和日更。</p></div>
+    <div><h3>首屏数据量</h3><strong>−67.4%</strong><p>首屏先加载资产摘要，点开后再取明细。在同一份 534 张牌的账本上，首屏数据从 924,138 减至 300,830 字节，均为压缩前大小。</p></div>
   </div>
   <div class="responsibility">
     <h3>我的工作</h3>
@@ -277,7 +279,7 @@
       <div><b>杨梓睿 <span>Zane Yang</span></b><p>成都理工大学 · 软件工程</p></div>
       <nav aria-label="更多内容">
         <a href="../../#contact">联系我</a>
-        <a href="MTG-Vault-Zane-Yang.pdf" download>项目单页 PDF</a>
+        <a href="MTG-Vault-Zane-Yang.pdf?v=classic2" download>项目单页 PDF</a>
         <a class="round" href="#top" aria-label="回到页首"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20V4M5 11l7-7 7 7"/></svg></a>
       </nav>
     </div>

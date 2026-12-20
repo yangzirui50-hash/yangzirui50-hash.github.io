@@ -53,18 +53,22 @@ for (const print of ['lea-161', 'sta-42', 'lea-54', 'sta-15']) urls.add(classic 
 for (const asset of ['lea-39-thumb','lea-174-thumb','ema-49-art','3ed-274','eoe-132','eoc-79','eos-67']) {
   urls.add(classic + asset + '.webp')
 }
-for (const [key, cues] of Object.entries({brief:15,story:17,lesson:21,gallery:11,'brief-portrait':0})) {
+for (const [key, cues] of Object.entries({brief:15,story:18,lesson:21,gallery:10,'brief-portrait':0})) {
   const base = dossier + 'media/' + key
   const movie = read(base + '.mp4')
   assert(movie.indexOf('moov') > 0 && movie.indexOf('moov') < movie.indexOf('mdat'), 'MP4 must be streamable: ' + key)
   urls.add(base + '.mp4')
   urls.add(base + '.webp')
   if (!cues) continue
+  let timings
   for (const language of ['zh', 'en']) {
     const caption = base + '.' + language + '.vtt'
     urls.add(caption)
     const body = read(caption).toString()
-    assert(body.startsWith('WEBVTT') && body.split(' --> ').length - 1 === cues, caption)
+    const stamps = body.split(/\r?\n/).filter(line => line.includes(' --> ')).map(line => line.split(/\s+/).slice(0,3).join(' '))
+    assert(body.startsWith('WEBVTT') && stamps.length === cues, caption)
+    if (timings) assert.deepEqual(stamps, timings, 'Subtitle languages out of sync: ' + key)
+    timings = stamps
   }
 }
 // Older project sheets link to the full recording directly. Keep the asset

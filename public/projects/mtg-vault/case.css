@@ -829,7 +829,7 @@ html:has(dialog[open]) {
   padding-top: 24px;
   border-top: 1px solid var(--line);
 }
-#synopsis {
+.film-description {
   color: var(--secondary);
   max-width: 70%;
   line-height: 1.8;
@@ -837,6 +837,25 @@ html:has(dialog[open]) {
 summary {
   font-size: 15px;
   font-weight: 500;
+}
+#related {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 7px;
+  padding: 4px 0;
+  color: #f6f7fa;
+}
+#related::after {
+  content: '↓';
+  font-size: 15px;
+}
+#related[href='#top']::after {
+  content: '↑';
+}
+#related:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .film-info summary,
 .method summary {
@@ -1058,8 +1077,20 @@ details[open] summary::after {
   width: 29px;
   height: 29px;
 }
-#series-menu summary svg:last-child {
+.menu-hint {
   margin-left: auto;
+  font-size: 13px;
+  font-weight: 430;
+  color: var(--secondary);
+  white-space: nowrap;
+}
+#series-menu:not([open]) .menu-hint span:last-child,
+#series-menu[open] .menu-hint span:first-child,
+#series-menu[open] #chosen-edition {
+  display: none;
+}
+#series-menu summary svg:last-child {
+  flex-shrink: 0;
   transition: transform 0.3s;
 }
 #series-menu[open] summary svg:last-child {
@@ -1081,7 +1112,7 @@ details[open] summary::after {
 #editions span {
   display: block;
   font-size: 13px;
-  letter-spacing: 0.05em;
+  white-space: nowrap;
 }
 #editions button[aria-pressed='true'] {
   background: #1c2026;
@@ -1475,6 +1506,9 @@ details[open] summary::after {
     gap: 20px;
   }
   .films small {
+    font-size: 13px;
+  }
+  .films svg {
     display: none;
   }
   .films a {
@@ -1603,7 +1637,7 @@ details[open] summary::after {
     border-top: 0;
     padding: 0;
   }
-  #synopsis {
+  .film-description {
     max-width: 65%;
   }
   .wide {
@@ -1868,7 +1902,7 @@ details[open] summary::after {
   .film-info {
     display: block;
   }
-  #synopsis {
+  .film-description {
     max-width: none;
   }
   .film-info summary {
@@ -1909,6 +1943,8 @@ details[open] summary::after {
     font-size: 12px;
   }
   #series-menu summary {
+    padding: 15px 12px;
+    gap: 8px;
     font-size: 16px;
   }
   #editions button {
@@ -2079,5 +2115,17 @@ details[open] summary::after {
   *::after {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+@media (max-width: 390px) {
+  #series-menu summary svg:first-child {
+    display: none;
+  }
+  #editions span {
+    font-size: 12px;
+  }
+  .films a {
+    gap: 10px;
   }
 }
