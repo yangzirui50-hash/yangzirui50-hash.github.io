@@ -14,21 +14,25 @@ import './projects.css'
 const isReserved = (project: Project) => project.reserved === true && project.status === '规划中'
 const items = projects.map(project => ({ id: project.id, label: project.title, autoplay: !isReserved(project) }))
 const anchors = Object.fromEntries(items.map(({ id }) => [id, id]))
+const projectAliases = { projects: mtg.id } // Explicit visits open the first case for reading. Scrolling past still rotates.
 
 function VaultPreview({ open }: { open: (mode: VaultMode) => void }) {
   return (
-    <div className="case-media">
+    <div className="case-media case-vault">
+      <VaultCaseLink from={mtg.id} demo />
       <button className="case-gallery-link case-side-action" type="button" aria-haspopup="dialog" onClick={() => open('guide')}>
-        <BookOpen size={17} aria-hidden="true" />示例账本
+        <BookOpen size={17} aria-hidden="true" />界面导览
       </button>
-      <button className="case-film-trigger" type="button" onClick={() => open('film')}
-        aria-label={`播放《${vaultFilms.brief.title}》，${vaultFilms.brief.subtitle}，${vaultFilms.brief.duration}`} aria-haspopup="dialog">
+      <button className="case-film-trigger" type="button" onClick={() => open('film')} aria-haspopup="dialog"
+        title={vaultFilms.brief.subtitle}>
         <ProjectVisual scene="vault"><span className="case-overview-preview">
           <img src="/projects/mtg-vault/media/overview.webp" width="1440" height="900" loading="lazy" decoding="async"
-            alt="MTG Vault 收藏概览，展示卡牌数量、参考估值及走势。" />
+            alt="" />
         </span></ProjectVisual>
         <span className="case-film-bar">
-          <Play size={15} fill="currentColor" aria-hidden="true" />{vaultFilms.brief.title} <span className="case-film-time">{vaultFilms.brief.duration}</span>
+          <Play size={15} fill="currentColor" aria-hidden="true" />
+          <span><span className="sr-only">播放</span><span className="case-verb">账本</span>速览</span>
+          <span className="case-film-time">{vaultFilms.brief.duration}</span>
         </span>
       </button>
     </div>
@@ -82,13 +86,13 @@ function ProjectImage({ preview }: { preview: NonNullable<Project['preview']> })
 export default function Projects() {
   const opener = useRef<HTMLElement | null>(null)
   const [viewer, setViewer] = useState<VaultMode | null>(null)
-  const [activeId, select, deepLinkVersion] = useShowcaseAnchor('projects', anchors, mtg.id)
+  const [activeId, select, deepLinkVersion] = useShowcaseAnchor('projects', anchors, mtg.id, projectAliases)
   const current = projects.find(project => project.id === activeId) ?? projects[0]
   const isVault = current.id === mtg.id
   const isParallax = current.id === 'zy-parallax'
   const related = current.links
   const reserved = isReserved(current)
-  const hasMedia = isVault || isParallax || reserved || Boolean(current.preview)
+  const hasMedia = isVault || isParallax || Boolean(current.preview)
   const titleId = isVault ? 'mtg-title' : `${current.id}-title`
 
   function openViewer(mode: VaultMode) {
@@ -106,7 +110,8 @@ export default function Projects() {
           data-text-only={!hasMedia || undefined}>
           <div className="case-feature-copy">
             <p className="case-edition">
-              {isVault ? '个人软件项目' : isParallax ? <>独立设计与开发 <span aria-hidden="true">/</span> {current.status}</> : current.status}
+              {(isVault || isParallax) && <>{isVault ? '个人软件项目' : '独立设计与开发'} <span aria-hidden="true">/</span></>}
+              {current.status}
             </p>
             <h3 id={titleId}>{current.title}</h3>
             {(current.caseStudy || current.chineseTitle) && <p className="case-name">{current.caseStudy?.summary ?? current.chineseTitle}</p>}
@@ -115,14 +120,13 @@ export default function Projects() {
               {current.tags.map(tag => <li key={tag}>{tag}</li>)}
             </ul>}
           </div>
-          {isVault ? <VaultPreview open={openViewer} /> : reserved ? (
-            <div className="case-reserved-preview" aria-hidden="true" />
-          ) : isParallax ? (
+          {isVault ? <VaultPreview open={openViewer} /> : isParallax ? (
             <SitePreview />
           ) : current.preview ? <ProjectImage preview={current.preview} /> : null}
           {!reserved && (current.caseStudy || related.length > 0) && (
             <div className="case-details">
               {current.caseStudy && <dl className="case-facts">
+                {current.caseStudy.role && <div><dt>职责</dt><dd>{current.caseStudy.role}</dd></div>}
                 <div><dt>难点</dt><dd>{current.caseStudy.problem}</dd></div>
                 <div><dt>实现</dt><dd>{current.caseStudy.outcome}</dd></div>
                 {current.caseStudy.verification && <div><dt>验证</dt><dd>{current.caseStudy.verification}</dd></div>}
@@ -135,6 +139,7 @@ export default function Projects() {
                     {link.label}<ArrowUpRight size={14} aria-hidden="true" />
                   </a>
                 ))}
+                {isVault && <span className="case-assistance">开发、测试与影像制作使用 AI 辅助</span>}
               </div>}
             </div>
           )}

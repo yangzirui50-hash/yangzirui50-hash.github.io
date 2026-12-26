@@ -103,7 +103,7 @@
   position:absolute; z-index:1; inset:auto clamp(10px,2vw,30px) 14px clamp(16px,2.5vw,36px);
   display:flex; align-items:center; justify-content:space-between; gap:8px; pointer-events:none;
 }
-.vg-live-hint { display:inline-flex; align-items:center; gap:7px; }
+.vg-live-hint { display:inline-flex; align-items:center; gap:7px; color:var(--ink); }
 .vg-live-hint svg { color:var(--accent); }
 .vg-live-still { display:none; }
 .vg-live-controls {
@@ -245,7 +245,6 @@
   .vg-live-title h3 { margin:0; }
   .vg-live-art { position:relative; grid-area:2 / 1 / 3 / -1; min-height:clamp(270px,38vw,360px); }
   .vg-live-foot { grid-area:3 / 1 / 4 / -1; position:relative; inset:auto; margin:0 12px 4px 16px; }
-  .vg-live-hint { font-size:.72rem !important; }
   .vg-live { background:var(--surface); }
   .vg-live-art .flux-field { mask-image:linear-gradient(transparent,#000 8%,#000 92%,transparent); }
   .vg-live-art:has(.flux-field[data-painted]) { background:none; }
@@ -293,7 +292,7 @@
     position:static; grid-area:3 / 1 / 4 / -1; margin:0; padding:0 12px; gap:6px;
     min-height:40px; border-bottom:1px solid var(--line);
   }
-  .vg-live-foot p { margin:0; padding:0; font-size:.71rem !important; line-height:1.35; color:var(--muted); }
+  .vg-live-foot p { margin:0; padding:0; font-size:.78rem; line-height:1.35; }
   .vg-live-hint span span { display:none; }
   .vg-live-hint { gap:5px; }
   .vg-live .flow-error { position:absolute; z-index:4; left:10px; bottom:94px; background:var(--paper); }
@@ -339,7 +338,7 @@
 @media (max-width:360px) {
   .vg-live-actions>button[aria-haspopup] { width:37px; }
   .vg-live-title { padding-left:10px; }
-  .vg-live-hint svg { display:none; }
+  .vg-live-foot p { font-size:.74rem; }
   .vg-live-foot { padding:0 9px; }
   .vg-parameters-toggle,.vg-live-actions .flow-output button { padding-inline:7px; gap:4px; font-size:.73rem; }
   .vg-live-actions .flow-output button { padding-inline:7px; }
@@ -350,4 +349,7 @@
   .flow-dialog header { padding-inline:7px; gap:4px; }
   .flow-dialog-actions button { width:34px; }
   .flow-dialog header { gap:4px; }
+}
+@media (max-width:340px) {
+  .vg-live-hint svg { display:none; }
 }

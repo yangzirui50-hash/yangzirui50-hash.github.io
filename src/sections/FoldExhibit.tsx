@@ -86,7 +86,7 @@ export default function FoldExhibit({ angle, setAngle, split, setSplit, work, se
     <div className="exhibition-caption">
       {loading ? <div className="fold-feedback" data-error={error} role="status">
         {error ? <>对照图加载失败<button type="button" onClick={() => setAttempt(n => n + 1)}><RotateCcw size={14} />重试</button></> : '正在加载对照图…'}
-      </div> : <p>拖动分界线，对照同一曲面在两种光色下的反射。</p>}
+      </div> : <p>拖动分界线，看冷暖光如何勾出{shown.work === 'phase' ? '孔洞的深度' : '薄片间的空隙'}。</p>}
       <div className="exhibition-links">
         <button type="button" ref={opener} aria-haspopup="dialog" onClick={() => setExploring(true)}><Orbit size={15} />进入三维展台</button>
         <a href="#zy-parallax">所属项目 · ZY Parallax <ArrowUpRight size={14} /></a>

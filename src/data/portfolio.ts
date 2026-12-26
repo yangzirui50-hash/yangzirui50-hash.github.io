@@ -24,6 +24,7 @@ export type Project = {
   reserved?: boolean
   caseStudy?: {
     summary: string
+    role?: string
     problem: string
     outcome: string
     verification?: string
@@ -74,10 +75,11 @@ export const projects: Project[] = [
   {
     ...mtg,
     caseStudy: {
-      summary: '万智牌收藏账本，按版本查价，追踪买入成本与每日估值。',
-      problem: '同名卡有不同印次和闪面，怎样找到对应的报价？',
-      outcome: '点选「虚空边域」，展开主牌库、指挥官和星际奇景三个子系列，再按编号和闪面核对报价。',
-      verification: '用示例账本核对缺价处理和补录买价后的历史盈亏。',
+      summary: '万智牌收藏账本，按版本查价，逐笔记成本。',
+      role: '我制定版本匹配和分批核算规则，选择交互方案并验收。',
+      problem: '补录买价时，怎样保留历史报价？',
+      outcome: '只改这笔成本，按当时的报价重算盈亏。',
+      verification: '模拟补录 800 元收据，两期参考盈利各增加 200 元，估值不变。',
     },
   },
   {

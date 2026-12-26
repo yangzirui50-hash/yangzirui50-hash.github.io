@@ -13,7 +13,7 @@ export default function Hero() {
           <p className="hero-school">{profile.school} · {profile.major}</p>
         </div>
         <h1 id="hero-title">ZY <em>Parallax</em></h1>
-        <p className="hero-bio">我独立开发软件，也用代码创作实时生成艺术。</p>
+        <p className="hero-bio">我做软件与交互艺术，从卡牌账本到实时光场。</p>
         <div className="hero-actions">
           <a className="primary-link" href="#projects">查看精选项目 <ArrowDown size={18} aria-hidden="true" /></a>
           <a className="text-link" href="#gallery">探索画廊 <ArrowDownRight size={17} aria-hidden="true" /></a>

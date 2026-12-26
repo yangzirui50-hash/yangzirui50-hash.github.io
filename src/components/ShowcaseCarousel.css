@@ -122,8 +122,8 @@
 }
 @media (max-width:640px) {
   .showcase-carousel, .showcase-carousel:has(.showcase-index>:nth-child(4)) {
-    grid-template-columns:minmax(0,1fr) auto 42px 42px;
-    grid-template-areas:'title directory directory directory' 'play share prev next' 'stage stage stage stage';
+    grid-template-columns:minmax(0,1fr) 42px 48px 48px;
+    grid-template-areas:'title title directory directory' 'play share prev next' 'stage stage stage stage';
     gap:0 2px;
   }
   .showcase-heading-line .section-header { display:flex; gap:9px; }
@@ -147,7 +147,17 @@
   .showcase-directory header { padding-block:5px; }
 }
 @media (max-width:439px) {
-  .showcase-heading-line .section-header p { display:none; }
+  .showcase-heading-line .section-header { gap:3px 7px; }
+  .showcase-heading-line .section-header h2 { font-size:clamp(1rem,4.56vw,1.25rem); }
+  .showcase-heading-line .section-header p { letter-spacing:0; }
+  .showcase-transport .showcase-directory-toggle { gap:4px; }
+}
+@media (max-width:369px) {
+  .showcase-carousel, .showcase-carousel:has(.showcase-index>:nth-child(4)) {
+    grid-template-areas:'title title title directory' 'play share prev next' 'stage stage stage stage';
+    grid-template-columns:minmax(0,1fr) 42px 42px 54px;
+  }
+  .showcase-position { display:none; }
 }
 @media (prefers-reduced-motion:reduce) {
   .showcase-carousel[data-running=true] .showcase-progress::after { animation:none; }

@@ -132,7 +132,7 @@ export default function VaultViewer({ initial, initialStep = 0, onClose }: Props
         <h3 id="case-film-title">MTG Vault</h3>
         <div className="vault-mode" role="group" aria-label="查看方式">
           <button type="button" aria-pressed={film} onClick={() => switchTo('film')}><CirclePlay size={16}/>{vaultFilms.brief.title}</button>
-          <button type="button" aria-pressed={!film} onClick={() => switchTo('guide')}><BookOpen size={16}/>示例账本</button>
+        <button type="button" aria-pressed={!film} onClick={() => switchTo('guide')}><BookOpen size={16}/>界面导览</button>
         </div>
         <button type="button" className="vault-close" aria-label="关闭 MTG Vault" onClick={() => dialog.current?.close()}><X size={19}/></button>
       </header>
@@ -158,7 +158,7 @@ export default function VaultViewer({ initial, initialStep = 0, onClose }: Props
           {(failed || slow) && <div className="vault-error" role="status">
             <p>{failed ? '视频暂时无法播放。' : '视频还在加载。'}</p>
             {failed && <button type="button" onClick={() => setFailed(false)}><RefreshCw size={16}/>重试</button>}
-            <button type="button" onClick={() => switchTo('guide')}><BookOpen size={16}/>查看示例账本</button>
+            <button type="button" onClick={() => switchTo('guide')}><BookOpen size={16}/>查看界面导览</button>
           </div>}
         </> : shot.interactive ? <VaultPrints split={split} onChange={setSplit} /> :
           <GuideImage key={guideIndex} index={guideIndex} />}

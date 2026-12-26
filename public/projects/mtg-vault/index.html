@@ -17,8 +17,8 @@
   <link rel="icon" href="../../favicon.svg">
   <link rel="preload" as="font" href="../../fonts/geist-latin-wght-normal.woff2" type="font/woff2" crossorigin>
   <link rel="preload" as="image" href="media/classic/lea-232.webp">
-  <link rel="stylesheet" href="case.css?v=classic2">
-  <script src="case.js?v=classic2" defer></script>
+  <link rel="stylesheet" href="case.css?v=receipt3">
+  <script src="case.js?v=receipt3" defer></script>
 </head>
 <body id="top">
 <a href="#demo" class="skip">跳到收据试算</a>
@@ -70,8 +70,9 @@
         <button class="round" id="next" aria-label="下一张卡牌"><svg aria-hidden="true" class="rotate"><use href="#back"/></svg></button>
         <div class="count"><span id="num">01</span><span class="rule"><i></i></span>06</div>
       </div>
-      <button id="open-art" aria-label="放大查看插画" hidden>
-        <span aria-live="polite"><strong id="art-name">Black Lotus</strong><small id="art-meta">Alpha · 1993</small></span>
+      <button id="open-art" aria-haspopup="dialog" hidden>
+        <span aria-live="polite"><strong id="art-name">Black Lotus</strong> <small id="art-meta">Alpha · 1993</small></span>
+        <span class="sr" id="art-action">放大查看黑莲花插画</span>
         <svg aria-hidden="true"><use href="#expand"/></svg>
       </button>
     </div>
@@ -177,8 +178,8 @@
     <div class="why">
       <p class="kicker">账本体验 &nbsp; / &nbsp; 收据试算</p>
       <h2 id="demotitle">补上收据，<br>重算历史盈亏。</h2>
-      <p>账本里有 4 张牌，其中 2 张有报价，今天合计估值 2,400 元。一张花了 800 元，阳光戒暂按入库时的估价 1,000 元记账。</p>
-      <p>找到收据后，发现阳光戒实付 800 元。点「补录 ¥800 收据」，看看今天和上次记录的盈亏各变了多少。</p>
+      <p>两张有报价的牌，一张花了 800 元，阳光戒暂按 1,000 元记账。</p>
+      <p>收据显示阳光戒实付 800 元。补录后，两期盈亏各变多少？</p>
       <a class="lesson-link" href="media/lesson.mp4?v=classic2#t=48" id="show-lesson"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z"/></svg>看补录买价操作 <span>从 00:48 开始</span></a>
     </div>
     <div class="ledger receipt">
@@ -197,7 +198,7 @@
         <div><dt>今天的参考盈亏</dt><dd class="profit" id="today">+¥600</dd></div>
         <div><dt>上次记录的参考盈亏</dt><dd class="profit" id="past">+¥200</dd></div>
       </dl>
-      <p class="formula" role="status" id="explanation">今天估值 2,400 元，上次记录的估值为 2,000 元。两次都扣除 1,800 元成本，参考盈利分别为 600 元和 200 元。</p>
+      <p class="formula" role="status" id="explanation">今天估值 2,400 元，上次估值 2,000 元。扣除成本 1,800 元，分别盈利 600 元和 200 元。</p>
       <noscript>补录后总成本降到 1,600 元。总估值不变，今天和上次记录的参考盈亏分别为 800 元和 400 元。</noscript>
     </div>
     <div class="jump"><a class="inline-link" href="#engineering">查看工程验证<svg aria-hidden="true"><use href="#down"/></svg></a></div>
@@ -247,7 +248,7 @@
       </article>
     </div>
   </div>
-  <div class="engineering" aria-label="工程改进">
+  <div class="engineering" role="group" aria-label="工程改进">
     <div><h3>运行时直接依赖</h3><strong>24 <span>→</span> 6</strong><p>将收藏、成交、设置和弹窗拆成独立模块。清理未使用的界面模板，移除 18 项直接依赖。</p></div>
     <div><h3>通过的回归测试</h3><strong>26 <span>/</span> 26</strong><p>提交代码后，GitHub Actions 自动检查格式、类型和账本逻辑。构建后再通过 HTTP 验证收据回算和日更。</p></div>
     <div><h3>首屏数据量</h3><strong>−67.4%</strong><p>首屏先加载资产摘要，点开后再取明细。在同一份 534 张牌的账本上，首屏数据从 924,138 减至 300,830 字节，均为压缩前大小。</p></div>

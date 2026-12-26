@@ -1247,8 +1247,14 @@ details[open] summary::after {
   line-height: 1.7;
   margin-top: 18px;
 }
+.formula {
+  min-block-size: 2lh;
+}
 .applied .profit {
   animation: recalc 0.42s var(--ease);
+}
+.applied .formula {
+  color: #00725a;
 }
 @keyframes recalc {
   from {
@@ -1976,9 +1982,47 @@ details[open] summary::after {
   .inline-link {
     margin-top: 12px;
   }
-  .split,
-  #demo .split {
+  .split {
     row-gap: 28px;
+  }
+  /* Keep the receipt controls and both updated figures in the same view. */
+  #demo {
+    padding-top: 26px;
+  }
+  #demo .split {
+    row-gap: 16px;
+  }
+  #demo .kicker {
+    margin-bottom: 8px;
+  }
+  #demotitle {
+    font-size: clamp(22px, 7vw, 34px);
+  }
+  #demotitle br {
+    display: none;
+  }
+  #demo .why > p:not(.kicker) {
+    line-height: 1.6;
+    margin-top: 8px;
+  }
+  #demo .lesson-link {
+    margin-top: 4px;
+  }
+  #demo .jump {
+    margin-top: -8px;
+  }
+  .control {
+    margin-block: 14px 10px;
+  }
+  .numbers > div {
+    padding-block: 5px;
+  }
+  .numbers div:nth-child(3) {
+    margin-top: 6px;
+    padding-top: 11px;
+  }
+  .formula {
+    margin-top: 10px;
   }
   .scenario-list button {
     gap: 7px;
@@ -2056,6 +2100,28 @@ details[open] summary::after {
   }
   .art-foot h2 {
     font-size: 16px;
+  }
+}
+@media (min-width: 601px) and (max-width: 900px) {
+  #demo {
+    padding-top: 40px;
+  }
+  #demo .split {
+    row-gap: 22px;
+  }
+  #demotitle br {
+    display: none;
+  }
+  #demo .kicker,
+  #demo .why > p:not(.kicker),
+  #demo .lesson-link {
+    margin-block: 10px 0;
+  }
+  #demotitle {
+    margin-top: 10px;
+  }
+  #demo .jump {
+    margin-top: -8px;
   }
 }
 @media (min-width: 601px) and (max-width: 700px) {

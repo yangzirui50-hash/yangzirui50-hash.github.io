@@ -108,7 +108,7 @@
     $('num').textContent = String(focus + 1).padStart(2, '0')
     hero.style.setProperty('--pos', focus)
     $('art-name').textContent = title
-    $('open-art').setAttribute('aria-label', '放大查看' + zh + '插画')
+    $('art-action').textContent = '放大查看' + zh + '插画'
     if (art.open) caption()
   }
   $('open-art').hidden = false
@@ -573,6 +573,8 @@
   // Only two states from the synthetic receipt fixture. Never request the live ledger.
   const cash = (n) => '¥' + n.toLocaleString('en-US')
   const choices = [...$('control').querySelectorAll('button')]
+  const explanation = $('explanation')
+  const originalExplanation = explanation.textContent
   for (const button of choices) {
     button.addEventListener('click', () => {
       const amount = Number(button.dataset.amount)
@@ -584,10 +586,10 @@
       $('combined').textContent = cash(total)
       $('today').textContent = '+' + cash(2400 - total)
       $('past').textContent = '+' + cash(2000 - total)
-      $('explanation').textContent =
+      explanation.textContent =
         amount === 800
-          ? '买入成本下调了 200 元，两次估值都没变。今天的参考盈利增加到 800 元，上次记录的参考盈利也从 200 元增至 400 元。'
-          : '今天估值 2,400 元，上次记录的估值为 2,000 元。两次都扣除 1,800 元成本，参考盈利分别为 600 元和 200 元。'
+          ? '成本减少 200 元，估值不变。今天和上次的参考盈亏各增加 200 元。'
+          : originalExplanation
     })
   }
   $('control').hidden = false

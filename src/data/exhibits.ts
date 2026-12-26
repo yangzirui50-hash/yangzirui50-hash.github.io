@@ -7,7 +7,7 @@ export const editions = [
 ] as const
 
 export const vaultViews = [
-  { id: 'printings', title: '卡面对照', detail: '拖动卡面，比较「蛋白玛珂」的两个版本。' },
+  { id: 'printings', title: '卡面对照', detail: '拖动「蛋白玛珂」，看同名牌为何要分版查价。' },
   { id: 'film', title: '卡展短片' },
   // Previously shared gallery links can still open the original interface details.
   {

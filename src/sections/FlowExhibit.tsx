@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowUpRight, Camera, Check, ChevronDown, Expand, Move, Pause, Play, RotateCcw, Settings2, X } from 'lucide-react'
+import { ArrowUpRight, Camera, Check, ChevronDown, Expand, MoveHorizontal, Pause, Play, RotateCcw, Settings2, X } from 'lucide-react'
 import ShareLink from '../components/ShareLink'
 import FluxField from '../components/FluxField'
 import { palettes, usePalette } from '../hooks/usePalette'
@@ -49,7 +49,7 @@ function FlowPlayback({ settings }: { settings: Settings }) {
   const label = settings.running ? '定格画面，暂停流场' : '播放流场'
   return <button className="flow-play" type="button" title={label} aria-label={label} onClick={() => settings.setRunning(!settings.running)}>
     {settings.running ? <Pause size={16} /> : <Play size={16} />}
-    <span>{settings.running ? '定格' : '播放'}</span>
+    <span>{settings.running ? '定格画面' : '播放流场'}</span>
   </button>
 }
 
@@ -61,6 +61,7 @@ export default function FlowExhibit({ settings }: { settings: Settings }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
   const [immersive, setImmersive] = useState(false)
+  const [steered, setSteered] = useState(false)
   const [parametersOpen, setParametersOpen] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
   const panelScroll = useRef<{ before: number; after: number } | null>(null)
@@ -150,7 +151,11 @@ export default function FlowExhibit({ settings }: { settings: Settings }) {
   const error = saveError && <span className="flow-error" role="alert">暂时无法保存画面，请稍后再试。</span>
 
   return <article className="vg-live" aria-labelledby="vg-live-name" data-palette={palette}
+    onPointerUp={event => {
+      if (event.isPrimary && event.button === 0 && event.target instanceof HTMLCanvasElement) setSteered(true)
+    }}
     onKeyDown={event => {
+      if (event.target instanceof HTMLCanvasElement && event.key.startsWith('Arrow')) setSteered(true)
       if (event.key !== 'Escape' || !parametersOpen || immersive || document.querySelector('dialog[open]')) return
       setParametersOpen(false)
       toggle.current?.focus({ preventScroll:true })
@@ -170,7 +175,10 @@ export default function FlowExhibit({ settings }: { settings: Settings }) {
       </div>
       <div className="vg-live-art" ref={inline} />
       <div className="vg-live-foot">
-        <p className="vg-live-hint"><Move size={15} /><span>拖动<span>或按方向键，移动</span>涡旋中心</span></p>
+        <p className="vg-live-hint">{steered ? '线条聚拢处，光更亮。' : <>
+          <MoveHorizontal size={16} aria-hidden="true" />
+          <span>拖动光束<span>或按方向键</span>，改变流向</span>
+        </>}</p>
         <p className="vg-live-still">当前浏览器显示作品静帧。</p>
         {!immersive && error}
         <a className="vg-flow-project" href="#zy-parallax">所属项目 · ZY Parallax <ArrowUpRight size={14} /></a>

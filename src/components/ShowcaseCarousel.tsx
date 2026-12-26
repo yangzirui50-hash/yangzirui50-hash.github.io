@@ -300,7 +300,7 @@ export default function ShowcaseCarousel<Id extends string>({
 
   if (index < 0) return null
   const status = touching || focused ? '操作中暂停' : hovered ? '悬停暂停' : '每 8 秒'
-  const playLabel = autoplay ? '暂停轮播' : '继续轮播'
+  const playLabel = autoplay ? '暂停轮播' : '开始轮播'
   const directoryName = ariaLabel.replace(/轮播$/, '') + '目录'
   return (
     <div className={`showcase-carousel ${className}`.trim()} role="region" aria-roledescription="轮播" aria-label={ariaLabel}
@@ -348,7 +348,7 @@ export default function ShowcaseCarousel<Id extends string>({
               onChange(activeId, 'resume')
             }}>
             {autoplay && !manualOnly ? <Repeat2 size={16} /> : <Play size={14} />}
-            {manualOnly ? '手动浏览' : autoplay ? '自动切换' : '继续轮播'}
+            {manualOnly ? '手动浏览' : autoplay ? '自动切换' : playLabel}
             <span className="showcase-progress" key={activeId} aria-hidden="true" />
           </button>
           <button type="button" className="showcase-prev" aria-label="上一项" aria-controls={stageId} title="上一项" onClick={() => advance(-1, 'manual')}><ArrowLeft size={18} /></button>

@@ -7,17 +7,10 @@
 }
 .case-feature-copy { grid-area:intro; align-self:end; min-width:0; }
 .case-details { grid-area:details; align-self:start; min-width:0; }
-.case-feature > :is(.case-media,.case-film-trigger,.case-reserved-preview,.case-image-evidence) { grid-area:media; }
+.case-feature > :is(.case-media,.case-film-trigger,.case-image-evidence) { grid-area:media; }
 .case-feature[data-text-only] { grid-template-columns:minmax(0,1fr); grid-template-areas:'intro' 'details'; align-content:center; }
 .case-image-evidence { margin:0; overflow:hidden; border-radius:18px; border:1px solid var(--line); }
 .case-description { max-width:55ch; margin:.8rem 0; color:var(--soft-ink); line-height:1.75; }
-.case-feature[data-reserved] { grid-template-areas:'media intro'; min-height:clamp(330px,33vw,520px); }
-.case-feature[data-reserved] .case-feature-copy { align-self:center; }
-.case-reserved-preview {
-  align-self:stretch;
-  background:radial-gradient(ellipse at 0 0, color-mix(in srgb,var(--accent) 8%,transparent), transparent 65%),var(--surface);
-  border-radius:20px; border:1px solid var(--line);
-}
 .case-edition { display:flex; align-items:center; gap:.7rem; font:490 .82rem var(--sans); color:var(--accent); }
 .case-edition::before { content:''; width:16px; height:2px; background:var(--spectrum); }
 .case-edition span { color:var(--edge); }
@@ -31,6 +24,7 @@
 .case-facts dt { color:var(--muted); font-size:.86rem; line-height:1.75; }
 .case-facts dd { color:var(--ink); font-size:clamp(.94rem,1.12vw,1rem); line-height:1.7; text-wrap:pretty; }
 .case-links { display:flex; align-items:center; flex-wrap:wrap; gap:4px 22px; }
+.case-assistance { font-size:.78rem; color:var(--muted); line-height:1.5; }
 .case-feature[data-project="mtg-vault"] .case-facts { margin-bottom:.38rem; }
 .case-feature[data-project="mtg-vault"] .case-facts dd { text-wrap:pretty; }
 .case-inline-link { display:inline-flex; align-items:center; gap:8px; min-height:44px; font-size:.87rem; font-weight:500; color:var(--soft-ink); }
@@ -44,7 +38,7 @@
 }
 /* Round the outside layers directly. Clipping the entire transformed stack
    through a second rounded container forces an extra raster pass. */
-.case-gallery-link,.case-site .case-film-bar,.case-feature>.case-film-trigger .case-film-bar { border-bottom-left-radius:var(--case-radius); }
+.case-demo,.case-site .case-film-bar,.case-feature>.case-film-trigger .case-film-bar { border-bottom-left-radius:var(--case-radius); }
 .case-open-source,.case-gallery-link+.case-film-trigger .case-film-bar,.case-feature>.case-film-trigger .case-film-bar { border-bottom-right-radius:var(--case-radius); }
 .case-film-trigger { display:flex; flex-direction:column; width:100%; align-items:stretch; text-align:left; }
 .case-film-bar,.case-side-action {
@@ -53,42 +47,44 @@
   border-top:1px solid var(--line); background:var(--surface); color:var(--soft-ink);
   transition:color .2s,background .2s;
 }
-.case-side-action { position:absolute; z-index:1; left:0; bottom:0; width:50%; }
-.case-media .case-film-bar { width:50%; align-self:flex-end; }
-.case-feature[data-project="mtg-vault"] .case-media { container-type:inline-size; }
-@container (max-width:355px) {
-  .case-gallery-link + .case-film-trigger .case-film-bar { gap:5px; font-size:.79rem; white-space:nowrap; }
-  .case-gallery-link + .case-film-trigger .case-film-time { font-size:.72rem; }
-}
-@container (max-width:292px) {
-  .case-gallery-link + .case-film-trigger .case-film-bar { flex-wrap:wrap; align-content:center; gap:1px 5px; }
-  .case-gallery-link + .case-film-trigger .case-film-time { width:100%; text-align:center; }
-}
-.case-site { container-type:inline-size; }
-.case-site :is(.case-film-bar,.case-side-action) { width:calc(100% / 3); white-space:nowrap; }
+.case-side-action { position:absolute; z-index:1; left:0; bottom:0; }
+.case-media { container-type:inline-size; }
+.case-media :is(.case-film-bar,.case-side-action) { width:calc(100% / 3); white-space:nowrap; }
+.case-vault .case-film-bar { align-self:flex-end; }
 .case-site .case-film-bar { align-self:flex-start; }
-.case-open-gallery { left:calc(100% / 3); border-right:1px solid var(--line); }
+.case-open-gallery,.case-gallery-link { left:calc(100% / 3); border-right:1px solid var(--line); }
 .case-open-source { left:auto; right:0; }
 .case-site .case-open-source svg:last-child { margin-left:-4px; }
 .case-feature[data-project="zy-parallax"] .case-facts { margin-bottom:0; }
 .case-feature[data-project="zy-parallax"] .case-name { text-wrap:balance; }
+@container (max-width:510px) {
+  .case-vault .case-verb { display:none; }
+}
 @container (max-width:465px) {
   .case-site .case-verb { display:none; }
-  .case-site :is(.case-film-bar,.case-side-action) { font-size:.83rem; gap:6px; }
+  .case-media :is(.case-film-bar,.case-side-action) { font-size:.83rem; gap:6px; }
+  .case-vault .case-film-time { font-size:.72rem; }
 }
 @container (max-width:339px) {
-  .case-site :is(.case-film-bar,.case-side-action) { font-size:.78rem; gap:4px; }
+  .case-media :is(.case-film-bar,.case-side-action) { font-size:.78rem; gap:4px; }
   .case-site .case-open-source svg:last-child { display:none; }
 }
-.case-gallery-link,.case-site .case-film-bar { border-right:1px solid var(--line); color:var(--ink); background:var(--surface-raised); }
+@container (max-width:300px) {
+  .case-vault .case-film-bar { flex-wrap:wrap; align-content:center; gap:1px 4px; }
+  .case-vault .case-film-time { width:100%; text-align:center; }
+}
+.case-demo,.case-site .case-film-bar { border-right:1px solid var(--line); color:var(--ink); background:var(--surface-raised); }
 .case-film-bar svg,.case-side-action svg { color:var(--accent); }
 .case-film-trigger:hover .case-film-bar,.case-side-action:hover { background:var(--tint); color:var(--ink); }
+.case-vault .case-demo { background:var(--display-wash); color:#151220; font-weight:600; }
+.case-demo svg { color:inherit; }
+.case-demo:hover { background:var(--light-button); }
 .case-film-time { font:500 .82rem var(--sans); font-variant-numeric:tabular-nums; color:var(--muted); }
 .case-index :is(.case-links a,.case-side-action,.case-film-trigger):focus-visible { outline:2px solid var(--highlight); outline-offset:-3px; }
+.case-index .case-demo:focus-visible { outline-color:#151220; }
 .case-film-trigger:focus-visible .case-film-bar { outline:2px solid var(--highlight); outline-offset:-3px; }
 @media (max-width:1100px) {
   .case-feature { column-gap:3.2vw; grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr); }
-  .case-feature[data-reserved] { min-height:21rem; }
   .case-feature h3 { margin:.38em 0 .2em; }
   .case-facts { margin:1rem 0 .3rem; padding-top:.85rem; gap:8px; }
   .case-tags { margin-top:.46rem; }
@@ -107,7 +103,6 @@
     grid-template-columns:minmax(0,1fr); grid-template-areas:'intro' 'media' 'details';
     align-items:start; align-content:start; row-gap:15px; padding:6px 0 0;
   }
-  .case-feature[data-reserved] { grid-template-areas:'intro' 'media'; grid-template-rows:auto 1fr; min-height:clamp(31rem,calc(51vw + 20rem),42rem); }
   .case-feature-copy { display:grid; align-items:baseline; grid-template-columns:minmax(0,1fr) auto; gap:6px; }
   .case-feature h3 { grid-column:1; grid-row:1; font-size:clamp(1.42rem,6.5vw,2.18rem); margin:0; }
   .case-name { grid-column:1 / -1; grid-row:2; font-size:.89rem; }
@@ -119,7 +114,7 @@
   .case-media,.case-feature>.case-film-trigger { --action-size:49px; --case-radius:14px; }
   .case-facts { margin:0 0 4px; padding:0; border:0; gap:10px; }
   .case-facts>div { gap:9px; }
-  .case-links { gap:2px 16px; }
+  .case-links { gap:2px 14px; }
 }
 @media (max-width:365px) {
   .case-edition { font-size:.67rem; gap:4px; }
@@ -128,4 +123,16 @@
   .case-name { font-size:.83rem; }
   .case-side-action,.case-film-bar { gap:5px; font-size:.78rem; }
   .case-film-time { font-size:.74rem; }
+}
+.case-feature[data-reserved] {
+  grid-template-areas:'intro'; padding:clamp(18px,3vw,40px); border-radius:18px;
+  background:linear-gradient(105deg,var(--tint),var(--surface)); border:1px solid var(--line);
+}
+.case-feature[data-reserved] .case-feature-copy {
+  display:flex; flex-direction:row-reverse; align-items:center; justify-content:space-between; gap:12px;
+}
+.case-feature[data-reserved] h3 { margin:0; font-size:clamp(1.04rem,2.4vw,2rem); }
+.case-feature[data-reserved] .case-edition { flex:none; }
+.case-feature[data-reserved] .case-edition::before {
+  display:block; width:7px; height:7px; background:currentColor; border-radius:50%;
 }

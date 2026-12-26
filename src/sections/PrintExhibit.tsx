@@ -4,6 +4,7 @@ import { Expand, Play, RefreshCw } from 'lucide-react'
 import VaultCaseLink from '../components/VaultCaseLink'
 import { vaultViews } from '../data/exhibits'
 import { galleryChapters, mtg, vaultFilms } from '../data/mtg'
+import { profile } from '../data/portfolio'
 import { replaceAnchor } from '../lib/anchor'
 import { printLink } from '../lib/galleryLinks'
 import VaultPrints from './VaultPrints'
@@ -168,6 +169,10 @@ export default function PrintExhibit({ selected, select, split, setSplit }: Prop
         {galleryChapters.map((item,index) => <button type="button" key={item.time} aria-current={index === chapter ? 'true' : undefined}
           onClick={() => play(item.time)}><span>00:{String(item.time).padStart(2,'0')}</span>{item.title}</button>)}
       </div> : <p aria-live="polite">{view.detail}</p>}
+      {(film || view.id === 'printings') && <small className="print-credit">
+        <span>{film ? '短片编排' : '交互对照'} · {profile.chineseName}</span>
+        <span>卡图 © Wizards of the Coast</span>
+      </small>}
       <VaultCaseLink from={printLink({ selected, split })} />
     </div>
     {enlarged && <VaultViewer initial="guide" initialStep={view.id === 'pnl' ? 3 : 0} onClose={() => {

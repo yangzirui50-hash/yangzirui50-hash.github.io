@@ -18,8 +18,8 @@ type Entry = { title: string; area: string; anchor: string; fragment?: string; t
 const entries: Entry[] = [
   ...projects.filter(item => !item.reserved).map(item => ({
     title: item.title, area: '项目', anchor: item.id, aliases: item.chineseTitle.split(' · '),
-    terms: [...item.tags, item.caseStudy?.verification, ...(item.id === 'mtg-vault'
-      ? [vaultFilms.brief, vaultFilms.story, vaultFilms.lesson].flatMap(film => [film.title, film.subtitle]) : [])].join(' '),
+    terms: [...item.tags, item.caseStudy?.verification, item.caseStudy?.role, ...(item.id === 'mtg-vault'
+      ? ['试算收据 补录买价 界面导览', ...[vaultFilms.brief, vaultFilms.story, vaultFilms.lesson].flatMap(film => [film.title, film.subtitle])] : [])].join(' '),
     Icon: FolderOpen,
   })),
   ...getExhibits('ion').map(({ id, label }) => ({
