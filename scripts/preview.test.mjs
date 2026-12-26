@@ -345,6 +345,13 @@ try {
   await search(mobile, 'Blender', 'capabilities', 'tap')
   await search(mobile, 'Vector Bloom', 'gallery')
   await search(mobile, 'Iris Loop', '')
+  // With normal motion a tap during the initial multi-screen scroll could
+  // interrupt it before the new figures were visible.
+  await mobile.setViewportSize({ width:360, height:740 })
+  await mobile.goto(root + 'projects/mtg-vault/#demo')
+  assert.equal(await mobile.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), 'auto')
+  await mobile.locator('[data-amount="800"]').tap()
+  assert(await mobile.locator('#explanation').evaluate(el => el.getBoundingClientRect().bottom <= innerHeight))
   await mobile.close()
   // Avoid depending on proprietary video codecs in CI. The site must work
   // without fetching any MP4 until the visitor asks to play one.

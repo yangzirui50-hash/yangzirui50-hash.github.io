@@ -28,6 +28,11 @@ html {
   scroll-padding-top: var(--mast);
   scroll-behavior: smooth;
 }
+/* A receipt link should land ready to use. A tap during a long page
+   scroll can stop the viewport before the two results have arrived. */
+html:has(#demo:target) {
+  scroll-behavior: auto;
+}
 body,
 h1,
 h2,
