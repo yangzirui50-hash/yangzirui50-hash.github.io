@@ -55,10 +55,10 @@ const entries: Entry[] = [
   ...getExhibits('ion').map(({ id, label }) => ({
     title: label, area: '画廊', anchor: galleryAnchors[id], terms: hints[id] ?? '', Icon: Eclipse,
   })),
-  experiment('process', '创作过程时间轴', 'Vector Bloom 光场实验 创作实验模式 创作时间轴 创作流程 实验室'),
+  experiment('process', '创作过程时间轴', 'Vector Bloom 光场实验 创作实验模式 创作时间轴 创作流程 实验室 看生成过程 15 秒 还原实验 定格时刻'),
   experiment('depth', '空间层次', '光场层次 等亮线束 分层光场'),
   experiment('mesh', '曲面骨架', '拆解光场 经纬网格 线束结构'),
-  experiment('tracks', '粒子轨迹', '微光 光带 粒子尾迹 粒子追踪'),
+  experiment('tracks', '粒子轨迹', '微光 光带 粒子尾迹 粒子追踪 选取粒子 轨迹时刻'),
   experiment('tone', '冷暖光谱', '色彩对照 离子紫 日冕橙'),
   { title: '流场参数', area: 'Vector Bloom', anchor: galleryAnchors.flow, fragment: galleryAnchors.flow + '?open=params',
     terms: '涡旋强度 调整参数 调节流场', Icon: SlidersHorizontal },

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Blend, BookOpen, Github, MonitorSmartphone, Play, X } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Github, MonitorSmartphone, Play, X } from 'lucide-react'
 import ShowcaseCarousel from '../components/ShowcaseCarousel'
 import ProjectVisual from '../components/ProjectVisual'
 import VaultCaseLink from '../components/VaultCaseLink'
@@ -96,8 +96,10 @@ function SitePreview({ open }: { open: () => void }) {
         </ProjectVisual>
         <span className="case-film-bar"><MonitorSmartphone size={17} aria-hidden="true" />三端设计对照</span>
       </button>
-      <a className="case-side-action case-open-gallery" href="#gallery-flow?lab=mesh" aria-haspopup="dialog" aria-label="拆解光场，打开曲面骨架实验">
-        <Blend size={17} aria-hidden="true" /><span>拆解光场</span>
+      <a className="case-side-action case-open-gallery" href="#gallery-flow?lab=process" aria-haspopup="dialog"
+        aria-label="看生成过程，约 15 秒，打开 Vector Bloom 创作时间轴">
+        <Play size={15} fill="currentColor" aria-hidden="true" />
+        <span>看生成过程<span className="case-duration">15 秒</span></span>
       </a>
       <a className="case-side-action case-open-source" href={portfolioSource} target="_blank" rel="noopener noreferrer"
         aria-label="查看项目源码（在新标签页打开 GitHub）">

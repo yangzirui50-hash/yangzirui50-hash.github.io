@@ -1,5 +1,5 @@
 import { useLayoutEffect } from 'react'
-import { currentAnchorId } from '../lib/anchor'
+import { currentAnchorId, replaceAnchor } from '../lib/anchor'
 import '../sections.css'
 import '../interactions.css'
 import SiteHeader from '../sections/SiteHeader'
@@ -49,7 +49,18 @@ export default function Home() {
     function repeat(event: MouseEvent) {
       if (event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
       const link = event.target instanceof Element ? event.target.closest('a[href^="#"]') : null
-      if (link instanceof HTMLAnchorElement && link.href === location.href && !link.target) {
+      if (!(link instanceof HTMLAnchorElement) || link.target) return
+      if (link.matches('.case-open-gallery')) {
+        // Only this same-tab CTA has a project to return to. Copied URLs,
+        // new tabs and search use the ordinary gallery return path.
+        event.preventDefault()
+        replaceAnchor('zy-parallax')
+        const oldURL = location.href
+        history.pushState({ labCaller:'zy-parallax', scrollY:window.scrollY }, '', link.href)
+        window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL, newURL:link.href }))
+        return
+      }
+      if (link.href === location.href) {
         window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL:link.href, newURL:link.href }))
       }
     }

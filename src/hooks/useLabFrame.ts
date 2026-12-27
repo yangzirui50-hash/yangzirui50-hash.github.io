@@ -3,14 +3,18 @@ import { createFluxSurface } from '../lib/fluxSurface'
 import { createFluxPainter, type FluxFrame } from '../lib/fluxPainter'
 import type { LabSession } from '../lib/labSession'
 
+export type Point = { id:number; x:number; y:number }
+type Drawing = Pick<LabSession,'view' | 'mode' | 'stage' | 'particle'> & { picking:boolean }
+
 // A split moves a CSS clip, never geometry. The time axis and the tracking
 // lens both use the original field renderer and a single on-demand worker.
-export function useLabFrame({ view, mode, stage, particle }: LabSession) {
+export function useLabFrame({ view, mode, stage, particle }: LabSession, picking:boolean) {
+  const [points, setPoints] = useState<Point[]>([])
   const region = useRef<HTMLDivElement>(null)
   const before = useRef<HTMLCanvasElement>(null)
   const after = useRef<HTMLCanvasElement>(null)
   const [status, setStatus] = useState<'drawing' | 'ready' | 'error'>('drawing')
-  const invalidate = useRef<((next: Omit<LabSession, 'split'>) => void) | null>(null)
+  const invalidate = useRef<((next: Drawing) => void) | null>(null)
   const shown = useRef<FluxFrame | null>(null)
   useLayoutEffect(() => {
     const host = region.current!
@@ -19,7 +23,7 @@ export function useLabFrame({ view, mode, stage, particle }: LabSession) {
     const cache = document.createElement('canvas')
     const staging = document.createElement('canvas')
     const renderer = createFluxSurface(staging)
-    let current: Omit<LabSession, 'split'>
+    let current: Drawing
     let busy = false, disposed = false, pending = 0, revision = 0
     let primed = false
     function copy(target: HTMLCanvasElement, source: HTMLCanvasElement) {
@@ -35,7 +39,7 @@ export function useLabFrame({ view, mode, stage, particle }: LabSession) {
       if (disposed || !current || !w || !h) return
       busy = true
       const version = revision
-      const { view, mode, stage, particle } = current
+      const { view, mode, stage, particle, picking } = current
       const frame: FluxFrame = {
         w, h, ratio:Math.min(window.devicePixelRatio || 1, 2.25, Math.sqrt(2_400_000 / (w * h))),
         shape:view.shape, strength:view.strength, palette:view.palette, ...view.moment,
@@ -76,6 +80,18 @@ export function useLabFrame({ view, mode, stage, particle }: LabSession) {
         copy(right, staging)
         if (host.dataset.preview) delete host.dataset.preview
         shown.current = frame
+        // Project once per frozen view, never on each mouse move. Fractional
+        // coordinates also keep the hit targets aligned during a resize.
+        if (mode === 'tracks' && picking && current.picking) {
+          const ctx = document.createElement('canvas').getContext('2d')
+          if (ctx) {
+            const targets:Point[] = []
+            createFluxPainter(ctx)({ ...frame, ratio:1 / frame.w }, (id, x, y) => {
+              targets.push({ id, x:x / w, y:y / h })
+            })
+            setPoints(targets)
+          }
+        }
         host.dataset.rendered = mode
         host.dataset.position = String(stage)
         setStatus('ready')
@@ -101,21 +117,9 @@ export function useLabFrame({ view, mode, stage, particle }: LabSession) {
       renderer.dispose()
     }
   }, [])
-  useLayoutEffect(() => { invalidate.current?.({ view, mode, stage, particle }) }, [view, mode, stage, particle])
-
-  // Pick against the displayed frame. No canvas readback or pixel matching.
-  function nearest(clientX: number, clientY: number) {
-    const frame = shown.current
-    const ctx = document.createElement('canvas').getContext('2d')
-    if (!frame || !ctx || !region.current) return particle
-    const bounds = region.current.getBoundingClientRect()
-    let distance = Infinity, selected = particle
-    createFluxPainter(ctx)({ ...frame, ratio:1 / frame.w }, (i, x, y) => {
-      const d = (x + bounds.left - clientX) ** 2 + (y + bounds.top - clientY) ** 2
-      if (d < distance) { distance = d; selected = i }
-    })
-    return selected
-  }
+  useLayoutEffect(() => {
+    invalidate.current?.({ view, mode, stage, particle, picking })
+  }, [view, mode, stage, particle, picking])
 
   // Export the actual front buffers. This preserves the current phase, selected
   // particle and exact division, even when playback has another frame queued.
@@ -134,5 +138,5 @@ export function useLabFrame({ view, mode, stage, particle }: LabSession) {
     }
     return new Promise<Blob | null>(resolve => image.toBlob(resolve, 'image/png'))
   }
-  return { region, before, after, status, nearest, capture }
+  return { region, before, after, status, points, capture }
 }

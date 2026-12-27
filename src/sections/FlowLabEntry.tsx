@@ -9,7 +9,7 @@ import { flowLink, readGalleryLink, type FlowView } from '../lib/galleryLinks'
 import { labLink, newLab, type LabSession } from '../lib/labSession'
 
 type Experiment = typeof import('./FlowLab')['default']
-type Request = { initial: LabSession; play: boolean; resumed?: boolean }
+type Request = { initial: LabSession; play: boolean; resumed?: boolean; returnTo:string; projectY?:number }
 function readRequest(): Request | null {
   if (currentAnchorId() !== galleryAnchors.flow || location.hash.length > 480) return null
   const query = new URLSearchParams(location.hash.split('?')[1])
@@ -19,7 +19,11 @@ function readRequest(): Request | null {
     shape:'bloom', palette:document.documentElement.dataset.palette === 'solar' ? 'solar' : 'ion',
     strength:.92, moment:{ time:9.6, x:.51, y:.46, spin:1.12 },
   }, query)
-  return { initial, play:initial.mode === 'process' && !query.has('stage') }
+  return {
+    initial, play:initial.mode === 'process' && !query.has('stage'),
+    returnTo:shared?.id === 'flow' ? flowLink(shared.view) : galleryAnchors.flow,
+    projectY:history.state?.labCaller === 'zy-parallax' ? history.state.scrollY : undefined,
+  }
 }
 
 export default function FlowLabEntry({ settings }: { settings: ReturnType<typeof useFlowSettings> }) {
@@ -31,14 +35,31 @@ export default function FlowLabEntry({ settings }: { settings: ReturnType<typeof
   const [Lab, setLab] = useState<Experiment | null>(null)
   const [failed, setFailed] = useState(false)
   const active = !!request
+  const projectY = request?.projectY
+  const lastExperiment = settings.lastExperiment
   useEffect(() => {
     const follow = () => {
+      if (snapshot.current) lastExperiment.current = snapshot.current
       snapshot.current = null
-      setRequest(readRequest())
+      const next = readRequest()
+      setFailed(false)
+      setRequest(next)
+      if (!next && projectY !== undefined && currentAnchorId() === 'zy-parallax') {
+        requestAnimationFrame(() => {
+          if (currentAnchorId() !== 'zy-parallax') return
+          const link = document.querySelector<HTMLElement>('.case-open-gallery')
+          if (!link) return
+          window.scrollTo({ top:projectY, behavior:'instant' })
+          link.focus({ preventScroll:true })
+          const rect = link.getBoundingClientRect()
+          const top = document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 0
+          if (rect.top < top || rect.bottom > innerHeight) link.scrollIntoView({ block:'center', behavior:'instant' })
+        })
+      }
     }
     window.addEventListener('hashchange', follow)
     return () => window.removeEventListener('hashchange', follow)
-  }, [])
+  }, [projectY, lastExperiment])
   useEffect(() => {
     if (!active) return
     modal.current!.showModal()
@@ -53,17 +74,19 @@ export default function FlowLabEntry({ settings }: { settings: ReturnType<typeof
   function close(view?: FlowView) {
     if (snapshot.current) settings.lastExperiment.current = snapshot.current
     snapshot.current = null
+    if (!view && projectY !== undefined && history.state?.labCaller === 'zy-parallax') {
+      history.back()
+      return
+    }
     if (view) {
+      if (history.state?.labCaller) history.replaceState(null, '', location.href)
       applyPalette(view.palette)
       settings.setStrength(view.strength)
       settings.setShape(view.shape)
       settings.moment.current = view.moment
       settings.seek(view.moment.time)
       replaceAnchor(flowLink(view))
-    } else if (readRequest()) {
-      const from = readGalleryLink()
-      replaceAnchor(from?.id === 'flow' ? flowLink(from.view) : galleryAnchors.flow)
-    }
+    } else if (request) replaceAnchor(request.returnTo)
     modal.current?.close()
     setRequest(null)
     const trigger = button.current
@@ -84,7 +107,10 @@ export default function FlowLabEntry({ settings }: { settings: ReturnType<typeof
     <button type="button" className="vg-lab-trigger" ref={button} aria-haspopup="dialog" onClick={() => {
       setFailed(false)
       const previous = settings.lastExperiment.current
-      setRequest(previous ? { initial:previous, resumed:true, play:false } : { initial:newLab(galleryView()), play:true })
+      const returnTo = currentAnchorId() === galleryAnchors.flow ? location.hash.slice(1) : galleryAnchors.flow
+      const initial = previous ?? newLab(galleryView())
+      replaceAnchor(labLink(initial))
+      setRequest({ initial, returnTo, resumed:!!previous, play:!previous })
     }}><Blend size={17} aria-hidden="true" />创作实验<ArrowUpRight size={14} aria-hidden="true" /></button>
     {request && createPortal(<dialog className="flow-lab" ref={modal} aria-label="Vector Bloom 创作实验"
       onCancel={event => { if (event.target === event.currentTarget) { event.preventDefault(); close() } }}

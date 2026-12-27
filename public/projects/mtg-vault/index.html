@@ -217,7 +217,7 @@
     <summary>多批次试算 · 同一版牌分两次买</summary>
     <div class="batch-grid ledger" id="batch-grid" hidden>
       <div>
-        <h3>选一笔，修正买价</h3>
+        <h3 id="batch-instructions">选一笔，修正买价</h3>
         <p>按模拟收据填入，或拖动滑杆试算。</p>
         <div class="batch-pick" role="group" aria-label="选择要修正的买入记录">
           <button type="button" data-batch="0" data-original="1000" data-paid="800" aria-pressed="true">
@@ -237,17 +237,20 @@
       </div>
       <div class="batch-out">
         <h3>阳光戒 · 3ED #274</h3>
-        <p>两期都持有 2 张。上次每张 ¥1,000，今天 ¥1,200，报价不变。</p>
+        <p>两期各持 2 张。单价上次 ¥1,000，今天 ¥1,200。改买价不影响各期报价。</p>
         <dl class="batch-math">
           <div><dt>合计成本</dt><dd id="batch-cost"></dd></div>
           <div><dt>今天盈亏</dt><dd id="batch-today"></dd></div>
           <div><dt>上次盈亏</dt><dd id="batch-past"></dd></div>
         </dl>
-        <p id="batch-change" role="status" aria-atomic="true"></p>
+        <div id="batch-change" role="status" aria-atomic="true">
+          <p>本次修正<strong id="batch-current"></strong></p>
+          <p>相较原账<strong id="batch-overall"></strong></p>
+        </div>
       </div>
     </div>
     <p id="batch-example">两笔分别买入同版阳光戒各 1 张，原记 1,000 元和 800 元。只把第 1 笔改成 800 元，总成本就从 1,800 元降到 1,600 元。今天与上次的总估值仍为 2,400 元和 2,000 元，参考盈利分别为 800 元和 400 元。</p>
-    <p class="batch-note">两笔都在首次估值前买入。这份模拟账本独立于上方试算，数据不会写入服务器。</p>
+    <p class="batch-note">两笔都在首次估值前买入。本例与上方试算各用一份模拟账本，数据不会写入服务器。</p>
   </details>
 </section>
 
@@ -295,15 +298,15 @@
   </div>
   <div class="trial-check" role="group" aria-labelledby="trial-title">
     <div>
-      <h3 id="trial-title">收据试算 · 公开测试记录</h3>
-      <p>在 390 × 844 的手机视口中，从首页进入试算并补录 800 元收据。上次参考盈利变为 400 元，“各增加 200 元”的提示完整可见。返回后仍停在 MTG Vault。</p>
-      <p>这项自动测试只检查网页模拟试算。上方三项来自账本服务端的独立测试。</p>
+      <h3 id="trial-title">分批核算 · 公开测试记录</h3>
+      <p>先把第一笔改为 800 元，合计成本降到 1,600 元。再把第二笔改为 950 元，今天和上次的参考盈利分别为 650 元和 250 元。还原后，总成本回到 1,800 元。</p>
+      <p>这项公开测试验证网页上的模拟账本。上方三项记录来自独立的服务端测试。</p>
     </div>
     <div class="check-links">
-      <span>通过 · 版本 325e2e5</span>
-      <a href="https://github.com/yangzirui50-hash/yangzirui50-hash.github.io/blob/325e2e51c5852d58ae1377ba2b9f5c6935453e57/scripts/preview.test.mjs#L348-L374" target="_blank" rel="noopener noreferrer">测试代码 <span aria-hidden="true">↗</span></a>
-      <a href="https://github.com/yangzirui50-hash/yangzirui50-hash.github.io/actions/runs/51964161269" target="_blank" rel="noopener noreferrer">运行记录 #35 <span aria-hidden="true">↗</span></a>
-      <a href="#demo">亲自试算 <span aria-hidden="true">↑</span></a>
+      <span>通过 · 版本 c04fdff</span>
+      <a href="https://github.com/yangzirui50-hash/yangzirui50-hash.github.io/blob/c04fdff7681ad578ab336fc00577dc46df50a52d/scripts/preview.test.mjs#L559-L568" target="_blank" rel="noopener noreferrer">测试代码 <span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/yangzirui50-hash/yangzirui50-hash.github.io/actions/runs/52050933991" target="_blank" rel="noopener noreferrer">运行记录 #37 <span aria-hidden="true">↗</span></a>
+      <a href="#batches">亲自试算 <span aria-hidden="true">↑</span></a>
     </div>
   </div>
   <div class="engineering" role="group" aria-label="工程改进">
@@ -313,7 +316,7 @@
   </div>
   <div class="responsibility">
     <h3>我的工作</h3>
-    <p>我从自己的收藏需求出发，定义版本匹配和分批核算规则，选择交互方案并验收。代码开发、回归测试和影像制作使用了 AI 辅助。</p>
+    <p>为了快速查看持仓，我让列表合并同版卡，同时逐笔保留买价。这样每次补录都能单独核对。我负责版本匹配与核算规则、交互设计和验收。代码开发、回归测试和影像制作使用了 AI 辅助。</p>
   </div>
   <details class="method">
     <summary>查看产品界面、技术方案与测试范围</summary>

@@ -624,10 +624,9 @@
     const initial = lots.map((lot) => Number(lot.dataset.original))
     const prices = initial.slice()
     let index = 0
+    let dragStart = null
 
-    function render() {
-      const cost = prices[0] + prices[1]
-      const delta = initial[0] + initial[1] - cost
+    function showSelection() {
       lots.forEach((lot, i) => {
         lot.setAttribute('aria-pressed', String(i === index))
         lot.querySelector('strong').textContent = cash(prices[i])
@@ -636,35 +635,53 @@
       slider.value = prices[index]
       slider.setAttribute('aria-valuetext', prices[index] + ' 元')
       $('batch-apply').textContent = '填入 ' + cash(Number(lots[index].dataset.paid)) + ' 收据'
+    }
+
+    function difference(id, amount, message) {
+      const value = $(id)
+      value.parentElement.dataset.delta = Math.sign(amount)
+      value.textContent = message || (amount === 0 ? '两期盈亏不变'
+        : '两期各' + (amount > 0 ? '增加 ' : '减少 ') + cash(Math.abs(amount)))
+    }
+
+    function render(change, message) {
+      showSelection()
+      const cost = prices[0] + prices[1]
       $('batch-cost').textContent = cash(prices[0]) + ' + ' + cash(prices[1]) + ' = ' + cash(cost)
       $('batch-today').textContent = equation(2400, cost)
       $('batch-past').textContent = equation(2000, cost)
-      $('batch-change').dataset.delta = Math.sign(delta)
-      $('batch-change').textContent = delta
-        ? '与原账相比，两期盈亏各' + (delta > 0 ? '增加 ' : '减少 ') + cash(Math.abs(delta)) + '。'
-        : '与原账相比，两期盈亏不变。'
+      difference('batch-current', change, message)
+      difference('batch-overall', initial[0] + initial[1] - cost)
     }
 
     lots.forEach((lot, i) => {
       lot.addEventListener('click', () => {
         index = i
-        render()
+        dragStart = null
+        showSelection()
       })
     })
+    // An entire drag is one adjustment. Native change commits the baseline
+    // on release, or after each discrete keyboard adjustment.
     slider.addEventListener('input', () => {
+      dragStart ??= prices[index]
       prices[index] = slider.valueAsNumber
-      render()
+      render(dragStart - prices[index])
     })
+    slider.addEventListener('change', () => { dragStart = null })
     $('batch-apply').addEventListener('click', () => {
+      dragStart = null
+      const before = prices[index]
       prices[index] = Number(lots[index].dataset.paid)
-      render()
+      render(before - prices[index])
     })
     $('batch-reset').addEventListener('click', () => {
       prices.splice(0, prices.length, ...initial)
       index = 0
-      render()
+      dragStart = null
+      render(0, '已还原两笔')
     })
-    render()
+    render(0, '尚未修改')
     $('batch-example').hidden = true
     $('batch-grid').hidden = false
 

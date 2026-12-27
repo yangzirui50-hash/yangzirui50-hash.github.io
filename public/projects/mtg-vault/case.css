@@ -1417,17 +1417,28 @@ details[open] summary::after {
   margin-left: auto;
 }
 #batch-change {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
   margin-top: 12px;
-  background: #f3f4f6;
-  border-radius: 12px;
-  padding: 14px;
-  font-size: 15px;
+  font-size: 14px;
 }
-#batch-change[data-delta='1'] {
+#batch-change p {
+  background: #f3f4f6;
+  color: #41454c;
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+#batch-change strong {
+  display: block;
+  font-weight: 580;
+  font-size: 16px;
+}
+#batch-change [data-delta='1'] {
   background: #e4f5ed;
   color: #005743;
 }
-#batch-change[data-delta='-1'] {
+#batch-change [data-delta='-1'] {
   background: #fdf0e5;
   color: #873d0d;
 }
@@ -1444,7 +1455,7 @@ details[open] summary::after {
     padding-left: 0;
   }
 }
-@media (max-width: 600px) {
+@media (max-width: 600px), (max-width: 900px) and (max-height: 820px) {
   #batches summary {
     padding-block: 12px;
   }
@@ -1484,10 +1495,24 @@ details[open] summary::after {
   #batch-change {
     margin-top: 6px;
     font-size: 13px;
-    padding: 10px;
+    gap: 6px;
+  }
+  #batch-change p {
+    padding: 6px 8px;
+  }
+  #batch-change strong {
+    font-size: 14px;
   }
 }
-@media (max-width: 600px) and (max-height: 620px) {
+@media (max-width: 360px), (min-width: 601px) and (max-width: 660px) and (max-height: 620px) {
+  #batch-change p {
+    padding-inline: 6px;
+  }
+  #batch-change strong {
+    font-size: 13px;
+  }
+}
+@media (max-width: 900px) and (max-height: 700px) {
   #batches summary {
     padding-block: 10px;
     font-size: 15px;
@@ -1510,8 +1535,44 @@ details[open] summary::after {
     padding-block: 4px;
   }
   #batch-change {
-    margin-top: 2px;
-    padding: 6px;
+    margin-top: 4px;
+  }
+}
+@media (max-width: 900px) and (max-height: 620px) {
+  #batch-instructions + p {
+    display: none;
+  }
+  .batch-pick {
+    margin-top: 0;
+  }
+  #batch-change p {
+    line-height: 1.45;
+  }
+}
+@media (max-width: 600px) and (max-height: 620px) {
+  #batch-instructions {
+    display: none;
+  }
+}
+@media (min-width: 601px) and (max-width: 900px) and (max-height: 620px) {
+  #batches {
+    width: calc(100% - 32px);
+    max-width: none;
+  }
+  #batch-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .batch-pick {
+    margin-top: 6px;
+  }
+}
+@media (min-width: 601px) and (max-width: 900px) and (max-height: 410px) {
+  #batch-grid {
+    padding-block: 7px;
+  }
+  .batch-out .batch-math > div {
+    padding-block: 2px;
   }
 }
 @keyframes recalc {

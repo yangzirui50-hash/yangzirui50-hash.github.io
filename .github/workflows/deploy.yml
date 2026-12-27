@@ -25,6 +25,7 @@ jobs:
       trial_html: ${{ steps.files.outputs.trial_html }}
       trial_css: ${{ steps.files.outputs.trial_css }}
       trial_js: ${{ steps.files.outputs.trial_js }}
+      timeline: ${{ steps.files.outputs.timeline }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,6 +46,14 @@ jobs:
           echo "trial_html=$(sha256sum dist/projects/mtg-vault/index.html | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
           echo "trial_css=$(sha256sum dist/projects/mtg-vault/case.css | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
           echo "trial_js=$(sha256sum dist/projects/mtg-vault/case.js | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          # A fragment URL still serves index.html. Check the actual timeline bundles too.
+          cd dist
+          shopt -s failglob
+          {
+            echo 'timeline<<END'
+            sha256sum assets/index-*.js assets/FlowLab-*.js assets/FlowLab-*.css assets/fluxWorker-*.js
+            echo 'END'
+          } >> "$GITHUB_OUTPUT"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -65,7 +74,7 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-      - name: Verify the live homepage, PDF and receipt demo
+      - name: Verify the live homepage, timeline, PDF and receipt demo
         env:
           SITE: ${{ steps.deployment.outputs.page_url }}
           INDEX: ${{ needs.build.outputs.index }}
@@ -73,6 +82,7 @@ jobs:
           TRIAL_HTML: ${{ needs.build.outputs.trial_html }}
           TRIAL_CSS: ${{ needs.build.outputs.trial_css }}
           TRIAL_JS: ${{ needs.build.outputs.trial_js }}
+          TIMELINE: ${{ needs.build.outputs.timeline }}
         run: |
           set -eo pipefail
           verify() {
@@ -87,6 +97,9 @@ jobs:
             return 1
           }
           verify "" "$INDEX"
+          while read -r digest asset; do
+            verify "$asset" "$digest"
+          done <<< "${TIMELINE:?Missing timeline bundle checksums}"
           verify "media/Zane-Yang-Portfolio.pdf" "$PDF"
           verify "projects/mtg-vault/" "$TRIAL_HTML"
           verify "projects/mtg-vault/case.css" "$TRIAL_CSS"

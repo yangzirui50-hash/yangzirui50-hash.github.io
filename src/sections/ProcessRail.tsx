@@ -1,14 +1,15 @@
 import { Pause, Play, RotateCcw } from 'lucide-react'
 import type { CSSProperties } from 'react'
 
-import { phases } from '../lib/labSession'
+import { phases, describeStage } from '../lib/labSession'
 
 type Props = { stage:number; playing:boolean; toggle:()=>void; seek:(value:number)=>void }
 
 export function Scrub({ stage, seek, plate = false }: Pick<Props, 'stage' | 'seek'> & { plate?:boolean }) {
+  const { direction, progress } = describeStage(stage)
   const label = plate ? '左右拖动画面拆解光场' : '创作过程时间轴'
   return <input className="lab-range" type="range" aria-label={label} min="0" max="4000" step="1"
-    value={Math.round(stage * 1000)} aria-valuetext={phases[Math.round(stage)][0] + '，' + Math.round(stage * 25) + '%'}
+    value={Math.round(stage * 1000)} aria-valuetext={direction.replace(' → ','到') + '，' + progress + '%'}
     onPointerDown={() => seek(stage)} onChange={event => seek(event.target.valueAsNumber / 1000)}
     onKeyDown={event => {
       if (!['ArrowLeft','ArrowDown','ArrowRight','ArrowUp'].includes(event.key)) return
@@ -31,7 +32,7 @@ export default function ProcessRail({ stage, playing, toggle, seek }: Props) {
         <Scrub stage={stage} seek={seek} />
       </div>
       {phases.map(([name], index) => <button key={name} type="button" onClick={() => seek(index)}
-        aria-current={Math.round(stage) === index ? 'step' : undefined} data-done={index <= stage}>
+        aria-current={Math.floor(stage) === index ? 'step' : undefined} data-done={index <= stage}>
         <i aria-hidden="true" />{name}
       </button>)}
     </div>
