@@ -9,6 +9,8 @@ export interface FluxFrame extends Moment {
   shape?: FlowShape
   // Only the on-demand comparison renderer requests an intermediate drawing pass.
   study?: 'mesh' | 'flat' | 'tracks'
+  build?: number // 0 = spine, 1 = surface, 2 = twist, 3 = lighting, 4 = finished
+  tracked?: number
   palette: Palette
 }
 
@@ -18,6 +20,10 @@ const stops: Record<Palette, string[]> = {
   solar: ['#ff695e', '#ff8051', '#ffae5c', '#ffe48e', '#ffa77c'],
 }
 const clip = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v))
+function smooth(n: number) {
+  const t = clip(n, 0, 1)
+  return t * t * (3 - 2 * t)
+}
 const fract = (v: number) => v - Math.floor(v)
 const hash = (v: number) => fract(Math.sin(v * 71.173 + 0.93) * 43329.15)
 
@@ -101,6 +107,9 @@ export function createFluxPainter(ctx: CanvasRenderingContext2D | OffscreenCanva
 
   function geometry(strength: number) {
     const phase = elapsed * .288
+    const stage = options.build ?? 4
+    const opening = smooth(stage)
+    const twist = smooth(stage - 1)
     // Each streamline follows the same folded annulus. Changing the phase
     // changes its torsion, while the actual particles advect across this frame.
     const rotation = -0.24 + 0.06 * Math.sin(phase * 0.72)
@@ -142,17 +151,20 @@ export function createFluxPainter(ctx: CanvasRenderingContext2D | OffscreenCanva
         width = .38 + .18 * Math.cos(2 * t - .35 * Math.sin(phase))
         curl = 2 * t + .87 * Math.sin(2 * t + .41 * phase) - .28 * phase
       }
-      const ca = Math.cos(curl), sa = Math.sin(curl)
-      const spread = width * (0.84 + 0.38 * strength)
+      // Interpolate the periodic surface basis, not the angular coordinate.
+      // This keeps the join closed when a three-turn halo is only half twisted.
+      const ca = twist === 1 ? Math.cos(curl) : 1 + (Math.cos(curl) - 1) * twist
+      const sa = Math.sin(curl) * twist
+      const spread = width * (0.84 + 0.38 * strength) * opening
       const bendWave = Math.sin(2 * t + 0.59 * phase)
       const flutterX = Math.cos(3 * t + phase), flutterY = Math.sin(3 * t + phase)
       for (let i = 0; i < lanes; i++) {
         const u = (2 * i) / (lanes - 1) - 1
         const r = u * spread
-        const bend = curves[i * 3] * bendWave
+        const bend = curves[i * 3] * bendWave * opening
         const flutter = curves[i * 3 + 1] * flutterX + curves[i * 3 + 2] * flutterY
-        const x = cx + r * (ca * c - 0.39 * sa * s) + flutter * c
-        const y = cy + r * (ca * s + 0.92 * sa) + bend + flutter * s
+        const x = cx + r * (ca * c - 0.39 * sa * s) + flutter * c * opening
+        const y = cy + r * (ca * s + 0.92 * sa) + bend + flutter * s * opening
         const z = cz + r * (0.72 * sa - 0.38 * ca * s)
         const perspective = 1 / (1 - 0.18 * z)
         const px = (x * cr + y * sr) * perspective * aspectStretch,
@@ -170,7 +182,7 @@ export function createFluxPainter(ctx: CanvasRenderingContext2D | OffscreenCanva
     scale = Math.min((w * 0.91) / (xmax - xmin), (h * 0.85) / (ymax - ymin))
     const ox = w * 0.5 - (xmin + xmax) * 0.5 * scale,
       oy = h * 0.5 - (ymin + ymax) * 0.5 * scale
-    const whirl = (spin * strength) / 0.65
+    const whirl = (spin * strength * twist) / 0.65
     xmin = ymin = Infinity
     xmax = ymax = -Infinity
     for (let k = 0; k < positions.length; k += 2) {
@@ -269,7 +281,7 @@ export function createFluxPainter(ctx: CanvasRenderingContext2D | OffscreenCanva
   }
   // Trace the actual projected surface. The cage, unshaded fibers and final
   // composition share one model, including any twist introduced by the pointer.
-  function drawStudy(unit: number, mode: NonNullable<FluxFrame['study']>) {
+  function drawStudy(unit: number, mode: NonNullable<FluxFrame['study']>, light = 1) {
     const paths = new Path2D()
     const edges = new Path2D()
     const stride = mode === 'flat' ? 1 : Math.ceil((lanes - 1) / 12)
@@ -287,9 +299,9 @@ export function createFluxPainter(ctx: CanvasRenderingContext2D | OffscreenCanva
     ctx.strokeStyle = gradient
     ctx.globalCompositeOperation = 'lighter'
     ctx.lineWidth = unit * .92
-    ctx.globalAlpha = mode === 'flat' ? .29 : mode === 'mesh' ? .61 : .09
+    ctx.globalAlpha = light * (mode === 'flat' ? .29 : mode === 'mesh' ? .61 : .09)
     ctx.stroke(paths)
-    ctx.globalAlpha = mode === 'tracks' ? .27 : .95
+    ctx.globalAlpha = light * (mode === 'tracks' ? .27 : .95)
     ctx.lineWidth = 1.25 * unit
     ctx.stroke(edges)
     if (mode === 'mesh') {
@@ -301,14 +313,14 @@ export function createFluxPainter(ctx: CanvasRenderingContext2D | OffscreenCanva
           ribs.lineTo(positions[k], positions[k + 1])
         }
       }
-      ctx.globalAlpha = .39
+      ctx.globalAlpha = .39 * light
       ctx.lineWidth = .83 * unit
       ctx.stroke(ribs)
     }
     ctx.globalCompositeOperation = 'source-over'
     ctx.globalAlpha = 1
   }
-  function drawFilaments(unit: number) {
+  function drawFilaments(unit: number, ink = gradient, lightness = 1) {
     const depthBands = 5,
       lightBands = 9
     const buckets: (Path2D | undefined)[] = new Array(depthBands * lightBands)
@@ -388,19 +400,19 @@ export function createFluxPainter(ctx: CanvasRenderingContext2D | OffscreenCanva
         }
       }
     }
-    ctx.strokeStyle = gradient
+    ctx.strokeStyle = ink
     ctx.globalCompositeOperation = 'lighter'
     for (let i = 0; i < lightBands; i++) {
       const path = glows[i]
       if (!path) continue
-      ctx.globalAlpha = 0.015 + 0.075 * (i / (lightBands - 1))
+      ctx.globalAlpha = lightness * (0.015 + 0.075 * (i / (lightBands - 1)))
       ctx.lineWidth = unit * 7.5
       ctx.stroke(path)
     }
     for (let i = 1; i < lightBands; i++) {
       const path = caustics[i]
       if (!path) continue
-      const intensity = i / (lightBands - 1)
+      const intensity = lightness * i / (lightBands - 1)
       ctx.globalAlpha = 0.12 * intensity
       ctx.lineWidth = unit * 6.8
       ctx.stroke(path)
@@ -413,7 +425,7 @@ export function createFluxPainter(ctx: CanvasRenderingContext2D | OffscreenCanva
       const path = buckets[i]
       if (!path) continue
       const light = (i % lightBands) / (lightBands - 1)
-      ctx.globalAlpha = 0.024 + 0.92 * light
+      ctx.globalAlpha = lightness * (0.024 + 0.92 * light)
       ctx.lineWidth = (0.72 + 0.42 * light) * unit
       ctx.stroke(path)
     }
@@ -422,12 +434,111 @@ export function createFluxPainter(ctx: CanvasRenderingContext2D | OffscreenCanva
     for (let i = 0; i < lightBands; i++) {
       const path = glows[i]
       if (!path) continue
-      ctx.globalAlpha = 0.08 + 0.55 * (i / (lightBands - 1)) ** 2
+      ctx.globalAlpha = lightness * (0.08 + 0.55 * (i / (lightBands - 1)) ** 2)
       ctx.lineWidth = 0.7 * unit
       ctx.stroke(path)
     }
   }
-  return function paint(frame: FluxFrame) {
+  // Draw a travelling point and a short luminous wake along the projected
+  // curve itself. The same samples guide the construction and the particle lens.
+  function trace(row: number, position: number, unit: number, opacity: number, focus: boolean) {
+    const base = row * steps
+    const col = Math.floor(position)
+    const blend = position - col
+    const a = (base + col) * 2, b = (base + (col + 1) % steps) * 2
+    const x = positions[a] + blend * (positions[b] - positions[a])
+    const y = positions[a + 1] + blend * (positions[b + 1] - positions[a + 1])
+    const hot = options.palette === 'ion' ? '#86f9ff' : '#ffcb72'
+    const distance = Math.floor(steps * (focus ? .21 : .12))
+    ctx.save()
+    ctx.globalCompositeOperation = 'lighter'
+    let px = x, py = y
+    for (let j = 0; j < distance; j++) {
+      const k = (base + (col + steps - j) % steps) * 2
+      const fade = 1 - j / distance
+      ctx.beginPath()
+      ctx.moveTo(px, py)
+      px = positions[k]
+      py = positions[k + 1]
+      ctx.lineTo(px, py)
+      ctx.strokeStyle = hot
+      ctx.lineWidth = 9 * unit
+      ctx.globalAlpha = opacity * fade * .13
+      ctx.stroke()
+      ctx.lineWidth = (1.2 + 1.9 * fade) * unit
+      ctx.globalAlpha = opacity * fade ** 1.5
+      ctx.stroke()
+    }
+    const radius = Math.max(17, 30 * unit)
+    const aura = ctx.createRadialGradient(x, y, 0, x, y, radius)
+    aura.addColorStop(0, '#ffffff')
+    aura.addColorStop(.1, hot)
+    aura.addColorStop(.35, hot + '50')
+    aura.addColorStop(1, hot + '00')
+    ctx.globalAlpha = opacity
+    ctx.fillStyle = aura
+    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2)
+    if (focus) {
+      ctx.globalCompositeOperation = 'source-over'
+      ctx.strokeStyle = '#fff'
+      ctx.lineWidth = 1.25
+      ctx.beginPath()
+      ctx.arc(x, y, 11 + 1.7 * Math.sin(elapsed * 4), 0, tau)
+      ctx.stroke()
+      ctx.fillStyle = '#fff'
+      ctx.beginPath()
+      ctx.arc(x, y, 3, 0, tau)
+      ctx.fill()
+    }
+    ctx.restore()
+  }
+
+  function construct(unit: number, stage: number) {
+    const light = smooth(stage - 2)
+    if (stage < 3) {
+      drawStudy(unit, 'mesh', (1 - light) * (.18 + .82 * smooth(stage)))
+      // A central spine and two counterbalanced guides open into the mesh.
+      const center = Math.floor(lanes / 2)
+      const opacity = 1 - smooth((stage - 1) / 2)
+      const path = new Path2D()
+      for (let j = 0; j < steps; j++) {
+        const k = (center * steps + j) * 2
+        path.lineTo(positions[k], positions[k + 1])
+      }
+      path.closePath()
+      ctx.save()
+      ctx.strokeStyle = gradient
+      ctx.globalCompositeOperation = 'lighter'
+      for (const [width, alpha] of [[23,.045],[9,.11],[3,.5],[1.25,1]]) {
+        ctx.lineWidth = width * unit
+        ctx.globalAlpha = alpha * opacity
+        ctx.stroke(path)
+      }
+      ctx.restore()
+      for (let i = 0; i < 3; i++) {
+        const row = i === 0 ? center : i === 1 ? 0 : lanes - 1
+        trace(row, steps * fract(.12 + stage * .86 + i / 3), unit, 1 - light, false)
+      }
+    }
+    if (light > 0) {
+      // The uncoloured exposure pass uses the exact same depth buffer.
+      // Reintroduce the final pigment one spatial band at a time.
+      const ink = ctx.createLinearGradient(w * .5 - Math.min(w * .42, h * .66), h * .65,
+        w * .5 + Math.min(w * .42, h * .66), h * .35)
+      const silver = ['#7891b3','#f2f3ff','#7195c6','#f7f3ff','#8c91af']
+      const color = stops[options.palette]
+      for (let i = 0; i < 5; i++) {
+        const amount = smooth((stage - 3) * 2 - i / 4)
+        const rgb = [1,3,5].map(n => {
+          const from = parseInt(silver[i].slice(n, n + 2), 16)
+          return Math.round(from + amount * (parseInt(color[i].slice(n, n + 2), 16) - from))
+        })
+        ink.addColorStop(i / 4, 'rgb(' + rgb.join(',') + ')')
+      }
+      drawFilaments(unit, ink, light)
+    }
+  }
+  return function paint(frame: FluxFrame, locate?: (id: number, x: number, y: number) => void) {
     const resized = !positions.length || w !== frame.w || h !== frame.h || ratio !== frame.ratio
     const changedPalette = !options || options.palette !== frame.palette
     options = frame
@@ -443,37 +554,47 @@ export function createFluxPainter(ctx: CanvasRenderingContext2D | OffscreenCanva
     const highStrength = clip((strength - 0.68) / 0.32, 0, 1)
     depthContrast = highStrength * highStrength * (3 - 2 * highStrength)
     geometry(strength)
-    buildDepthBuffer()
+    const stage = options.build ?? 4
+    if (!locate && stage > 2) buildDepthBuffer()
     const unit = clip(scale / 245, 0.65, 1.4)
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
-    ctx.globalCompositeOperation = 'source-over'
-    ctx.globalAlpha = 1
-    ctx.fillStyle = background
-    // Cover the outer device pixels even when CSS layout uses fractional sizes.
-    ctx.fillRect(0, 0, Math.ceil(w) + 1, Math.ceil(h) + 1)
-    // A quiet dust field reveals the negative space between crossings.
-    for (let i = 0; i < 156; i++) {
-      const p = particles[i]
-      const x = w * hash(400 + i) + 6 * Math.sin(elapsed * .12 + i)
-      const y = h * hash(1200 + i) + 5 * Math.cos(elapsed * .09 + i * .4)
-      ctx.globalAlpha = .09 + p.weight * .28
-      ctx.fillStyle = stops[options.palette][i % 5]
-      ctx.beginPath()
-      ctx.arc(x, y, .36 + .66 * p.weight, 0, tau)
-      ctx.fill()
+    if (!locate) {
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+      ctx.globalCompositeOperation = 'source-over'
+      ctx.globalAlpha = 1
+      ctx.fillStyle = background
+      // Cover the outer device pixels even when CSS layout uses fractional sizes.
+      ctx.fillRect(0, 0, Math.ceil(w) + 1, Math.ceil(h) + 1)
+      // A quiet dust field reveals the negative space between crossings.
+      for (let i = 0; i < 156; i++) {
+        const p = particles[i]
+        const x = w * hash(400 + i) + 6 * Math.sin(elapsed * .12 + i)
+        const y = h * hash(1200 + i) + 5 * Math.cos(elapsed * .09 + i * .4)
+        ctx.globalAlpha = .09 + p.weight * .28
+        ctx.fillStyle = stops[options.palette][i % 5]
+        ctx.beginPath()
+        ctx.arc(x, y, .36 + .66 * p.weight, 0, tau)
+        ctx.fill()
+      }
+      ctx.globalAlpha = 1
+      ctx.lineJoin = 'round'
+      ctx.lineCap = 'round'
+      if (options.study) {
+        drawStudy(unit, options.study)
+        if (options.study !== 'tracks') return
+      } else if (stage < 4) {
+        construct(unit, stage)
+        if (stage <= 3) return
+      } else drawFilaments(unit)
     }
-    ctx.globalAlpha = 1
-    ctx.lineJoin = 'round'
-    ctx.lineCap = 'round'
-    if (options.study) {
-      drawStudy(unit, options.study)
-      if (options.study !== 'tracks') return
-    } else drawFilaments(unit)
     // Analytic particle paths make a shared moment reproducible regardless
     // of refresh rate or the path taken to arrive at that frame.
     const n = w < 480 ? 188 : particles.length
+    const extra = options.tracked !== undefined && options.tracked >= n ? options.tracked : -1
+    let pickedRow = -1, pickedSample = 0
+    const dust = smooth(stage - 3)
     ctx.strokeStyle = gradient
-    for (let i = 0; i < n; i++) {
+    for (let k = 0; k < n + (extra >= 0 ? 1 : 0); k++) {
+      const i = k < n ? k : extra
       const p = particles[i]
       const seed = tau * p.angle
       const drift = elapsed * (.037 + .058 * p.weight)
@@ -490,6 +611,8 @@ export function createFluxPainter(ctx: CanvasRenderingContext2D | OffscreenCanva
         dy = positions[k1 + 1] - positions[k0 + 1]
       const x = positions[k0] + blend * dx,
         y = positions[k0 + 1] + blend * dy
+      if (locate) { locate(i, x, y); continue }
+      if (i === options.tracked) { pickedRow = row; pickedSample = sample }
       const z = depths[k0 / 2] + blend * (depths[k1 / 2] - depths[k0 / 2])
       const visibility = transmission(x, y, z) * clip(0.75 + z * 0.65, 0.42, 1)
       if (options.study === 'tracks') {
@@ -511,19 +634,20 @@ export function createFluxPainter(ctx: CanvasRenderingContext2D | OffscreenCanva
       }
       const len = 0.25 + 0.5 * p.weight
       ctx.lineWidth = (0.85 + 0.8 * p.weight) * unit
-      ctx.globalAlpha = (0.41 + 0.39 * p.weight) * visibility
+      ctx.globalAlpha = dust * (0.41 + 0.39 * p.weight) * visibility
       ctx.beginPath()
       ctx.moveTo(x - len * dx, y - len * dy)
       ctx.lineTo(x, y)
       ctx.stroke()
       if (i % 6 === 0 || options.study === 'tracks') {
-        ctx.globalAlpha = 0.7 * visibility
+        ctx.globalAlpha = dust * 0.7 * visibility
         ctx.fillStyle = options.palette === 'ion' ? '#d6f6ff' : '#fff4c7'
         ctx.beginPath()
         ctx.arc(x, y, (0.57 + p.weight * 0.52) * unit, 0, tau)
         ctx.fill()
       }
     }
+    if (pickedRow >= 0) trace(pickedRow, pickedSample, unit, 1, true)
     ctx.globalAlpha = 1
     ctx.globalCompositeOperation = 'source-over'
   }

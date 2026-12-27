@@ -1,11 +1,13 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { createPortal, flushSync } from 'react-dom'
 import { ArrowUpRight, Camera, Check, ChevronDown, Expand, MoveHorizontal, Pause, Play, RotateCcw, Settings2, X } from 'lucide-react'
 import FlowLabEntry from './FlowLabEntry'
 import ShareLink from '../components/ShareLink'
 import FluxField from '../components/FluxField'
 import { palettes, usePalette } from '../hooks/usePalette'
 import type { useFlowSettings } from '../hooks/useFlowSettings'
+import { galleryAnchors } from '../data/exhibits'
+import { currentAnchorId, replaceAnchor } from '../lib/anchor'
 import { flowShapes } from '../lib/galleryLinks'
 
 type Settings = ReturnType<typeof useFlowSettings>
@@ -89,6 +91,34 @@ export default function FlowExhibit({ settings }: { settings: Settings }) {
     toggle.current.closest('article')?.scrollIntoView({ block:'nearest', behavior:'instant' })
     panelScroll.current = { before, after:window.scrollY }
   }, [parametersOpen])
+  useEffect(() => {
+    let task = 0
+    function follow() {
+      cancelAnimationFrame(task)
+      task = requestAnimationFrame(() => {
+        if (currentAnchorId() !== galleryAnchors.flow) return
+        const action = new URLSearchParams(location.hash.split('?')[1]).get('open')
+        if (action !== 'params' && action !== 'immersive') return
+        replaceAnchor(galleryAnchors.flow)
+        if (action === 'immersive') {
+          if (!dialog.current?.open) opener.current?.click()
+          return
+        }
+        if (toggle.current?.offsetWidth) flushSync(() => setParametersOpen(true))
+        task = requestAnimationFrame(() => {
+          const field = document.getElementById(controlsId)?.querySelector('input')
+          field?.focus({ preventScroll:true })
+          field?.scrollIntoView({ block:'nearest', behavior:'instant' })
+        })
+      })
+    }
+    follow()
+    window.addEventListener('hashchange', follow)
+    return () => {
+      cancelAnimationFrame(task)
+      window.removeEventListener('hashchange', follow)
+    }
+  }, [controlsId])
   function onTime(seconds: number) {
     const input = time.current
     if (!input || !readout.current) return

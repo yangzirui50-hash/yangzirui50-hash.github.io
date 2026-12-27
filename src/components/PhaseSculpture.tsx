@@ -3,6 +3,7 @@ import { Box, Pause, Play } from 'lucide-react'
 import PhaseViewer from './PhaseViewer'
 import { phasePosterSources, phaseViews, sculptureTitles, type Sculpture } from '../data/exhibits'
 import { usePalette } from '../hooks/usePalette'
+import { currentAnchorId, replaceAnchor } from '../lib/anchor'
 import type { mountPhasePreview } from '../lib/phaseViewer'
 import { acquireSurface } from '../lib/phaseSurface'
 import { observeArtworkExposure } from '../lib/artworkExposure'
@@ -14,6 +15,12 @@ type PreviewState = 'poster' | 'loading' | 'ready' | 'fallback'
 const motionPreference = '(prefers-reduced-motion: reduce)'
 const sculptures = { iris: 'iris-loop', phase: 'phase-form' }
 
+function viewerLinked() {
+  const id = currentAnchorId()
+  return (id === sculptures.iris || id === sculptures.phase) &&
+    new URLSearchParams(location.hash.split('?')[1]).get('open') === '3d'
+}
+
 export default function PhaseSculpture() {
   const [work, select] = useShowcaseAnchor<Sculpture>('top', sculptures, 'iris')
   const art = useRef<HTMLButtonElement>(null)
@@ -22,7 +29,7 @@ export default function PhaseSculpture() {
   const controller = useRef<Preview | null>(null)
   const exposed = useRef(true)
   const angle = 'front' as const
-  const [exploring, setExploring] = useState(false)
+  const [exploring, setExploring] = useState(viewerLinked)
   const [visited, setVisited] = useState(false)
   const [reduced, setReduced] = useState(() => window.matchMedia(motionPreference).matches)
   const [manualMotion, setManualMotion] = useState<boolean | null>(null)
@@ -35,6 +42,12 @@ export default function PhaseSculpture() {
   const motion = !posterOnly && (manualMotion ?? !reduced)
   const enabled = visited && !posterOnly && (!reduced || manualMotion !== null)
   const current = useRef({ angle, palette, motion, exploring })
+
+  useEffect(() => {
+    const follow = () => setExploring(viewerLinked())
+    window.addEventListener('hashchange', follow)
+    return () => window.removeEventListener('hashchange', follow)
+  }, [])
 
   useEffect(() => {
     const media = window.matchMedia(motionPreference)
@@ -155,8 +168,12 @@ export default function PhaseSculpture() {
         </button>
       </figcaption>
       {exploring && <PhaseViewer work={work} initialAngle={angle} onClose={() => {
+        const fromLink = viewerLinked()
+        if (fromLink) replaceAnchor(sculptures[work])
         setExploring(false)
         opener.current?.focus({ preventScroll: true })
+        // A landscape phone can fit the sculpture but clip its bottom controls.
+        if (fromLink) opener.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
       }} />}
     </figure>
   )

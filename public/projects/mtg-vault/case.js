@@ -590,6 +590,8 @@
 
   // Only two states from the synthetic receipt fixture. Never request the live ledger.
   const cash = (n) => '¥' + n.toLocaleString('en-US')
+  const equation = (value, cost) =>
+    cash(value) + ' − ' + cash(cost) + ' = ' + (value < cost ? '−' : '') + cash(Math.abs(value - cost))
   const choices = [...$('control').querySelectorAll('button')]
   const explanation = $('explanation')
   const originalExplanation = explanation.textContent
@@ -604,6 +606,8 @@
       $('combined').textContent = cash(total)
       $('today').textContent = '+' + cash(2400 - total)
       $('past').textContent = '+' + cash(2000 - total)
+      $('today-math').textContent = equation(2400, total)
+      $('past-math').textContent = equation(2000, total)
       explanation.textContent =
         amount === 800
           ? '成本减少 200 元，估值不变。今天和上次的参考盈亏各增加 200 元。'
@@ -611,4 +615,77 @@
     })
   }
   $('control').hidden = false
+
+  // Both purchases predate both snapshots. Only the chosen cost changes.
+  function setupBatches() {
+    const panel = $('batches')
+    const lots = [...panel.querySelectorAll('[data-batch]')]
+    const slider = $('batch-price')
+    const initial = lots.map((lot) => Number(lot.dataset.original))
+    const prices = initial.slice()
+    let index = 0
+
+    function render() {
+      const cost = prices[0] + prices[1]
+      const delta = initial[0] + initial[1] - cost
+      lots.forEach((lot, i) => {
+        lot.setAttribute('aria-pressed', String(i === index))
+        lot.querySelector('strong').textContent = cash(prices[i])
+      })
+      $('batch-label').textContent = '第 ' + (index + 1) + ' 笔买价'
+      slider.value = prices[index]
+      slider.setAttribute('aria-valuetext', prices[index] + ' 元')
+      $('batch-apply').textContent = '填入 ' + cash(Number(lots[index].dataset.paid)) + ' 收据'
+      $('batch-cost').textContent = cash(prices[0]) + ' + ' + cash(prices[1]) + ' = ' + cash(cost)
+      $('batch-today').textContent = equation(2400, cost)
+      $('batch-past').textContent = equation(2000, cost)
+      $('batch-change').dataset.delta = Math.sign(delta)
+      $('batch-change').textContent = delta
+        ? '与原账相比，两期盈亏各' + (delta > 0 ? '增加 ' : '减少 ') + cash(Math.abs(delta)) + '。'
+        : '与原账相比，两期盈亏不变。'
+    }
+
+    lots.forEach((lot, i) => {
+      lot.addEventListener('click', () => {
+        index = i
+        render()
+      })
+    })
+    slider.addEventListener('input', () => {
+      prices[index] = slider.valueAsNumber
+      render()
+    })
+    $('batch-apply').addEventListener('click', () => {
+      prices[index] = Number(lots[index].dataset.paid)
+      render()
+    })
+    $('batch-reset').addEventListener('click', () => {
+      prices.splice(0, prices.length, ...initial)
+      index = 0
+      render()
+    })
+    render()
+    $('batch-example').hidden = true
+    $('batch-grid').hidden = false
+
+    // Keep native disclosure controls usable even without JavaScript.
+    function reveal() {
+      if (location.hash !== '#batches') return
+      panel.open = true
+      panel.querySelector('summary').focus({ preventScroll: true })
+      panel.scrollIntoView({ behavior: 'instant', block: 'start' })
+    }
+    panel.addEventListener('toggle', () => {
+      update()
+      if (!panel.open && location.hash === '#batches') history.replaceState(history.state, '', '#demo')
+    })
+    window.addEventListener('hashchange', reveal)
+    if (location.hash === '#batches') {
+      panel.open = true
+      if (performance.getEntriesByType('navigation')[0]?.type !== 'back_forward') {
+        window.addEventListener('load', () => requestAnimationFrame(reveal), { once: true })
+      }
+    }
+  }
+  setupBatches()
 })()

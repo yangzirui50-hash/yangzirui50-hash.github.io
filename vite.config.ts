@@ -37,7 +37,10 @@ export default defineConfig({
           // Export, deep links and restricted browsers use the same file by URL.
           const painter = bundle?.[file]
           if (painter?.type !== 'asset') throw new Error('Missing inline painter')
-          url = 'data:text/javascript;charset=utf-8,' + encodeURIComponent(Buffer.from(painter.source).toString())
+          // Only escape URL delimiters, HTML attribute syntax and non-printable
+          // characters. Escaping every JS operator bloats the critical document.
+          const code = Buffer.from(painter.source).toString()
+          url = 'data:text/javascript;charset=utf-8,' + code.replace(/[^\x21-\x7e]|[%#?<>&"]/gu, encodeURIComponent)
         }
         html = html.replace(`data-${key}-src=""`, `data-${key}-src="${url}"`)
       }

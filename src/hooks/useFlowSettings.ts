@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { LabSession } from '../lib/labSession'
 import { applyPalette, usePalette } from './usePalette'
 import { galleryAnchors } from '../data/exhibits'
 import { firstMoment, flowLink, readGalleryLink, type FlowShape, type FlowView, type Moment } from '../lib/galleryLinks'
@@ -13,6 +14,7 @@ export function useFlowSettings(initial?: FlowView) {
   const [shape, setShape] = useState<FlowShape>(initial?.shape ?? 'bloom')
   const [resetKey, setResetKey] = useState(0)
   const moment = useRef<Moment>(initial?.moment ?? firstMoment())
+  const lastExperiment = useRef<LabSession | null>(null)
   const renderStill = useRef<(() => Promise<Blob | null>) | null>(null)
 
   useEffect(() => {
@@ -55,5 +57,5 @@ export function useFlowSettings(initial?: FlowView) {
     return flowLink({ shape, strength, palette, moment: moment.current })
   }
 
-  return { running, strength, shape, resetKey, moment, renderStill, setRunning, setStrength, setShape, reset, seek, share }
+  return { running, strength, shape, resetKey, moment, renderStill, lastExperiment, setRunning, setStrength, setShape, reset, seek, share }
 }

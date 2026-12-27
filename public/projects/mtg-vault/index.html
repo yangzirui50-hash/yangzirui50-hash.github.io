@@ -17,8 +17,8 @@
   <link rel="icon" href="../../favicon.svg">
   <link rel="preload" as="font" href="../../fonts/geist-latin-wght-normal.woff2" type="font/woff2" crossorigin>
   <link rel="preload" as="image" href="media/classic/lea-232.webp">
-  <link rel="stylesheet" href="case.css?v=receipt5">
-  <script src="case.js?v=receipt5" defer></script>
+  <link rel="stylesheet" href="case.css?v=batches1">
+  <script src="case.js?v=batches1" defer></script>
 </head>
 <body id="top">
 <a href="#demo" class="skip">跳到收据试算</a>
@@ -197,14 +197,58 @@
         <div><dt>上次记录的参考盈亏</dt><dd class="profit" id="past">+¥200</dd></div>
       </dl>
       <p class="formula" role="status" id="explanation">今天估值 2,400 元，上次 2,000 元。两期都扣除 1,800 元成本。</p>
+      <details class="math-drawer" id="calculation">
+        <summary>两期盈亏怎么算？</summary>
+        <dl class="batch-math">
+          <div><dt>今天</dt><dd id="today-math">¥2,400 − ¥1,800 = ¥600</dd></div>
+          <div><dt>上次</dt><dd id="past-math">¥2,000 − ¥1,800 = ¥200</dd></div>
+        </dl>
+      </details>
       <noscript>补录后总成本降到 1,600 元。总估值不变，今天和上次记录的参考盈亏分别为 800 元和 400 元。</noscript>
     </div>
     <div class="jump">
+      <a class="inline-link" href="#batches">试试分批核算<svg aria-hidden="true"><use href="#down"/></svg></a>
       <a class="lesson-link" href="media/lesson.mp4?v=classic2#t=48" id="show-lesson"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z"/></svg>看补录买价操作 <span>从 00:48 开始</span></a>
       <a class="inline-link" href="#engineering">查看工程验证<svg aria-hidden="true"><use href="#down"/></svg></a>
     </div>
     <p class="boundary">本页用阳光戒试算，教学片用蛋白玛珂演示。两例都使用模拟数据，未报价的牌不计入总值。补录只更新原批次的成本，保留当时的报价和持有数量。</p>
   </div>
+  <details class="shell math-drawer" id="batches">
+    <summary>多批次试算 · 同一版牌分两次买</summary>
+    <div class="batch-grid ledger" id="batch-grid" hidden>
+      <div>
+        <h3>选一笔，修正买价</h3>
+        <p>按模拟收据填入，或拖动滑杆试算。</p>
+        <div class="batch-pick" role="group" aria-label="选择要修正的买入记录">
+          <button type="button" data-batch="0" data-original="1000" data-paid="800" aria-pressed="true">
+            第 1 笔 · 1 张<strong>¥1,000</strong><small>原记 ¥1,000</small>
+          </button>
+          <button type="button" data-batch="1" data-original="800" data-paid="950" aria-pressed="false">
+            第 2 笔 · 1 张<strong>¥800</strong><small>原记 ¥800</small>
+          </button>
+        </div>
+        <label class="batch-price" for="batch-price"><span id="batch-label">第 1 笔买价</span>
+          <input type="range" id="batch-price" min="0" max="1600" step="50" value="1000">
+        </label>
+        <div class="batch-actions">
+          <button type="button" id="batch-apply">填入 ¥800 收据</button>
+          <button type="button" id="batch-reset">还原两笔</button>
+        </div>
+      </div>
+      <div class="batch-out">
+        <h3>阳光戒 · 3ED #274</h3>
+        <p>两期都持有 2 张。上次每张 ¥1,000，今天 ¥1,200，报价不变。</p>
+        <dl class="batch-math">
+          <div><dt>合计成本</dt><dd id="batch-cost"></dd></div>
+          <div><dt>今天盈亏</dt><dd id="batch-today"></dd></div>
+          <div><dt>上次盈亏</dt><dd id="batch-past"></dd></div>
+        </dl>
+        <p id="batch-change" role="status" aria-atomic="true"></p>
+      </div>
+    </div>
+    <p id="batch-example">两笔分别买入同版阳光戒各 1 张，原记 1,000 元和 800 元。只把第 1 笔改成 800 元，总成本就从 1,800 元降到 1,600 元。今天与上次的总估值仍为 2,400 元和 2,000 元，参考盈利分别为 800 元和 400 元。</p>
+    <p class="batch-note">两笔都在首次估值前买入。这份模拟账本独立于上方试算，数据不会写入服务器。</p>
+  </details>
 </section>
 
 <section class="shell craft wide" id="engineering" aria-labelledby="decisions">

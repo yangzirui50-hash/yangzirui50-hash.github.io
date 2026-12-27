@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, BookOpen, GalleryHorizontal, Github, MonitorSmartphone, Play, X } from 'lucide-react'
+import { ArrowUpRight, Blend, BookOpen, Github, MonitorSmartphone, Play, X } from 'lucide-react'
 import ShowcaseCarousel from '../components/ShowcaseCarousel'
 import ProjectVisual from '../components/ProjectVisual'
 import VaultCaseLink from '../components/VaultCaseLink'
@@ -8,6 +8,7 @@ import { mtg, vaultFilms } from '../data/mtg'
 import { portfolioSource, projects, type Project } from '../data/portfolio'
 import { usePalette } from '../hooks/usePalette'
 import { useShowcaseAnchor } from '../hooks/useShowcaseAnchor'
+import { currentAnchorId, replaceAnchor } from '../lib/anchor'
 import VaultViewer, { type VaultMode } from './VaultViewer'
 import './projects.css'
 
@@ -28,7 +29,7 @@ function VaultPreview({ open }: { open: (mode: VaultMode) => void }) {
         <ProjectVisual scene="vault"><span className="case-overview-preview">
           <img src="/projects/mtg-vault/media/overview.webp" width="1440" height="900" loading="lazy" decoding="async"
             alt="" />
-        </span></ProjectVisual>
+        </span><span className="case-sample">界面示意</span></ProjectVisual>
         <span className="case-film-bar">
           <Play size={15} fill="currentColor" aria-hidden="true" />
           <span><span className="sr-only">播放</span><span className="case-verb">账本</span>速览</span>
@@ -45,24 +46,43 @@ const DeviceStudy = lazy(() => import('./DeviceStudy').catch(() => ({
 
 function SiteStudy({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const [photos, setPhotos] = useState(false)
   useEffect(() => { dialog.current?.showModal() }, [])
-  return <dialog className="device-study" ref={dialog} aria-labelledby="study-title" onClose={onClose}
+  return <dialog className="device-study" ref={dialog} aria-labelledby="study-title"
+    onClose={event => { if (event.target === event.currentTarget) onClose() }}
     onClick={event => { if (event.currentTarget === event.target) dialog.current?.close() }}>
     <header>
       <h3 id="study-title"><span>ZY Parallax</span> 三端设计对照</h3>
+      <div role="group" aria-label="对照方式" className="study-mode">
+        <button type="button" aria-pressed={!photos} onClick={() => setPhotos(false)}>布局示意</button>
+        <button type="button" aria-pressed={photos} onClick={() => setPhotos(true)}>页面实图</button>
+      </div>
       <button type="button" aria-label="关闭三端设计对照" onClick={() => dialog.current?.close()}><X size={19} /></button>
     </header>
-    <Suspense fallback={<p role="status">正在载入布局示意…</p>}><DeviceStudy /></Suspense>
+    <Suspense fallback={<p role="status">正在载入对照…</p>}><DeviceStudy photos={photos} /></Suspense>
   </dialog>
 }
 
-function SitePreview({ open }: { open: (opener: HTMLButtonElement) => void }) {
+type Viewer = VaultMode | 'design'
+
+function linkedViewer(): Viewer | null {
+  const id = currentAnchorId()
+  const params = new URLSearchParams(location.hash.split('?')[1])
+  if (id === 'zy-parallax' && params.get('design') === '1') return 'design'
+  if (id === mtg.id) {
+    if (params.get('open') === 'guide') return 'guide'
+    if (params.get('open') === 'brief') return 'film'
+  }
+  return null
+}
+
+function SitePreview({ open }: { open: () => void }) {
   const { palette } = usePalette()
   const screens = parallaxViews[palette]
   return (
     <div className="case-media case-site">
       <button type="button" className="case-film-trigger case-site-link" aria-label="三端设计对照"
-        aria-haspopup="dialog" onClick={event => open(event.currentTarget)}>
+        aria-haspopup="dialog" onClick={open}>
         <ProjectVisual scene="site">
           <span className="case-laptop">
             <img src={screens.desktop} width="1147" height="645" loading="lazy" decoding="async" alt="电脑端首页" />
@@ -76,8 +96,8 @@ function SitePreview({ open }: { open: (opener: HTMLButtonElement) => void }) {
         </ProjectVisual>
         <span className="case-film-bar"><MonitorSmartphone size={17} aria-hidden="true" />三端设计对照</span>
       </button>
-      <a className="case-side-action case-open-gallery" href="#gallery" aria-label="探索交互画廊">
-        <GalleryHorizontal size={17} aria-hidden="true" /><span><span className="case-verb">探索</span>交互画廊</span>
+      <a className="case-side-action case-open-gallery" href="#gallery-flow?lab=mesh" aria-haspopup="dialog" aria-label="拆解光场，打开曲面骨架实验">
+        <Blend size={17} aria-hidden="true" /><span>拆解光场</span>
       </a>
       <a className="case-side-action case-open-source" href={portfolioSource} target="_blank" rel="noopener noreferrer"
         aria-label="查看项目源码（在新标签页打开 GitHub）">
@@ -102,9 +122,16 @@ function ProjectImage({ preview }: { preview: NonNullable<Project['preview']> })
 }
 
 export default function Projects() {
-  const opener = useRef<HTMLElement | null>(null)
-  const [viewer, setViewer] = useState<VaultMode | 'design' | null>(null)
+  const section = useRef<HTMLElement>(null)
+  const [viewer, setViewer] = useState(linkedViewer)
   const [activeId, select, deepLinkVersion] = useShowcaseAnchor('projects', anchors, mtg.id, projectAliases)
+  useEffect(() => {
+    function follow() {
+      setViewer(linkedViewer())
+    }
+    window.addEventListener('hashchange', follow)
+    return () => window.removeEventListener('hashchange', follow)
+  }, [])
   const current = projects.find(project => project.id === activeId) ?? projects[0]
   const isVault = current.id === mtg.id
   const isParallax = current.id === 'zy-parallax'
@@ -113,18 +140,23 @@ export default function Projects() {
   const hasMedia = isVault || isParallax || Boolean(current.preview)
   const titleId = isVault ? 'mtg-title' : `${current.id}-title`
 
-  function openViewer(mode: VaultMode) {
-    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    setViewer(mode)
-  }
-
   function closeViewer() {
+    const fromLink = linkedViewer() === viewer
+    if (fromLink) replaceAnchor(current.id)
     setViewer(null)
-    if (opener.current?.isConnected) opener.current.focus({ preventScroll:true })
+    const selector = viewer === 'guide' ? '.case-gallery-link' : '.case-film-trigger'
+    const target = section.current?.querySelector<HTMLButtonElement>(`.showcase-slide ${selector}`)
+    if (!target) return
+    target.focus({ preventScroll: true })
+    if (fromLink) {
+      const action = target.getBoundingClientRect()
+      const top = document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 0
+      if (action.bottom <= top || action.bottom > window.innerHeight) target.scrollIntoView({ block: 'end', behavior: 'instant' })
+    }
   }
 
   return (
-    <section id="projects" className="case-index chapter" aria-labelledby="projects-heading">
+    <section ref={section} id="projects" className="case-index chapter" aria-labelledby="projects-heading">
       {items.map(({ id }) => <span key={id} id={id} className="case-anchor" aria-hidden="true" />)}
       <ShowcaseCarousel items={items} activeId={activeId} onChange={select} deepLinkVersion={deepLinkVersion}
         getShareHash={id => anchors[id]} ariaLabel="项目轮播" className="case-carousel"
@@ -143,11 +175,8 @@ export default function Projects() {
               {current.tags.map(tag => <li key={tag}>{tag}</li>)}
             </ul>}
           </div>
-          {isVault ? <VaultPreview open={openViewer} /> : isParallax ? (
-            <SitePreview open={button => {
-              opener.current = button
-              setViewer('design')
-            }} />
+          {isVault ? <VaultPreview open={setViewer} /> : isParallax ? (
+            <SitePreview open={() => setViewer('design')} />
           ) : current.preview ? <ProjectImage preview={current.preview} /> : null}
           {!reserved && (current.caseStudy || related.length > 0) && (
             <div className="case-details">
@@ -173,7 +202,7 @@ export default function Projects() {
       </ShowcaseCarousel>
 
       {viewer === 'design' ? <SiteStudy onClose={closeViewer} />
-        : viewer && <VaultViewer initial={viewer} onClose={closeViewer} />}
+        : viewer && <VaultViewer key={viewer} initial={viewer} onClose={closeViewer} />}
     </section>
   )
 }

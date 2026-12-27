@@ -1,5 +1,5 @@
-import { useState, type KeyboardEvent } from 'react'
-import { Monitor, Smartphone, Tablet } from 'lucide-react'
+import { useRef, useState, type KeyboardEvent } from 'react'
+import { Monitor, Smartphone, Tablet, X, ZoomIn } from 'lucide-react'
 import { usePalette } from '../hooks/usePalette'
 import { profile, projects } from '../data/portfolio'
 import './DeviceStudy.css'
@@ -11,22 +11,25 @@ const devices = [
 ] as const
 
 const scenes = [
-  { id:'gallery', label:'视觉画廊', title:'Visual Gallery', detail:'画布滑出视口后暂停绘制，把算力留给正在看的作品。' },
-  { id:'projects', label:'精选项目', title:'Selected Projects', detail:'从首页按钮进入项目后，轮播暂停。读者可以看完验证结果再切换。' },
-  { id:'home', label:'个人首页', title:'ZY Parallax', detail:'先显示雕塑预览，再按需载入三维场景。模型准备时，文字和导航仍可操作。' },
+  { id:'gallery', label:'视觉画廊', title:'Visual Gallery', edge:640,
+    compare:'从 640 切到 641 px，看画面下方的「流场参数」如何展开成一排工具。', detail:'画布滑出视口后暂停绘制，把算力留给正在看的作品。' },
+  { id:'projects', label:'精选项目', title:'Selected Projects', edge:720,
+    compare:'从 720 切到 721 px，看试算入口如何从摘要下方移到说明左侧。', detail:'从首页按钮进入项目后，轮播暂停。读者可以看完验证结果再切换。' },
+  { id:'home', label:'个人首页', title:'ZY Parallax', edge:720,
+    compare:'从 720 切到 721 px，看雕塑如何从按钮下方移到作者介绍右侧。', detail:'先显示雕塑预览，再按需载入三维场景。旋转模型要等它就绪，读简介和跳转作品不用等。' },
 ] as const
 type Scene = typeof scenes[number]
 
 // Diagram breakpoints mirror Gallery.css, projects.css and App.css respectively.
 function explain(scene: Scene['id'], width: number) {
   if (scene === 'gallery') {
-    if (width <= 640) return ['把空间留给画面', '参数收到画面下方，想调整时再展开。手指可以在画布中间拖动光束。']
+    if (width <= 640) return ['把空间留给画面', '收起参数后，调色要多点一次，但整幅画面能先露出来，手指也有空间拖动光束。']
     if (width <= 1100) return ['让工具移出画布', '标题与操作移到画面上方，滑杆留在下方。调节时手指不会挡住光束。']
     return ['沿画面边缘操作', '标题和工具分列两侧，中心留给流场。调节下方参数时可以看清线条变化。']
   }
   if (scene === 'projects') {
-    if (width <= 720) return ['先读摘要，再动手', '单列先交代项目解决什么问题，再给出试算入口。职责和验证紧随其后。']
-    if (width <= 900) return ['让文字多占一点宽度', '保留双栏，把更多空间分给说明。缩短操作名称，让三个入口仍然并排。']
+    if (width <= 720) return ['先读摘要，再动手', '把职责和验证放到试算后面。读完项目要解决的问题，就能直接动手，不用滑过整段说明。']
+    if (width <= 900) return ['让文字多占一点宽度', '保留双栏，把更多空间分给说明。缩短「账本速览」的名称，让三个入口仍能并排。']
     return ['把问题与演示放在一起', '左边直接试算，右边说明难点、实现与验证。读完规则就能动手核对。']
   }
   if (width <= 720) return ['先读到作者的名字', '名字、简介与入口排在雕塑上方。即使只看一屏，也能知道作品是谁做的。']
@@ -83,9 +86,14 @@ function Sketch({ width, scene }: { width: number; scene: Scene }) {
           <text x={mediaWidth / 2} y="34">界面导览</text>
           <text x={mediaWidth * 5 / 6} y="34">{mediaWidth > 510 ? '账本速览' : '速览'}</text>
         </g>
-        <g transform={`translate(${stacked ? 0 : inner * (half + .055)} ${stacked ? 692 : 420})`} stroke="var(--edge)" strokeWidth="12">
-          <path d={`M0 0h${inner * (stacked ? .91 : .39)}M0 48h${inner * (stacked ? .73 : .31)}`} />
-          {!stacked && <path d={`M0 96h${inner * .39}M0 144h${inner * .25}`} />}
+        <g transform={`translate(${stacked ? 0 : inner * (half + .055)} ${stacked ? 682 : 388})`}>
+          {['职责', '难点', '实现', '验证'].map((item, i) => {
+            const span = inner * (stacked ? .48 : .39)
+            return <g key={item} transform={`translate(${stacked ? (i % 2) * inner * .52 : 0} ${(stacked ? Math.floor(i / 2) : i) * 54})`}>
+              <text fontSize={stacked ? 20 : 24}>{item}</text>
+              <path d={`M60 -7H${span}`} stroke="var(--edge)" strokeWidth="12" />
+            </g>
+          })}
         </g>
       </>}
       {scene.id === 'home' && <>
@@ -116,9 +124,36 @@ function stepGroup(event: KeyboardEvent<HTMLDivElement>) {
   next.click()
 }
 
-export default function DeviceStudy() {
-  const [width, resize] = useState(1440)
+// A screenshot is only requested when its width, chapter and palette are visible.
+function Screenshot({ src, description }: { src: string; description: string }) {
+  const zoom = useRef<HTMLDialogElement>(null)
+  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
+  if (state === 'error') return <p role="alert" className="study-error">实图暂时无法载入，可切换到布局示意。</p>
+  return <>
+    <button className="study-photo" type="button" aria-label={'放大' + description} aria-haspopup="dialog"
+      disabled={state === 'loading'} onClick={() => zoom.current?.showModal()}>
+      <img src={src} alt={description} onLoad={() => setState('ready')} onError={() => setState('error')} />
+      {state === 'loading' ? <span role="status">正在载入实图…</span> : <span><ZoomIn size={16} />放大</span>}
+    </button>
+    {state === 'ready' && <dialog ref={zoom} className="study-zoom" aria-label={description}
+      onClick={event => { if (event.target === event.currentTarget) zoom.current?.close() }}>
+      <header>
+        <span>{description}</span>
+        <button type="button" aria-label="关闭放大实图" onClick={() => zoom.current?.close()}><X size={19} /></button>
+      </header>
+      <div tabIndex={0} role="region" aria-label="滚动查看原图"><img src={src} alt={description} /></div>
+    </dialog>}
+  </>
+}
+
+export default function DeviceStudy({ photos }: { photos: boolean }) {
+  const { palette } = usePalette()
+  const [requested, resize] = useState(1440)
   const [scene, select] = useState<Scene>(scenes[0])
+  const pair = [scene.edge, scene.edge + 1]
+  const widths = [...devices.map(device => device.width), ...pair]
+  const width = photos ? widths.reduce((a, b) => Math.abs(requested - a) <= Math.abs(requested - b) ? a : b) : requested
+  const src = `/media/studies/${scene.id}-${palette}-${width}.webp`
   const [heading, reason] = explain(scene.id, width)
   const device = width <= 640 ? 'phone' : width <= 1100 ? 'tablet' : 'desktop'
   return <div className="study-body" data-device={device} data-scene={scene.id}>
@@ -131,18 +166,26 @@ export default function DeviceStudy() {
       {devices.map(({ Icon, id, label, width:w }) => <button type="button" key={id} aria-pressed={w === width}
         onClick={() => resize(w)} title={w + ' px'}><Icon size={17} aria-hidden="true" />{label}</button>)}
     </div>
-    <div className="study-board"><Sketch width={width} scene={scene} /></div>
-    <label className="study-range">
+    <div className="study-board">
+      {photos ? <Screenshot key={src} src={src} description={`${scene.label} · ${width} px 实图`} />
+        : <Sketch width={width} scene={scene} />}
+    </div>
+    {photos ? <div className="study-breaks" role="group" aria-label="比较临界宽度" onKeyDown={stepGroup}>
+      <span>相差 1 px</span>
+      {pair.map(w => <button type="button" key={w} aria-pressed={width === w} onClick={() => resize(w)}>
+        {w} px
+      </button>)}
+    </div> : <label className="study-range">
       <span>拖动模拟屏宽</span>
       <input type="range" aria-label="拖动模拟屏宽" aria-valuetext={width + ' 像素'} className="art-range"
         min="320" max="1440" value={width} onChange={event => resize(event.target.valueAsNumber)} />
       <span>{width} px</span>
-    </label>
+    </label>}
     <div className="study-caption" aria-live="polite" aria-atomic="true">
-      <span>{scene.title} <i /> 布局示意</span>
+      <span>{scene.title} <i /> {photos ? width + ' px 实图' : '布局示意'}</span>
       <h4>{heading}</h4>
       <p>{reason}</p>
-      <p>{scene.detail}</p>
+      <p>{photos ? scene.compare : scene.detail}</p>
     </div>
   </div>
 }

@@ -22,3 +22,7 @@
   .index-wrap [role=option] { gap:9px; padding:12px 8px; }
   .index-wrap footer { display:none; }
 }
+@media (max-width:359px) {
+  .index-wrap [role=option] { grid-template-columns:auto minmax(0,1fr) auto; }
+  .index-wrap [role=option] > svg:last-child { display:none; }
+}

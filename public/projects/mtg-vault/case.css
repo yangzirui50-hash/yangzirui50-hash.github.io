@@ -30,7 +30,7 @@ html {
 }
 /* Direct links from the portfolio must land before the visitor can tap
    a control and interrupt a multi-screen scroll. */
-html:has(#demo:target, #engineering:target, .records article:target) {
+html:has(#demo:target, #batches:target, #engineering:target, .records article:target) {
   scroll-behavior: auto;
 }
 body,
@@ -180,6 +180,11 @@ video {
   background: #0c0d10eb;
   backdrop-filter: blur(22px);
   border-color: #ffffff12;
+}
+@media (scripting: none) {
+  #mast {
+    background: var(--base);
+  }
 }
 .nav-wrap {
   margin: auto;
@@ -1271,6 +1276,244 @@ details[open] summary::after {
 .applied .formula {
   color: #00725a;
 }
+.math-drawer {
+  border-block: 1px solid var(--line);
+  scroll-margin-top: 8px;
+}
+.math-drawer > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 18px 0;
+  font-size: clamp(16px, 2vw, 22px);
+}
+.math-drawer > summary::after {
+  content: '+';
+  font-size: 23px;
+  line-height: 1;
+  font-weight: 360;
+}
+#calculation {
+  margin-top: 14px;
+  border-bottom: none;
+}
+#calculation summary {
+  padding: 8px 0;
+  min-height: 44px;
+  font-size: 14px;
+}
+#batches {
+  margin-top: clamp(26px, 4vw, 62px);
+}
+.batch-grid {
+  display: grid;
+  grid-template-columns: 0.96fr 1.04fr;
+  gap: 6%;
+  font-variant-numeric: tabular-nums;
+}
+.batch-grid h3 {
+  font-size: clamp(19px, 2vw, 24px);
+}
+.batch-grid h3 + p,
+.batch-note {
+  color: var(--secondary);
+  font-size: 14px;
+  margin-top: 6px;
+}
+.batch-note {
+  margin-block: 14px 22px;
+}
+.batch-out {
+  border-left: 1px solid var(--line);
+  padding-left: 11%;
+}
+.batch-pick,
+.batch-actions,
+.batch-price {
+  display: flex;
+  gap: 12px;
+  font-size: 14px;
+}
+.batch-pick {
+  margin-top: 18px;
+}
+.batch-pick button {
+  flex: 1;
+  padding: 14px;
+  background: #f3f4f6;
+  border-radius: 14px;
+  text-align: left;
+}
+.batch-pick button[aria-pressed='true'] {
+  background: #16181b;
+  color: white;
+}
+.batch-pick strong {
+  display: block;
+  font-size: 24px;
+  letter-spacing: -0.03em;
+}
+.batch-pick small {
+  font-size: 13px;
+}
+.batch-price {
+  align-items: center;
+  margin-block: 6px;
+}
+#batch-price {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  height: 44px;
+  accent-color: #00725a;
+  cursor: pointer;
+}
+.batch-actions button {
+  min-height: 44px;
+  padding-inline: 20px;
+  border-radius: 99px;
+  background: #f3f4f6;
+}
+#batch-apply {
+  color: white;
+  background: #00725a;
+}
+.math-drawer :focus-visible {
+  outline: 3px solid #245bbe;
+  outline-offset: 3px;
+}
+.math-drawer > summary:focus-visible {
+  outline-width: 2px;
+  outline-offset: 0;
+  border-radius: 6px;
+}
+#batch-price:focus-visible {
+  outline-offset: -1px;
+  border-radius: 6px;
+}
+.batch-math {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.batch-out .batch-math {
+  font-size: 16px;
+  margin-top: 16px;
+}
+.batch-math > div {
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  padding-block: 10px;
+}
+.batch-math dt {
+  color: var(--secondary);
+}
+.batch-math dd {
+  font-weight: 520;
+  margin-left: auto;
+}
+#batch-change {
+  margin-top: 12px;
+  background: #f3f4f6;
+  border-radius: 12px;
+  padding: 14px;
+  font-size: 15px;
+}
+#batch-change[data-delta='1'] {
+  background: #e4f5ed;
+  color: #005743;
+}
+#batch-change[data-delta='-1'] {
+  background: #fdf0e5;
+  color: #873d0d;
+}
+@media (max-width: 900px) {
+  #batches {
+    max-width: 610px;
+  }
+  .batch-grid {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .batch-out {
+    border-left: 0;
+    padding-left: 0;
+  }
+}
+@media (max-width: 600px) {
+  #batches summary {
+    padding-block: 12px;
+  }
+  .batch-grid {
+    gap: 16px;
+    padding: 16px;
+  }
+  .batch-grid h3 {
+    font-size: 17px;
+  }
+  .batch-grid h3 + p,
+  .batch-note,
+  .batch-math,
+  .batch-out .batch-math {
+    font-size: 13px;
+  }
+  .batch-out .batch-math,
+  .batch-pick {
+    margin-top: 10px;
+  }
+  .batch-pick button {
+    padding: 9px 12px;
+  }
+  .batch-pick strong {
+    font-size: 20px;
+  }
+  .batch-actions button {
+    flex: auto;
+    padding-inline: 10px;
+  }
+  .batch-price {
+    margin-block: 2px;
+  }
+  .batch-math > div {
+    padding-block: 6px;
+  }
+  #batch-change {
+    margin-top: 6px;
+    font-size: 13px;
+    padding: 10px;
+  }
+}
+@media (max-width: 600px) and (max-height: 620px) {
+  #batches summary {
+    padding-block: 10px;
+    font-size: 15px;
+  }
+  #batch-grid {
+    gap: 10px;
+    padding: 10px 14px;
+  }
+  .batch-grid h3 + p {
+    margin-top: 1px;
+  }
+  .batch-out .batch-math,
+  .batch-pick {
+    margin-top: 6px;
+  }
+  .batch-pick button {
+    padding-block: 5px;
+  }
+  .batch-math > div {
+    padding-block: 4px;
+  }
+  #batch-change {
+    margin-top: 2px;
+    padding: 6px;
+  }
+}
 @keyframes recalc {
   from {
     transform: translateY(4px);
@@ -2163,7 +2406,7 @@ details[open] summary::after {
 }
 @media (min-width: 601px) and (max-width: 900px) {
   #demo {
-    padding-top: 40px;
+    padding-top: clamp(16px, 100vh - 760px, 40px);
   }
   #demo .split {
     row-gap: 22px;

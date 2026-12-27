@@ -2,40 +2,40 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowUpRight, Blend, X } from 'lucide-react'
 import type { useFlowSettings } from '../hooks/useFlowSettings'
-import { usePalette } from '../hooks/usePalette'
+import { applyPalette, usePalette } from '../hooks/usePalette'
 import { currentAnchorId, replaceAnchor } from '../lib/anchor'
 import { galleryAnchors } from '../data/exhibits'
 import { flowLink, readGalleryLink, type FlowView } from '../lib/galleryLinks'
+import { labLink, newLab, type LabSession } from '../lib/labSession'
 
 type Experiment = typeof import('./FlowLab')['default']
-type Request = { view: FlowView; mode: string; split: number }
-
+type Request = { initial: LabSession; play: boolean; resumed?: boolean }
 function readRequest(): Request | null {
   if (currentAnchorId() !== galleryAnchors.flow || location.hash.length > 480) return null
   const query = new URLSearchParams(location.hash.split('?')[1])
-  const mode = query.get('lab')
-  if (!mode) return null
+  if (!query.has('lab')) return null
   const shared = readGalleryLink()
-  const value = Number(query.get('split') ?? 50)
-  return {
-    view: shared?.id === 'flow' ? shared.view : {
-      shape:'bloom', palette:document.documentElement.dataset.palette === 'solar' ? 'solar' : 'ion',
-      strength:.92, moment:{ time:9.6, x:.51, y:.46, spin:1.12 },
-    },
-    mode, split:Number.isInteger(value) && value >= 0 && value <= 100 ? value : 50,
-  }
+  const initial = newLab(shared?.id === 'flow' ? shared.view : {
+    shape:'bloom', palette:document.documentElement.dataset.palette === 'solar' ? 'solar' : 'ion',
+    strength:.92, moment:{ time:9.6, x:.51, y:.46, spin:1.12 },
+  }, query)
+  return { initial, play:initial.mode === 'process' && !query.has('stage') }
 }
 
 export default function FlowLabEntry({ settings }: { settings: ReturnType<typeof useFlowSettings> }) {
   const { palette } = usePalette()
   const button = useRef<HTMLButtonElement>(null)
   const modal = useRef<HTMLDialogElement>(null)
+  const snapshot = useRef<LabSession | null>(null)
   const [request, setRequest] = useState(readRequest)
   const [Lab, setLab] = useState<Experiment | null>(null)
   const [failed, setFailed] = useState(false)
   const active = !!request
   useEffect(() => {
-    const follow = () => setRequest(readRequest())
+    const follow = () => {
+      snapshot.current = null
+      setRequest(readRequest())
+    }
     window.addEventListener('hashchange', follow)
     return () => window.removeEventListener('hashchange', follow)
   }, [])
@@ -49,8 +49,12 @@ export default function FlowLabEntry({ settings }: { settings: ReturnType<typeof
     )
     return () => { detached = true }
   }, [active])
+
   function close(view?: FlowView) {
+    if (snapshot.current) settings.lastExperiment.current = snapshot.current
+    snapshot.current = null
     if (view) {
+      applyPalette(view.palette)
       settings.setStrength(view.strength)
       settings.setShape(view.shape)
       settings.moment.current = view.moment
@@ -72,19 +76,22 @@ export default function FlowLabEntry({ settings }: { settings: ReturnType<typeof
       }
     }
   }
+
+  function galleryView(): FlowView {
+    return { shape:settings.shape, strength:settings.strength, palette, moment:{ ...settings.moment.current } }
+  }
   return <>
     <button type="button" className="vg-lab-trigger" ref={button} aria-haspopup="dialog" onClick={() => {
       setFailed(false)
-      setRequest({ mode:'depth', split:50, view:{
-        shape:settings.shape, strength:settings.strength, palette, moment:{ ...settings.moment.current },
-      } })
+      const previous = settings.lastExperiment.current
+      setRequest(previous ? { initial:previous, resumed:true, play:false } : { initial:newLab(galleryView()), play:true })
     }}><Blend size={17} aria-hidden="true" />创作实验<ArrowUpRight size={14} aria-hidden="true" /></button>
     {request && createPortal(<dialog className="flow-lab" ref={modal} aria-label="Vector Bloom 创作实验"
       onCancel={event => { if (event.target === event.currentTarget) { event.preventDefault(); close() } }}
       onPointerDown={e => e.stopPropagation()} onPointerUp={e => e.stopPropagation()}
       onKeyDown={e => e.stopPropagation()}>
-      {Lab ? <Lab initial={request} close={close} /> : <div className="lab-wait">
-        <span role="status">{failed ? '实验暂时无法载入，关闭后可以重试。' : '正在准备同一时刻的两幅光场…'}</span>
+      {Lab ? <Lab key={labLink(request.initial)} {...request} snapshot={snapshot} close={close} galleryView={galleryView} /> : <div className="lab-wait">
+        <span role="status">{failed ? '实验暂时无法载入，关闭后可以重试。' : '正在准备光场实验…'}</span>
         <button type="button" aria-label="关闭创作实验" onClick={() => close()}><X /></button>
       </div>}
     </dialog>, document.body)}

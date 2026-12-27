@@ -32,6 +32,12 @@ for (const tone of ['ion', 'solar']) {
     for (const angle of ['front', 'side']) urls.add('media/' + name + '-' + tone + '-' + angle + '.webp')
   }
   for (const model of ['fold', 'flow']) urls.add('media/exhibit-' + model + '-' + tone + '-thumb.webp')
+  for (const scene of ['home', 'gallery', 'projects']) {
+    const edges = scene === 'gallery' ? [640, 641] : [720, 721]
+    for (const width of [390, 768, 1440, ...edges]) {
+      urls.add(`media/studies/${scene}-${tone}-${width}.webp`)
+    }
+  }
   urls.add('media/phase-' + tone + '-studio.hdr')
   urls.add('media/iris-' + tone + '-front-small.webp')
 }
