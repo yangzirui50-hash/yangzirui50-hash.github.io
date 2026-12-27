@@ -12,6 +12,25 @@ dist
 dist-ssr
 *.local
 
+# Local configuration, credentials and ledger data
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite
+*.sqlite3
+*.sqlite*-*
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

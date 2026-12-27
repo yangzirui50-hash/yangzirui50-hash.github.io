@@ -6,6 +6,12 @@ import { gzipSync, gunzipSync } from 'node:zlib'
 const root = process.argv[2] ?? 'dist'
 const read = path => readFileSync(join(root, path))
 const files = new Set(readdirSync(root, {recursive:true}).map(path => path.replaceAll('\\', '/')))
+// Vite copies public/ verbatim, including unreferenced files. Check all
+// output paths before packaging the Pages artifact, without reading secrets.
+const privateName = /^(?:\.env(?:\..*)?|\.dev\.vars(?:\..*)?|\.npmrc|\.git|.*\.(?:key|pem|p12|pfx)|.*\.(?:db|sqlite3?)(?:-(?:wal|shm|journal))?)$/i
+for (const file of files) {
+  assert(!file.split('/').some(part => privateName.test(part)), 'Private file in release: ' + file)
+}
 const html = read('index.html').toString()
 const urls = new Set()
 const entry = html.match(/<script\b[^>]*\ssrc="\.?\/(assets\/index-[^"]+\.js)"/)?.[1]

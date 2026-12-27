@@ -63,10 +63,11 @@ npm run dev
 ## 验证与发布
 
 ```sh
+npm audit --package-lock-only --include=dev
 npm run check
 npm run preview
 ```
 
 `npm run check` 依次执行代码检查、类型检查、正式构建、资源校验和浏览器测试。Windows 默认使用已安装的 Edge，其他系统默认使用 Chrome，也可设置环境变量 `CHROME_PATH` 指向本机浏览器可执行文件。仅构建并校验静态文件可运行 `npm run build`。
 
-主站使用 GitHub Pages 静态托管。向 `main` 推送后，GitHub Actions 按锁文件安装依赖，在 390、768 和 1440 像素宽度测试正式产物。通过检查后仅发布 `dist/`，随后比对线上首页和 PDF 的 SHA-256。工作流定义位于 [deploy.yml](.github/workflows/deploy.yml)。
+主站使用 GitHub Pages 静态托管。向 `main` 推送后，GitHub Actions 先按锁文件审计生产和开发依赖，审计通过后再安装。构建校验会检查整个发布目录，拦截环境配置、私钥和本地数据库文件。随后在 390、768 和 1440 像素宽度验证正式页面。通过检查后仅发布 `dist/`，随后比对线上首页和 PDF 的 SHA-256。工作流定义位于 [deploy.yml](.github/workflows/deploy.yml)。
