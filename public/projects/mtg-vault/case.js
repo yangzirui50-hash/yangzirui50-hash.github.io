@@ -241,9 +241,27 @@
       $(button.getAttribute('aria-controls')).hidden = button !== active
     }
   }
-  buttons.forEach((button) => button.addEventListener('click', () => showRecord(button)))
-  showRecord(buttons[0])
+  const linkedRecord = () => buttons.find((button) => button.getAttribute('aria-controls') === location.hash.slice(1))
+  function revealRecord() {
+    const button = linkedRecord()
+    if (!button) return
+    showRecord(button)
+    // Keep the controls above the article visible even when the native
+    // fragment initially pointed into a hidden, previously inactive record.
+    scenarios.scrollIntoView({ block: 'start', behavior: 'instant' })
+    button.focus({ preventScroll: true })
+  }
+  buttons.forEach((button) => button.addEventListener('click', () => {
+    showRecord(button)
+    history.replaceState(history.state, '', '#' + button.getAttribute('aria-controls'))
+  }))
+  showRecord(linkedRecord() ?? buttons[0])
   scenarios.hidden = false
+  window.addEventListener('hashchange', revealRecord)
+  if (linkedRecord() && performance.getEntriesByType('navigation')[0]?.type !== 'back_forward') {
+    // Let the browser finish its own initial fragment focus first.
+    window.addEventListener('load', () => requestAnimationFrame(revealRecord), { once: true })
+  }
 
   // This sample is independent of the receipt above. A family includes all three codes.
   const editions = [...$('editions').querySelectorAll('button')]

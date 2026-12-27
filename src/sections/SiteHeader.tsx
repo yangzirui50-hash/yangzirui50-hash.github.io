@@ -80,8 +80,17 @@ export default function SiteHeader() {
     const registerScrollInput = () => {
       scrollInputUntil.current = performance.now() + 450
     }
+    // Tab can cross a chapter without scrolling at all, especially between the
+    // two profile columns. Keep the shareable fragment and history untouched.
+    const onFocus = (event: FocusEvent) => {
+      const target = event.target
+      if (!(target instanceof HTMLElement) || !target.matches(':focus-visible') || target.closest('dialog')) return
+      const chapter = target.closest('main section[id]')
+      if (chapter) selectSection(chapter.id)
+    }
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || (event.target as Element)?.closest('input,button,[role="tab"],canvas,dialog')) return
+      if (event.defaultPrevented || (event.target as Element)?.closest('input,textarea,select,[contenteditable],canvas,dialog')) return
+      if (event.key === ' ' && (event.target as Element)?.closest('button,summary')) return
       if (['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(event.key)) registerScrollInput()
     }
     syncAnchor()
@@ -93,6 +102,7 @@ export default function SiteHeader() {
     window.addEventListener('pageshow', syncAnchor)
     window.addEventListener('wheel', registerScrollInput, { passive: true })
     window.addEventListener('touchmove', registerScrollInput, { passive: true })
+    document.addEventListener('focusin', onFocus)
     window.addEventListener('keydown', onKey)
     document.documentElement.addEventListener('pointerdown', onScrollbar)
     function onScrollbar(event: PointerEvent) {
@@ -107,6 +117,7 @@ export default function SiteHeader() {
       window.removeEventListener('pageshow', syncAnchor)
       window.removeEventListener('wheel', registerScrollInput)
       window.removeEventListener('touchmove', registerScrollInput)
+      document.removeEventListener('focusin', onFocus)
       window.removeEventListener('keydown', onKey)
       document.documentElement.removeEventListener('pointerdown', onScrollbar)
       if (frame) window.cancelAnimationFrame(frame)

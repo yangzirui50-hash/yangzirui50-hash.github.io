@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowUpRight, Camera, Check, ChevronDown, Expand, MoveHorizontal, Pause, Play, RotateCcw, Settings2, X } from 'lucide-react'
+import FlowLabEntry from './FlowLabEntry'
 import ShareLink from '../components/ShareLink'
 import FluxField from '../components/FluxField'
 import { palettes, usePalette } from '../hooks/usePalette'
@@ -173,6 +174,7 @@ export default function FlowExhibit({ settings }: { settings: Settings }) {
           <ShareLink fragment={settings.share} label={fallback ? '复制作品链接' : '复制定格链接'} caption={fallback ? '复制作品链接' : '复制定格'} />
         </div>
       </div>
+      <FlowLabEntry settings={settings} />
       <div className="vg-live-art" ref={inline} />
       <div className="vg-live-foot">
         <p className="vg-live-hint">{steered ? '线条聚拢处，光更亮。' : <>

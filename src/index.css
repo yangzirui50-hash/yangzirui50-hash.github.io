@@ -64,6 +64,10 @@ a { color:inherit; text-decoration:none; }
 :is(button,a,summary):focus-visible { outline:2px solid #d0b7ff; outline-offset:4px; }
 ::selection { color:#100e19; background:#c1a0ff; }
 section[id],article[id],details[id],.sculpture-anchor { scroll-margin-top:calc(var(--header-size) - 1px); }
+/* Leave room for the sticky bar and the focus outline on Tab and Shift+Tab. */
+:where(main :is(a,button,summary,input,[tabindex="0"]):not(dialog *)) {
+  scroll-margin-block:calc(var(--header-size) + 8px) 8px;
+}
 @media (max-width:860px) { :root { --header-size:94px; } }
 .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 @media (prefers-reduced-motion:reduce) {

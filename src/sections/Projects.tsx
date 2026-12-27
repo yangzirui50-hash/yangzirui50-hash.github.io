@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react'
-import { ArrowUpRight, BookOpen, GalleryHorizontal, Github, House, Play } from 'lucide-react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { ArrowUpRight, BookOpen, GalleryHorizontal, Github, MonitorSmartphone, Play, X } from 'lucide-react'
 import ShowcaseCarousel from '../components/ShowcaseCarousel'
 import ProjectVisual from '../components/ProjectVisual'
 import VaultCaseLink from '../components/VaultCaseLink'
@@ -39,12 +39,30 @@ function VaultPreview({ open }: { open: (mode: VaultMode) => void }) {
   )
 }
 
-function SitePreview() {
+const DeviceStudy = lazy(() => import('./DeviceStudy').catch(() => ({
+  default: () => <p role="alert">暂时无法载入对照。请检查网络后刷新页面。</p>,
+})))
+
+function SiteStudy({ onClose }: { onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => { dialog.current?.showModal() }, [])
+  return <dialog className="device-study" ref={dialog} aria-labelledby="study-title" onClose={onClose}
+    onClick={event => { if (event.currentTarget === event.target) dialog.current?.close() }}>
+    <header>
+      <h3 id="study-title"><span>ZY Parallax</span> 三端设计对照</h3>
+      <button type="button" aria-label="关闭三端设计对照" onClick={() => dialog.current?.close()}><X size={19} /></button>
+    </header>
+    <Suspense fallback={<p role="status">正在载入布局示意…</p>}><DeviceStudy /></Suspense>
+  </dialog>
+}
+
+function SitePreview({ open }: { open: (opener: HTMLButtonElement) => void }) {
   const { palette } = usePalette()
   const screens = parallaxViews[palette]
   return (
     <div className="case-media case-site">
-      <a href="#top" className="case-film-trigger case-site-link" aria-label="浏览网站首页">
+      <button type="button" className="case-film-trigger case-site-link" aria-label="三端设计对照"
+        aria-haspopup="dialog" onClick={event => open(event.currentTarget)}>
         <ProjectVisual scene="site">
           <span className="case-laptop">
             <img src={screens.desktop} width="1147" height="645" loading="lazy" decoding="async" alt="电脑端首页" />
@@ -56,8 +74,8 @@ function SitePreview() {
             <img src={screens.phone} width="293" height="597" loading="lazy" decoding="async" alt="手机端精选项目" />
           </span>
         </ProjectVisual>
-        <span className="case-film-bar"><House size={17} aria-hidden="true" /><span><span className="case-verb">浏览</span>网站首页</span></span>
-      </a>
+        <span className="case-film-bar"><MonitorSmartphone size={17} aria-hidden="true" />三端设计对照</span>
+      </button>
       <a className="case-side-action case-open-gallery" href="#gallery" aria-label="探索交互画廊">
         <GalleryHorizontal size={17} aria-hidden="true" /><span><span className="case-verb">探索</span>交互画廊</span>
       </a>
@@ -85,7 +103,7 @@ function ProjectImage({ preview }: { preview: NonNullable<Project['preview']> })
 
 export default function Projects() {
   const opener = useRef<HTMLElement | null>(null)
-  const [viewer, setViewer] = useState<VaultMode | null>(null)
+  const [viewer, setViewer] = useState<VaultMode | 'design' | null>(null)
   const [activeId, select, deepLinkVersion] = useShowcaseAnchor('projects', anchors, mtg.id, projectAliases)
   const current = projects.find(project => project.id === activeId) ?? projects[0]
   const isVault = current.id === mtg.id
@@ -98,6 +116,11 @@ export default function Projects() {
   function openViewer(mode: VaultMode) {
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     setViewer(mode)
+  }
+
+  function closeViewer() {
+    setViewer(null)
+    if (opener.current?.isConnected) opener.current.focus({ preventScroll:true })
   }
 
   return (
@@ -121,7 +144,10 @@ export default function Projects() {
             </ul>}
           </div>
           {isVault ? <VaultPreview open={openViewer} /> : isParallax ? (
-            <SitePreview />
+            <SitePreview open={button => {
+              opener.current = button
+              setViewer('design')
+            }} />
           ) : current.preview ? <ProjectImage preview={current.preview} /> : null}
           {!reserved && (current.caseStudy || related.length > 0) && (
             <div className="case-details">
@@ -146,10 +172,8 @@ export default function Projects() {
         </article>
       </ShowcaseCarousel>
 
-      {viewer && <VaultViewer initial={viewer} onClose={() => {
-        setViewer(null)
-        if (opener.current?.isConnected) opener.current.focus({ preventScroll:true })
-      }} />}
+      {viewer === 'design' ? <SiteStudy onClose={closeViewer} />
+        : viewer && <VaultViewer initial={viewer} onClose={closeViewer} />}
     </section>
   )
 }

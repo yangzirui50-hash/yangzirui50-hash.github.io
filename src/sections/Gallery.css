@@ -353,3 +353,38 @@
 @media (max-width:340px) {
   .vg-live-hint svg { display:none; }
 }
+
+/* The experiment is a separate on-demand viewer. Keep the inline art at full size. */
+.vg-lab-trigger {
+  position:absolute; top:clamp(88px,7.8vw,113px); left:clamp(16px,2.5vw,36px); z-index:2;
+  display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:42px; padding:0 16px;
+  border:1px solid var(--edge); border-radius:24px; color:var(--soft-ink);
+  background:linear-gradient(115deg,var(--tint),var(--surface)); font-size:.82rem; font-weight:540;
+}
+.vg-lab-trigger svg:first-child { color:var(--accent); }
+.vg-lab-trigger:hover { border-color:var(--accent); color:var(--ink); }
+.flow-lab {
+  width:100vw; max-width:100%; height:100vh; height:100dvh; max-height:100dvh; background:var(--paper); color:var(--ink);
+  overflow-y:auto; overscroll-behavior:contain; padding:0; border:none;
+}
+.flow-lab::backdrop { background:var(--paper); }
+.lab-wait { display:flex; align-items:center; justify-content:center; gap:20px; height:100%; color:var(--muted); font-size:.9rem; }
+.lab-wait button { padding:10px; }
+@media (min-width:641px) and (max-width:710px) {
+  .vg-live-hint span span { display:none; }
+}
+@media (min-width:641px) and (max-width:1100px) {
+  .vg-lab-trigger { position:static; grid-area:3/1/4/-1; justify-self:center; align-self:center; margin:2px 0 7px; }
+}
+@media (max-width:640px) {
+  .vg-lab-trigger { position:static; grid-area:4/1/5/-1; align-self:center; justify-self:center; gap:6px; font-size:.78rem; min-height:38px; padding:0 13px; }
+  .vg-lab-trigger svg:last-child, .vg-live-actions .flow-output button > span:not(.share-feedback),.vg-live-actions .flow-output::after { display:none; }
+  .vg-live-actions .flow-output button { padding:0; width:44px; justify-content:center; }
+  .vg-live-actions .flow-output { gap:0; }
+}
+@media (max-width:374px) {
+  .vg-lab-trigger { padding:0 9px; gap:4px; font-size:.74rem; }
+  .vg-live-actions .flow-output button { width:38px; }
+  .vg-parameters-toggle { font-size:.73rem; gap:3px; padding-inline:7px; }
+  .vg-parameters-toggle > svg:last-child { display:none; }
+}

@@ -7,6 +7,8 @@ export interface FluxFrame extends Moment {
   ratio: number
   strength: number
   shape?: FlowShape
+  // Only the on-demand comparison renderer requests an intermediate drawing pass.
+  study?: 'mesh' | 'flat' | 'tracks'
   palette: Palette
 }
 
@@ -265,6 +267,47 @@ export function createFluxPainter(ctx: CanvasRenderingContext2D | OffscreenCanva
     const visible = (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy
     return visible * (1 - depthContrast * (1 - visible) * 0.68)
   }
+  // Trace the actual projected surface. The cage, unshaded fibers and final
+  // composition share one model, including any twist introduced by the pointer.
+  function drawStudy(unit: number, mode: NonNullable<FluxFrame['study']>) {
+    const paths = new Path2D()
+    const edges = new Path2D()
+    const stride = mode === 'flat' ? 1 : Math.ceil((lanes - 1) / 12)
+    for (let row = 0; ; row = Math.min(row + stride, lanes - 1)) {
+      const path = row === 0 || row === lanes - 1 ? edges : paths
+      const first = row * steps * 2
+      path.moveTo(positions[first], positions[first + 1])
+      for (let col = 1; col < steps; col++) {
+        const k = first + col * 2
+        path.lineTo(positions[k], positions[k + 1])
+      }
+      path.closePath()
+      if (row === lanes - 1) break
+    }
+    ctx.strokeStyle = gradient
+    ctx.globalCompositeOperation = 'lighter'
+    ctx.lineWidth = unit * .92
+    ctx.globalAlpha = mode === 'flat' ? .29 : mode === 'mesh' ? .61 : .09
+    ctx.stroke(paths)
+    ctx.globalAlpha = mode === 'tracks' ? .27 : .95
+    ctx.lineWidth = 1.25 * unit
+    ctx.stroke(edges)
+    if (mode === 'mesh') {
+      const ribs = new Path2D()
+      for (let col = 0; col < steps; col += 4) {
+        ribs.moveTo(positions[col * 2], positions[col * 2 + 1])
+        for (let row = 1; row < lanes; row += 2) {
+          const k = (row * steps + col) * 2
+          ribs.lineTo(positions[k], positions[k + 1])
+        }
+      }
+      ctx.globalAlpha = .39
+      ctx.lineWidth = .83 * unit
+      ctx.stroke(ribs)
+    }
+    ctx.globalCompositeOperation = 'source-over'
+    ctx.globalAlpha = 1
+  }
   function drawFilaments(unit: number) {
     const depthBands = 5,
       lightBands = 9
@@ -422,7 +465,10 @@ export function createFluxPainter(ctx: CanvasRenderingContext2D | OffscreenCanva
     ctx.globalAlpha = 1
     ctx.lineJoin = 'round'
     ctx.lineCap = 'round'
-    drawFilaments(unit)
+    if (options.study) {
+      drawStudy(unit, options.study)
+      if (options.study !== 'tracks') return
+    } else drawFilaments(unit)
     // Analytic particle paths make a shared moment reproducible regardless
     // of refresh rate or the path taken to arrive at that frame.
     const n = w < 480 ? 188 : particles.length
@@ -446,6 +492,23 @@ export function createFluxPainter(ctx: CanvasRenderingContext2D | OffscreenCanva
         y = positions[k0 + 1] + blend * dy
       const z = depths[k0 / 2] + blend * (depths[k1 / 2] - depths[k0 / 2])
       const visibility = transmission(x, y, z) * clip(0.75 + z * 0.65, 0.42, 1)
+      if (options.study === 'tracks') {
+        // A short arc ending at each particle, following its lane rather
+        // than a tangent that would cut across the interior of the folds.
+        const length = 2 + Math.round(7 * p.weight)
+        ctx.lineWidth = unit * (1 + p.weight)
+        let tx = x, ty = y
+        for (let j = 0; j < length; j++) {
+          const index = 2 * (row * steps + (col + steps - j) % steps)
+          ctx.globalAlpha = .8 * visibility * (1 - j / length) ** 2
+          ctx.beginPath()
+          ctx.moveTo(tx, ty)
+          tx = positions[index]
+          ty = positions[index + 1]
+          ctx.lineTo(tx, ty)
+          ctx.stroke()
+        }
+      }
       const len = 0.25 + 0.5 * p.weight
       ctx.lineWidth = (0.85 + 0.8 * p.weight) * unit
       ctx.globalAlpha = (0.41 + 0.39 * p.weight) * visibility
@@ -453,7 +516,7 @@ export function createFluxPainter(ctx: CanvasRenderingContext2D | OffscreenCanva
       ctx.moveTo(x - len * dx, y - len * dy)
       ctx.lineTo(x, y)
       ctx.stroke()
-      if (i % 6 === 0) {
+      if (i % 6 === 0 || options.study === 'tracks') {
         ctx.globalAlpha = 0.7 * visibility
         ctx.fillStyle = options.palette === 'ion' ? '#d6f6ff' : '#fff4c7'
         ctx.beginPath()

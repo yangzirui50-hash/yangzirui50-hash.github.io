@@ -17,8 +17,8 @@
   <link rel="icon" href="../../favicon.svg">
   <link rel="preload" as="font" href="../../fonts/geist-latin-wght-normal.woff2" type="font/woff2" crossorigin>
   <link rel="preload" as="image" href="media/classic/lea-232.webp">
-  <link rel="stylesheet" href="case.css?v=receipt4">
-  <script src="case.js?v=receipt3" defer></script>
+  <link rel="stylesheet" href="case.css?v=receipt5">
+  <script src="case.js?v=receipt5" defer></script>
 </head>
 <body id="top">
 <a href="#demo" class="skip">跳到收据试算</a>
@@ -178,9 +178,7 @@
     <div class="why">
       <p class="kicker">账本体验 &nbsp; / &nbsp; 收据试算</p>
       <h2 id="demotitle">补上收据，<br>重算历史盈亏。</h2>
-      <p>两张有报价的牌，一张花了 800 元，阳光戒暂按 1,000 元记账。</p>
-      <p>收据显示阳光戒实付 800 元。补录后，两期盈亏各变多少？</p>
-      <a class="lesson-link" href="media/lesson.mp4?v=classic2#t=48" id="show-lesson"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z"/></svg>看补录买价操作 <span>从 00:48 开始</span></a>
+      <p>阳光戒原记 1,000 元，实付 800 元。另一张牌花了 800 元。<span>补录后，两期盈亏各变多少？</span></p>
     </div>
     <div class="ledger receipt">
       <div class="lot">
@@ -198,10 +196,13 @@
         <div><dt>今天的参考盈亏</dt><dd class="profit" id="today">+¥600</dd></div>
         <div><dt>上次记录的参考盈亏</dt><dd class="profit" id="past">+¥200</dd></div>
       </dl>
-      <p class="formula" role="status" id="explanation">今天估值 2,400 元，上次估值 2,000 元。扣除成本 1,800 元，分别盈利 600 元和 200 元。</p>
+      <p class="formula" role="status" id="explanation">今天估值 2,400 元，上次 2,000 元。两期都扣除 1,800 元成本。</p>
       <noscript>补录后总成本降到 1,600 元。总估值不变，今天和上次记录的参考盈亏分别为 800 元和 400 元。</noscript>
     </div>
-    <div class="jump"><a class="inline-link" href="#engineering">查看工程验证<svg aria-hidden="true"><use href="#down"/></svg></a></div>
+    <div class="jump">
+      <a class="lesson-link" href="media/lesson.mp4?v=classic2#t=48" id="show-lesson"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z"/></svg>看补录买价操作 <span>从 00:48 开始</span></a>
+      <a class="inline-link" href="#engineering">查看工程验证<svg aria-hidden="true"><use href="#down"/></svg></a>
+    </div>
     <p class="boundary">本页用阳光戒试算，教学片用蛋白玛珂演示。两例都使用模拟数据，未报价的牌不计入总值。补录只更新原批次的成本，保留当时的报价和持有数量。</p>
   </div>
 </section>
@@ -246,6 +247,19 @@
         </dl>
         <p class="finding">8 组恢复测试通过。命令行实测也确认，完整备份可以恢复到新库，原库保持不变。</p>
       </article>
+    </div>
+  </div>
+  <div class="trial-check" role="group" aria-labelledby="trial-title">
+    <div>
+      <h3 id="trial-title">收据试算 · 公开测试记录</h3>
+      <p>在 390 × 844 的手机视口中，从首页进入试算并补录 800 元收据。上次参考盈利变为 400 元，“各增加 200 元”的提示完整可见。返回后仍停在 MTG Vault。</p>
+      <p>这项自动测试只检查网页模拟试算。上方三项来自账本服务端的独立测试。</p>
+    </div>
+    <div class="check-links">
+      <span>通过 · 版本 325e2e5</span>
+      <a href="https://github.com/yangzirui50-hash/yangzirui50-hash.github.io/blob/325e2e51c5852d58ae1377ba2b9f5c6935453e57/scripts/preview.test.mjs#L348-L374" target="_blank" rel="noopener noreferrer">测试代码 <span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/yangzirui50-hash/yangzirui50-hash.github.io/actions/runs/51964161269" target="_blank" rel="noopener noreferrer">运行记录 #35 <span aria-hidden="true">↗</span></a>
+      <a href="#demo">亲自试算 <span aria-hidden="true">↑</span></a>
     </div>
   </div>
   <div class="engineering" role="group" aria-label="工程改进">
