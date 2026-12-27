@@ -354,6 +354,28 @@ try {
     await search(page, '杨梓睿', 'about')
     await search(page, '联系方式', 'contact')
 
+    // Verify both public destinations without requiring either service to be online.
+    await search(page, 'Palette Lab', 'projects', width === 1440 ? 'click' : 'tap')
+    await page.waitForURL(root + '#palette-lab')
+    const palette = page.locator('.case-feature[data-project="palette-lab"]')
+    for (const href of ['https://palette-lab.3476554092.workers.dev/', 'https://github.com/yangzirui50-hash/palette-lab']) {
+      await palette.locator('a[target="_blank"][href="' + href + '"]').first().waitFor()
+    }
+    await palette.locator('a[href="#gallery-palette"]').click()
+    await page.waitForURL(root + '#gallery-palette')
+    const study = page.locator('.color-study')
+    await study.getByRole('button', { name:'日冕橙', exact:true }).click()
+    await page.waitForURL(root + '#gallery-palette?sample=solar')
+    const swatches = study.locator('button[data-swatch]')
+    await swatches.filter({ hasText:'#C89759' }).waitFor()
+    assert.equal(await swatches.count(), 6)
+    await study.locator('a[href="#palette-lab"]').click()
+    await page.waitForURL(root + '#palette-lab')
+    await palette.waitFor()
+    await search(page, '光谱取样', 'gallery')
+    await page.waitForURL(root + '#gallery-palette')
+    await study.waitFor()
+
     const integrity = await page.evaluate(() => {
       const ids = [...document.querySelectorAll('[id]')].map(e => e.id)
       const missing = [...document.querySelectorAll('a[href^="#"]')].filter(a =>

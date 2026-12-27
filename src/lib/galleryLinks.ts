@@ -14,7 +14,9 @@ export const firstMoment = (): Moment => ({ time: 0, x: .5, y: .5, spin: 0 })
 export type FlowView = { shape: FlowShape; strength: number; palette: Palette; moment: Moment }
 export type FoldView = { work: Sculpture; angle: PhaseAngle; split: number }
 export type PrintView = { selected: number; split: number }
+export type ColorView = { sample?: Palette; swatch: number }
 type SharedView =
+  | { id: 'palette'; view: ColorView }
   | { id: 'flow'; view: FlowView }
   | { id: 'fold'; view: FoldView }
   | { id: 'mtg'; view: PrintView }
@@ -31,10 +33,18 @@ export function readGalleryLink(): SharedView | undefined {
   const hash = location.hash
   const index = hash.indexOf('?')
   if (hash === '#' + galleryAnchors.mtg) return { id:'mtg', view:{ selected:0, split:50 } }
+  if (hash === '#' + galleryAnchors.palette) return { id:'palette', view:{ swatch:5 } }
   if (index < 1 || hash.length > 480) return
   const query = new URLSearchParams(hash.slice(index + 1))
   const split = Math.round(numberIn(query, 'split', 0, 100, 50))
   const id = currentAnchorId()
+  if (id === galleryAnchors.palette) {
+    const sample = query.get('sample')
+    return { id:'palette', view:{
+      sample: sample === 'solar' || sample === 'ion' ? sample : undefined,
+      swatch: Math.round(numberIn(query, 'swatch', 1, 6, 6)) - 1,
+    }}
+  }
   if (id === galleryAnchors.fold) return { id:'fold', view: {
     work: query.get('work') === 'iris' ? 'iris' : 'phase',
     angle: query.get('angle') === 'side' ? 'side' : 'front', split,
@@ -69,4 +79,9 @@ export function foldLink({ work, angle, split }: FoldView) {
 }
 export function printLink({ selected, split }: PrintView) {
   return galleryAnchors.mtg + '?' + new URLSearchParams({ image:vaultViews[selected].id, split:String(split) })
+}
+export function colorLink({ sample, swatch }: Required<ColorView>) {
+  const params = new URLSearchParams({ sample })
+  if (swatch !== 5) params.set('swatch', String(swatch + 1))
+  return galleryAnchors.palette + '?' + params
 }

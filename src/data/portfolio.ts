@@ -20,6 +20,7 @@ export type Project = {
     width: number
     height: number
     link?: ProjectLink
+    actions?: { gallery: ProjectLink; source: ProjectLink }
   }
   reserved?: boolean
   caseStudy?: {
@@ -96,6 +97,31 @@ export const projects: Project[] = [
       problem: '手机屏幕有限，怎样讲清项目细节，又给作品留足交互空间？',
       outcome: '项目先读摘要，画廊先看作品。两者共用响应式轮播，三维场景按需加载、离屏暂停。',
       verification: 'GitHub Actions 在三种屏宽下测试关键交互，通过后自动发布到 GitHub Pages。',
+    },
+  },
+  {
+    id: 'palette-lab',
+    title: 'Palette Lab',
+    chineseTitle: '图片取色与配色工具',
+    description: '从图片提取调色板，分配颜色角色，在网页和海报中预览配色，再导出设计变量与图片。',
+    status: '已上线',
+    visual: 'product',
+    tags: ['React', 'TypeScript', 'Canvas', 'Web Worker'],
+    links: [],
+    preview: {
+      src: '/media/palette-lab/workspace.webp', width: 1584, height: 891,
+      alt: 'Palette Lab 从一幅紫色光场中提取出六个色组，按原图占比排列。',
+      link: { label: '打开工作台', href: 'https://palette-lab.3476554092.workers.dev/' },
+      actions: {
+        gallery: { label: '体验取色', href: '#gallery-palette' },
+        source: { label: '项目源码', href: 'https://github.com/yangzirui50-hash/palette-lab' },
+      },
+    },
+    caseStudy: {
+      summary: '从一张图提取配色，在网页与海报里预览效果。',
+      problem: '图片里占比最大的颜色，适合用在文字上吗？',
+      outcome: '按明度和彩度为背景、文字和强调色推荐配色。可以手动换色，检查文字与背景的对比度。',
+      verification: '以离子紫光场为例，最深的色组约占 54.4%。手动补色后，原图占比保持不变，可导出 CSS 变量、JSON 或 PNG。',
     },
   },
   {

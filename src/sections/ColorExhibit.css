@@ -1,0 +1,83 @@
+.color-field {
+  --gutter:clamp(16px,2.5vw,36px);
+  position:relative; display:grid; align-items:center; gap:2.5%;
+  grid-template-columns:minmax(0,1fr) minmax(290px,35%);
+  padding:0 var(--gutter); transition:background-color .32s;
+}
+.color-study .exhibition-title { color:#fff; }
+.color-study .exhibition-title h3 { margin-top:5px; font-family:var(--sans); letter-spacing:.035em; font-size:clamp(1.15rem,1.7vw,1.65rem); }
+.color-plate { display:grid; align-items:center; justify-items:center; min-width:0; }
+.color-plate>div { position:relative; width:min(100%,calc((var(--gallery-page-height) - 68px) * 1.43)); }
+.color-plate img {
+  display:block; width:100%; height:auto;
+  mask-image:radial-gradient(ellipse closest-side,black 84%,transparent 112%);
+}
+.color-plate i {
+  position:absolute; width:18px; height:18px; border-radius:50%; transform:translate(-50%,-50%);
+  border:2px solid white; box-shadow:0 0 0 2px #08080b66, 0 0 0 8px #fff2,0 2px 20px #000a;
+  transition:left .38s cubic-bezier(.2,.7,.2,1),top .38s cubic-bezier(.2,.7,.2,1),background-color .28s;
+  pointer-events:none;
+}
+.color-spectrum { display:grid; gap:clamp(13px,1.5vw,23px); color:#f7f5ff; padding:84px 0 24px; }
+.color-ratio { display:flex; gap:2px; height:12px; border-radius:4px; overflow:hidden; outline:1px solid #ffffff24; }
+.color-ratio span { transition:flex-grow .35s,background-color .35s; }
+.color-swatches { display:grid; gap:9px; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.color-swatches button {
+  display:grid; grid-template-columns:1fr; gap:4px; justify-items:start;
+  border:0; padding:0; color:#f7f5ff; background:transparent;
+  font-family:var(--sans); font-variant-numeric:tabular-nums;
+}
+.color-swatches span {
+  display:flex; align-items:end; justify-content:end; width:100%; height:clamp(44px,5.9vw,92px);
+  box-shadow:inset 0 0 0 1px #ffffff42; border-radius:8px; padding:6px;
+  transition:background-color .35s,box-shadow .2s;
+}
+.color-swatches button:hover span { box-shadow:inset 0 0 0 1px #fffc; }
+.color-swatches button[aria-pressed=true] span { box-shadow:inset 0 0 0 2px white; }
+.color-swatches svg { color:white; background:#0008; border-radius:50%; padding:2px; }
+.color-swatches strong { font-weight:540; font-size:.81rem; }
+.color-swatches small { font-size:.75rem; color:#c9c7d1; }
+.color-study .color-swatches button:focus-visible { outline-offset:3px; border-radius:8px; }
+.color-readout { display:flex; justify-content:space-between; gap:6px; align-items:center; border-top:1px solid #ffffff24; padding-top:10px; }
+.color-readout input {
+  font:520 clamp(1.35rem,2.1vw,2.05rem)/1.4 var(--display); min-width:0; width:6em; color:inherit;
+  border:0; padding:0; background:transparent; letter-spacing:-.035em;
+}
+.color-readout button {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; flex:none;
+  min-height:44px; border:1px solid #ffffff40; border-radius:28px; padding:0 14px;
+  font-size:.78rem; color:inherit; background:#ffffff0a;
+}
+.color-readout button:hover { background:#ffffff1b; }
+@media (min-width:751px) and (max-width:1080px) {
+  .color-field { gap:2%; grid-template-columns:minmax(0,1fr) minmax(254px,37%); }
+  .color-plate { padding-top:38px; }
+  .color-study .exhibition-caption { gap:0 10px; }
+  .color-study .exhibition-links { gap:0; }
+}
+@media (max-width:750px) {
+  .color-field { display:block; padding:61px 13px 9px; }
+  .color-study .exhibition-switch { top:10px; right:11px; }
+  .color-study .exhibition-switch button { min-height:38px; padding:0 10px; }
+  .color-study .exhibition-title { left:14px; top:12px; }
+  .color-study .exhibition-title h3 { margin-top:4px; font-size:1rem; }
+  .color-plate>div { width:min(100%,max(264px,39svh)); }
+  .color-plate i { width:15px; height:15px; }
+  .color-spectrum { padding:0; gap:10px; }
+  .color-ratio { height:7px; }
+  .color-swatches { gap:9px; }
+  .color-swatches button { grid-template-columns:1fr auto; gap:3px 2px; }
+  .color-swatches span { grid-column:1 / -1; height:36px; }
+  .color-swatches strong,.color-swatches small { font-size:clamp(.63rem,2.7vw,.76rem); }
+  .color-readout { padding-top:6px; }
+  .color-study .exhibition-caption { display:block; padding:7px 12px 3px; }
+  .color-study .exhibition-links { justify-content:space-between; }
+}
+@media (max-width:380px) {
+  .color-swatches button { grid-template-columns:auto; gap:2px; }
+  .color-study .exhibition-switch button { padding-inline:8px; }
+  .color-readout input { font-size:1.15rem; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .color-field, .color-field :is(.color-plate i,.color-swatches span,.color-ratio span) { transition:none; }
+}

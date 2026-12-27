@@ -28,6 +28,7 @@ for (const file of files) {
 }
 // Models, lighting, and themed images have runtime-composed URLs.
 for (const tone of ['ion', 'solar']) {
+  for (const suffix of ['.webp', '-thumb.webp']) urls.add('media/palette-lab/' + tone + suffix)
   for (const name of ['iris', 'vesper']) {
     for (const angle of ['front', 'side']) urls.add('media/' + name + '-' + tone + '-' + angle + '.webp')
   }

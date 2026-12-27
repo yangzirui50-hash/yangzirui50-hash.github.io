@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, BookOpen, Github, MonitorSmartphone, Play, X } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Github, MonitorSmartphone, Palette, Play, X } from 'lucide-react'
 import ShowcaseCarousel from '../components/ShowcaseCarousel'
 import ProjectVisual from '../components/ProjectVisual'
 import VaultCaseLink from '../components/VaultCaseLink'
@@ -115,11 +115,26 @@ function ProjectImage({ preview }: { preview: NonNullable<Project['preview']> })
   </span>
   if (!preview.link) return <figure className="case-image-evidence">{picture}</figure>
   const external = /^https?:\/\//i.test(preview.link.href)
-  return (
-    <a className="case-film-trigger" href={preview.link.href} target={external ? '_blank' : undefined} rel={external ? 'noreferrer' : undefined}>
+  const cover = (
+    <a className="case-film-trigger" href={preview.link.href}
+      aria-label={external ? preview.link.label + '（在新标签页打开）' : undefined} target={external ? '_blank' : undefined} rel={external ? 'noreferrer' : undefined}>
       <ProjectVisual>{picture}</ProjectVisual>
       <span className="case-film-bar">{preview.link.label}<ArrowUpRight size={16} aria-hidden="true" /></span>
     </a>
+  )
+  if (!preview.actions) return cover
+  const { gallery, source } = preview.actions
+  return (
+    <div className="case-media case-site">
+      {cover}
+      <a className="case-side-action case-open-gallery" href={gallery.href}>
+        <Palette size={16} aria-hidden="true" />{gallery.label}
+      </a>
+      <a className="case-side-action case-open-source" href={source.href} target="_blank" rel="noopener noreferrer"
+        aria-label={source.label + '（在新标签页打开 GitHub）'}>
+        <Github size={16} aria-hidden="true" />{source.label}<ArrowUpRight size={14} aria-hidden="true" />
+      </a>
+    </div>
   )
 }
 
@@ -137,6 +152,7 @@ export default function Projects() {
   const current = projects.find(project => project.id === activeId) ?? projects[0]
   const isVault = current.id === mtg.id
   const isParallax = current.id === 'zy-parallax'
+  const category = isVault ? '个人软件项目' : isParallax ? '独立设计与开发' : current.preview && current.chineseTitle
   const related = current.links
   const reserved = isReserved(current)
   const hasMedia = isVault || isParallax || Boolean(current.preview)
@@ -167,7 +183,7 @@ export default function Projects() {
           data-text-only={!hasMedia || undefined}>
           <div className="case-feature-copy">
             <p className="case-edition">
-              {(isVault || isParallax) && <>{isVault ? '个人软件项目' : '独立设计与开发'} <span aria-hidden="true">/</span></>}
+              {category && <>{category} <span aria-hidden="true">/</span></>}
               {current.status}
             </p>
             <h3 id={titleId}>{current.title}</h3>

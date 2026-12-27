@@ -82,7 +82,7 @@ export function phaseViews(palette: Palette, work: Sculpture = 'phase') {
 
 export const galleryArtworks = new Map(artworks.map(art => ['art-' + art.id, art] as const))
 export const galleryAnchors: Record<string, string> = {
-  flow: 'gallery-flow', fold: 'gallery-fold', mtg: 'gallery-mtg',
+  flow: 'gallery-flow', fold: 'gallery-fold', mtg: 'gallery-mtg', palette: 'gallery-palette',
   ...Object.fromEntries(Array.from(galleryArtworks.keys(), id => [id, 'gallery-' + id])),
 }
 export const galleryAliases = { 'gallery-phase': 'fold', 'gallery-parallax': 'fold' } as const
@@ -92,6 +92,7 @@ export function getExhibits(palette: Palette) {
     { id: 'flow', label: 'Vector Bloom', thumbnail: '/media/exhibit-flow-' + palette + '-thumb.webp' },
     { id: 'fold', label: '折面光场', thumbnail: '/media/exhibit-fold-' + palette + '-thumb.webp' },
     { id: 'mtg', label: '印次之间', thumbnail: '/media/exhibit-print-thumb.webp' },
+    { id: 'palette', label: '光谱取样', thumbnail: '/media/palette-lab/' + palette + '-thumb.webp' },
     ...Array.from(galleryArtworks, ([id, art]) => ({ id, label: art.title })),
   ] as const
 }

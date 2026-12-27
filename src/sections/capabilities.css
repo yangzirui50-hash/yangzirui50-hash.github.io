@@ -23,7 +23,7 @@
 .cap-tools dt { font:550 .95rem/1.5 var(--sans); overflow-wrap:anywhere; }
 .cap-tools dt small { display:inline-block; margin-inline-start:9px; font-size:.69rem; color:var(--muted); font-weight:430; }
 .cap-tools dd { font:400 .87rem/1.62 var(--sans); color:var(--muted); text-wrap:pretty; }
-.cap-example { display:flex; align-items:center; gap:12px; min-height:40px; margin:5px 0 13px; font-size:.82rem; }
+.cap-example { display:flex; flex-wrap:wrap; align-items:center; gap:0 12px; min-height:40px; margin:5px 0 13px; font-size:.82rem; }
 .cap-example>span { color:var(--muted); }
 .cap-example a { display:inline-flex; align-items:center; gap:5px; min-height:40px; color:var(--accent); }
 .cap-example a:hover { text-decoration:underline; text-underline-offset:4px; }

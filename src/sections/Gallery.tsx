@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { editions, galleryAliases, galleryAnchors, galleryArtworks, getExhibits, phaseViews } from '../data/exhibits'
 import type { PhaseAngle, Sculpture } from '../data/exhibits'
-import { readGalleryLink, foldLink, printLink } from '../lib/galleryLinks'
+import { readGalleryLink, foldLink, printLink, colorLink, type ColorView } from '../lib/galleryLinks'
 import { usePalette } from '../hooks/usePalette'
 import { replaceAnchor } from '../lib/anchor'
 import { useFlowSettings } from '../hooks/useFlowSettings'
@@ -11,6 +11,7 @@ import FlowExhibit from './FlowExhibit'
 import FoldExhibit from './FoldExhibit'
 import PrintExhibit from './PrintExhibit'
 import './Gallery.css'
+import ColorExhibit from './ColorExhibit'
 
 export default function Gallery() {
   const { palette } = usePalette()
@@ -26,6 +27,8 @@ export default function Gallery() {
   const [foldSplit, setFoldSplit] = useState(fold?.split ?? 50)
   const displayed = useRef<{ work: Sculpture; angle: PhaseAngle } | null>(null)
   const setDisplayed = useCallback((scene: typeof displayed.current) => { displayed.current = scene }, [])
+  const [color, setColor] = useState<ColorView>(shared?.id === 'palette' ? shared.view : { swatch:5 })
+  const colorView = { sample:color.sample ?? palette, swatch:color.swatch }
   const [printView, setPrintView] = useState(print?.selected ?? 0)
   const [printSplit, setPrintSplit] = useState(print?.split ?? 50)
   const nextImages = useMemo(() => {
@@ -40,6 +43,7 @@ export default function Gallery() {
   useEffect(() => {
     const follow = () => {
       const link = readGalleryLink()
+      if (link?.id === 'palette') setColor(link.view)
       if (link?.id === 'fold') {
         setAngle(link.view.angle)
         setModel(link.view.work)
@@ -54,6 +58,7 @@ export default function Gallery() {
   }, [])
 
   function share(item: string) {
+    if (item === 'palette') return colorLink(colorView)
     if (item === 'fold') return foldLink({ ...(displayed.current ?? { work:model, angle }), split:foldSplit })
     if (item === 'mtg') return printLink({ selected:printView, split:printSplit })
     return encodeURIComponent(galleryAnchors[item])
@@ -72,6 +77,10 @@ export default function Gallery() {
           setPrintView(selected)
           replaceAnchor(printLink({ selected, split:printSplit }))
         }} />}
+      {id === 'palette' && <ColorExhibit view={colorView} select={view => {
+        setColor(view)
+        replaceAnchor(colorLink(view))
+      }} />}
       {artwork && <figure className="gallery-image-work">
         <a href={artwork.src} aria-label={`查看《${artwork.title}》原图`}><img src={artwork.src} alt={artwork.alt} /></a>
         <figcaption><h3>{artwork.title}</h3><small>{[artwork.category, artwork.year].filter(Boolean).join(' · ')}</small>

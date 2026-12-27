@@ -12,7 +12,8 @@
 | [Vector Bloom](https://yangzirui50-hash.github.io/#gallery-flow) | 选择涡旋、星环或双翼，用拖动或方向键改变涡旋中心。进入沉浸模式可拖动时间轴，保存高清 PNG 或分享[定格画面](https://yangzirui50-hash.github.io/#gallery-flow?shape=wings&color=solar&strength=94&t=13.2&x=0.4&y=0.5&spin=-0.96)。 |
 | [折面光场](https://yangzirui50-hash.github.io/#gallery-fold) | 切换雕塑和视角，拖动分界线对照离子紫与日冕橙两种光色。 |
 | [印次之间](https://yangzirui50-hash.github.io/#gallery-mtg) | 拖动分界线比较同名卡的两个版本。在上方切换栏右滑，直接在画廊内横屏播放 48 秒短片《Alpha 经典卡展》。左滑回到对照时保留分界位置。 |
-| 精选项目 | [MTG Vault](https://yangzirui50-hash.github.io/#mtg-vault) 提供 45 秒速览和四张卡的示例账本，在“比较版本”中可直接拖动卡面。[项目案例](https://yangzirui50-hash.github.io/projects/mtg-vault/) 从六张 Alpha 牌面进入，提供插画放大、跨印次对照、四部短片、系列筛选、补录收据试算与项目 PDF。[ZY Parallax](https://yangzirui50-hash.github.io/#zy-parallax) 用电脑首页、平板画廊和手机项目页展示整站设计，介绍响应式布局、三维渲染和自动发布流程。封面直达首页，另有交互画廊和 GitHub 源码入口。 |
+| [光谱取样](https://yangzirui50-hash.github.io/#gallery-palette) | 切换离子紫和日冕橙，选取色组，在光场中定位、复制色值或分享当前选择。可回到同一组参数的 Vector Bloom 原作。 |
+| 精选项目 | [MTG Vault](https://yangzirui50-hash.github.io/#mtg-vault) 提供 45 秒速览和四张卡的示例账本，在“比较版本”中可直接拖动卡面。[项目案例](https://yangzirui50-hash.github.io/projects/mtg-vault/) 从六张 Alpha 牌面进入，提供插画放大、跨印次对照、四部短片、系列筛选、补录收据试算与项目 PDF。[ZY Parallax](https://yangzirui50-hash.github.io/#zy-parallax) 用电脑首页、平板画廊和手机项目页展示整站设计，介绍响应式布局、三维渲染和自动发布流程。封面打开三端设计对照，另有创作时间轴和 GitHub 源码入口。[Palette Lab](https://yangzirui50-hash.github.io/#palette-lab) 展示从图像取色、分配角色到预览的流程，可进入工作台、体验取色或查阅源码。 |
 | [能力与工具](https://yangzirui50-hash.github.io/#capabilities) | 按交互与前端开发、生成视觉与实时图形、影像设计与制作分组，展开查看简要用途和对应作品。 |
 
 按 `Ctrl / ⌘ + K` 或 `/` 搜索作品和工具。目录支持左右方向键与 Home、End。画廊与精选项目可以单独暂停，自动播放时每 8 秒切换一次。作品链接可直接定位到对应展项。Dragon Universe 只预留手动浏览入口。
@@ -43,6 +44,9 @@ npm run dev
 ## 内容维护
 
 - `src/data/portfolio.ts` 管理个人资料、项目与新增图片作品。使用稳定的 `id` 可保留分享链接。
+- 新项目在 `projects` 中占一项。用 `caseStudy` 写清问题、实现与可重现的结果。`preview` 放公开截图和体验链接，有互动展品与公开仓库时加上 `preview.actions`。保留项放在列表末尾。搜索和目录会从项目数据生成入口。
+- 画廊独立展示可操作的视觉样本。用 `src/data/exhibits.ts` 登记入口，`Gallery.tsx` 挂载交互，`galleryLinks.ts` 读写分享参数。更新关联能力和搜索词后，在 `scripts/preview.test.mjs` 检查项目、展品、外链及返回路径。
+- 光谱取样基于 [Palette Lab 公开版本](https://github.com/yangzirui50-hash/palette-lab/tree/ed7d32f337e9b284bb598e913faded395ea8d76d) 的六色聚类结果。两张原始 PNG 由光场时间轴终点导出，尺寸为 1049 × 734。重新取样时需一起更新色值、占比、代表位置、工作台截图与缩略图。占比独立取整至一位小数。展示时只读取本站的静态样本。
 - `src/data/mtg.ts` 维护项目速览、卡册短片与示例账本。`VaultPrints` 提供卡面交互，`PrintExhibit` 在画廊内播放横版短片，`VaultViewer` 负责精选项目中的速览和示例账本。
 - 画廊和精选项目共用 `VaultCaseLink`，以“查看项目案例”指向同一个地址。当前标签页暂存返回位置，分享网址不带来源参数。`#gallery-mtg?image=film&split=50` 打开短片封面，主动切换或点击播放才读取视频。旧版 `image=pair` 链接会打开卡面对照并保留分界位置。搜索「经典卡展」直达影片封面，搜索「印次」回到卡面对照。旧的 `#gallery-mtg?image=overview` 和 `image=pnl` 链接仍可查看相应截图。
 - `public/projects/mtg-vault/` 是独立静态案例页。速览在窄屏竖持设备上使用竖版，点击播放前不加载视频。通过 `#brief` 观看《收藏账本速览》，`#story` 对照两版闪电击的估值，`#lesson` 学习补录买价，`#gallery` 欣赏 Alpha 经典卡展。四片都有中英字幕和可跳转的中文文字稿，`#demo` 直达收据试算，`#engineering` 查看重复同步、写入冲突和备份恢复的测试记录。试算仅使用固定样例，不连接个人账本。

@@ -6,7 +6,7 @@ type Skill = {
 
 type SkillArea = {
   title: string
-  example: { label: string; href?: string }
+  examples: { label: string; href?: string }[]
   skills: Skill[]
 }
 
@@ -18,10 +18,11 @@ export function skillAnchor(name: string) {
 export const skillAreas: SkillArea[] = [
   {
     title: '交互与前端开发',
-    example: { label: 'MTG Vault', href: '#mtg-vault' },
+    examples: [{ label: 'MTG Vault', href: '#mtg-vault' }, { label: 'Palette Lab', href: '#palette-lab' }],
     skills: [
       { name: 'React', note: '用组件组织界面和交互状态。' },
       { name: 'TypeScript', note: '用类型描述数据，检查代码中的不一致。' },
+      { name: 'Web Worker', note: '在后台线程处理计算任务，让界面保持响应。' },
       { name: 'Git', status: '学习中', note: '记录代码变更，支持分支管理和多人协作。' },
       { name: 'Python', status: '学习中', note: '编写自动化脚本、处理数据和开发应用。' },
       { name: 'C', status: '学习中', note: '开发系统软件和嵌入式程序。' },
@@ -29,10 +30,11 @@ export const skillAreas: SkillArea[] = [
   },
   {
     title: '生成视觉与实时图形',
-    example: { label: 'Vector Bloom', href: '#gallery-flow' },
+    examples: [{ label: 'Vector Bloom', href: '#gallery-flow' }, { label: '光谱取样', href: '#gallery-palette' }],
     skills: [
       { name: 'Canvas 2D', note: '在网页中逐帧绘制曲线与粒子。' },
       { name: 'Three.js', note: '在浏览器中渲染三维形体、材质与光照。' },
+      { name: 'OKLCH', note: '用明度、彩度和色相描述与调整颜色。' },
       { name: 'Blender', note: '三维建模、动画与渲染。' },
       { name: 'Midjourney', note: '根据文字提示生成图像，探索视觉风格。' },
       { name: 'GPT Image', note: '根据描述生成图像或编辑已有图片。' },
@@ -40,7 +42,7 @@ export const skillAreas: SkillArea[] = [
   },
   {
     title: '影像设计与制作',
-    example: { label: '《彼岸余烬》动画制作' },
+    examples: [{ label: '《彼岸余烬》动画制作' }],
     skills: [
       { name: '分镜与调度', note: '规划镜头顺序、机位和人物走位。' },
       { name: 'Seedance 2.5', note: '根据文字或参考图生成视频。' },

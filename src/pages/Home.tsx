@@ -50,7 +50,7 @@ export default function Home() {
       if (event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
       const link = event.target instanceof Element ? event.target.closest('a[href^="#"]') : null
       if (!(link instanceof HTMLAnchorElement) || link.target) return
-      if (link.matches('.case-open-gallery')) {
+      if (link.matches('.case-open-gallery[aria-haspopup="dialog"]')) {
         // Only this same-tab CTA has a project to return to. Copied URLs,
         // new tabs and search use the ordinary gallery return path.
         event.preventDefault()

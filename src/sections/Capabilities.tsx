@@ -48,9 +48,9 @@ export default function Capabilities() {
             </dl>
             <p className="cap-example">
               <span>关联作品</span>
-              {area.example.href ? (
-                <a href={area.example.href}>{area.example.label}<ArrowUpRight size={14} aria-hidden="true" /></a>
-              ) : area.example.label}
+              {area.examples.map(example => example.href ? (
+                <a key={example.href} href={example.href}>{example.label}<ArrowUpRight size={14} aria-hidden="true" /></a>
+              ) : example.label)}
             </p>
           </details>
         })}

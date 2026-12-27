@@ -12,6 +12,7 @@ import './QuickIndex.css'
 const hints: Record<string, string> = {
   flow: '交互艺术 实时光场 流场 涡旋 粒子 生成艺术 Canvas',
   fold: 'Phase Form 3D 三维雕塑 光色对照',
+  palette: 'Palette Lab 配色实验 光场取色 色板 色卡 色值 色彩占比 HEX',
   mtg: 'MTG Vault 卡牌 万智牌 卡面 印次 版本 对照 蛋白玛珂 Mox Opal',
 }
 
@@ -39,7 +40,7 @@ function sculpture(title: string, anchor: string, terms: string): Entry[] {
 const entries: Entry[] = [
   ...projects.filter(item => !item.reserved).map(item => ({
     title: item.title, area: '项目', anchor: item.id, aliases: item.chineseTitle.split(' · '),
-    terms: [...item.tags, item.caseStudy?.summary, item.caseStudy?.verification, item.caseStudy?.role, ...(item.id === mtg.id
+    terms: [...item.tags, item.description, item.caseStudy?.summary, item.caseStudy?.verification, item.caseStudy?.role, ...(item.id === mtg.id
       ? [vaultFilms.story, vaultFilms.lesson].flatMap(film => [film.title, film.subtitle])
       : item.id === 'zy-parallax' ? ['交互画廊'] : [])].join(' '),
     Icon: FolderOpen,

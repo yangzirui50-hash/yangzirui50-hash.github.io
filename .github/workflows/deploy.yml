@@ -51,7 +51,8 @@ jobs:
           shopt -s failglob
           {
             echo 'timeline<<END'
-            sha256sum assets/index-*.js assets/FlowLab-*.js assets/FlowLab-*.css assets/fluxWorker-*.js
+            sha256sum assets/index-*.js assets/index-*.css assets/FlowLab-*.js assets/FlowLab-*.css assets/fluxWorker-*.js
+            sha256sum media/palette-lab/*.webp
             echo 'END'
           } >> "$GITHUB_OUTPUT"
       - uses: actions/configure-pages@v5
