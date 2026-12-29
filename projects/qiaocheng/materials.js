@@ -38,7 +38,7 @@ export async function makeMaterials(T,baseUrl) {
   function shade(name,options,paint,light='',flags={}){
     const material=phong(options)
     material.defines={...material.defines,...flags}
-    material.customProgramCacheKey=()=> 'qc-studio-4-'+name
+    material.customProgramCacheKey=()=> 'qc-gallery-2-'+name
     material.onBeforeCompile=shader=>{
       Object.assign(shader.uniforms,uniforms)
       if(paint===skin||paint===edge){
@@ -70,7 +70,7 @@ export async function makeMaterials(T,baseUrl) {
   shade('Sclera',{shininess:108,specular:0x0a090d},optics,eyeLight)
   shade('Eyelids',{vertexColors:true,shininess:72,specular:0x090809},edge,edgeLight,{SKIN_UV:1})
   shade('Waterline',{vertexColors:true,shininess:72,specular:0x090809},edge,edgeLight)
-  for (const [name,tone,amount] of [['UpperLash',0x33232d,.64],['LowerLash',0x4f2a3a,.75]]){
+  for (const [name,tone,amount] of [['UpperLash',0x33232d,.59],['LowerLash',0x4f2a3a,.59]]){
     shade(name,{...glass,vertexColors:true,color:tone,shininess:30,opacity:amount},lash)
   }
   collection.Brows=phong({...glass,vertexColors:true,color:0x76535b,opacity:.365,shininess:9})
@@ -88,7 +88,7 @@ export async function makeMaterials(T,baseUrl) {
     const params={
       ...(packed||veil?glass:norm),depthWrite:!packed,vertexColors:loose,
       map:maps[key],opacity:amount,shininess:14,specular:0x08080a,
-      alphaTest:key==='silk'?.29:veil?.013:0,alphaToCoverage:key==='silk'
+      alphaTest:key==='silk'?.36:veil?.013:0
     }
     const parts={}
     if(loose)parts.FREE_STYLE=1
@@ -141,6 +141,19 @@ const common=`
   vec3 orbitCoord(){
     return (modelPoint-vec3(0.,1.60787165,.09335298))*vec3(1.,1.,-1.)/.00056378325;
   }
+  // A soft shoulder protects the colour ratios in the brightest highlights.
+  vec3 shoulder(vec3 c) {
+    float peak=max(max(c.r,c.g),c.b);
+    float above=max(0.,peak-.77);
+    return c*(min(peak,.77)+.225*(1.-exp(-above/.225)))/max(.00001,peak);
+  }
+  vec3 warmOrbit(vec3 tint,vec3 p) {
+    vec2 ellipse=(vec2(abs(p.x),p.y)-vec2(60.,0.))/vec2(30.,16.);
+    float zone=exp(-dot(ellipse,ellipse)) * (1.-smoothstep(-8.,14.,p.z));
+    float level=dot(tint,vec3(.22,.70,.08));
+    float mask=smoothstep(.045,.148,level)*(1.-smoothstep(.34,.66,level));
+    return tint+zone*mask*vec3(.145,.115,.093);
+  }
   float softEdge(vec3 n,vec3 v){return pow(1.-saturate(abs(dot(n,v))),2.4);}
 `
 const skin=`
@@ -149,6 +162,7 @@ const skin=`
     vec3 localGloss=texture2D(glossMap,vMapUv).rgb;
     float bound=smoothstep(.05,.21,vMapUv.y)*(1.-smoothstep(.19,.34,abs(vMapUv.x-.5)));
     response=mix(response,localGloss,bound);
+    diffuseColor.rgb=warmOrbit(diffuseColor.rgb,orbitCoord());
   #endif
   float contact=texture2D(contactMap,vMapUv)[SKIN_REGION];
   diffuseColor.rgb*=mix(1.,.50+.75*contact,styleMix);
@@ -160,6 +174,7 @@ const dermalLight=`
   float wrap=mix(.36,.79,smoothstep(.08,.36,response.r));
   outgoingLight=fill*1.083+sun*wrap+reflectedLight.directSpecular*(.28+1.22*response.b);
   outgoingLight+=(fill+sun*.22)*rim*(.095+.51*response.g);
+  outgoingLight=shoulder(outgoingLight*vec3(.992,1.038,1.047));
 `
 const lash=`
   float cosine=saturate(abs(dot(normal,normalize(vViewPosition))));
@@ -171,9 +186,9 @@ const optics=`
   float side=sign(local.x), x=abs(local.x),y=249.26-local.y;
   vec2 crease=texture2D(foldMap,vec2((saturate((x-34.)/52.)*127.+.5)/128.,.5)).rg*23.+237.;
   float top=y-crease.x,base=crease.y-y;
-  vec3 sclera=mix(vec3(.208,.128,.147),vec3(.328,.254,.277),smoothstep(36.,51.,x)*(1.-smoothstep(76.,86.,x)));
-  float margin=(.39+.61*smoothstep(-.57,5.22,top))*(.72+.28*smoothstep(.03,2.87,base));
-  sclera*=1.-.24*bell(x-42.,5.6)-.16*bell(x-76.,7.8);
+  vec3 sclera=mix(vec3(.26,.173,.188),vec3(.377,.328,.346),smoothstep(36.,51.,x)*(1.-smoothstep(76.,86.,x)));
+  float margin=(.47+.53*smoothstep(-.46,4.91,top))*(.77+.23*smoothstep(.03,2.53,base));
+  sclera*=1.-.20*bell(x-42.,5.6)-.135*bell(x-76.,7.8);
   vec3 pigment=sclera;
   #ifdef IRIS_LAYER
     vec3 axis=normalize(vec3(.0104-side*.010859,.0848,-1.));
@@ -189,23 +204,23 @@ const optics=`
     vec3 baseTone=texture2D(irisMap,sampleUv).rgb;
     float fiber=sin(angle*43.+radial*4.1)*.067+cos(angle*87.-radial*5.8)*.052;
     vec3 iris=mix(vec3(.032,.022,.034),vec3(.168,.132,.149),smoothstep(-.34,.97,irisUV.y));
-    iris=mix(iris,baseTone,.52)+vec3(.018,.013,.022);
-    iris*=1.+fiber*bell(radial-.65,.31)-.49*bell(radial-.90,.135);
+    iris=mix(iris,baseTone,.52)+vec3(.021,.027,.038);
+    iris*=1.+fiber*bell(radial-.65,.31)-.54*bell(radial-.90,.135);
     iris+=vec3(.047,.03,.016)*bell(radial-.48+fiber*.19,.084);
-    iris+=vec3(.019,.023,.033)*smoothstep(.14,.61,irisUV.y)*bell(radial-.62,.26);
-    iris=mix(vec3(.011,.0065,.009),iris,smoothstep(.18,.37,radial));
+    iris+=vec3(.016,.041,.062)*smoothstep(.14,.61,irisUV.y)*bell(radial-.62,.26);
+    iris=mix(vec3(.011,.007,.011),iris,smoothstep(.18,.37,radial));
     float limbus=max(smoothstep(.89,1.157,radial),smoothstep(11.62,13.31,length(p.xy)));
     pigment=mix(iris,sclera,limbus);
     vec3 bounce=basis*reflect(-ray,dome);
     float catchlight=pow(saturate(dot(bounce,normalize(vec3(.22,.27,-1.)))),269.);
-    catchlight+=.64*pow(saturate(dot(vec3(abs(bounce.x),bounce.yz),normalize(vec3(.48,.27,-.88)))),518.);
+    catchlight+=.34*pow(saturate(dot(vec3(abs(bounce.x),bounce.yz),normalize(vec3(.48,.27,-.88)))),518.);
   #endif
-  pigment*=margin*(1.-.19*bell(top-.36,1.92));
-  pigment=mix(vec3(.156,.054,.074),pigment,smoothstep(36.7,42.8,x));
+  pigment*=margin*(1.-.15*bell(top-.36,1.92));
+  pigment=mix(vec3(.195,.086,.102),pigment,smoothstep(36.7,42.8,x));
   float nasal=bell(x-42.6,6.5);
   float temporal=bell(x-75.,7.6);
-  pigment*=1.-.19*bell(top-1.1,2.83)-.11*bell(base-.36,1.52);
-  pigment*=1.-.16*nasal-.15*temporal*bell(top-.75,4.);
+  pigment*=1.-.14*bell(top-1.1,2.83)-.085*bell(base-.36,1.52);
+  pigment*=1.-.119*nasal-.127*temporal*bell(top-.75,4.);
   pigment+=vec3(.029,.022,.028)*bell(x-69.,6.2)*smoothstep(1.,3.9,top);
   pigment+=vec3(.033,.023,.021)*bell(x-49.,8.)*bell(base-.79,.9);
   pigment=mix(pigment,vec3(.204,.081,.099),.48*bell(x-39.,3.23)+.13*bell(base-.21,.67));
@@ -214,13 +229,14 @@ const optics=`
 const eyeLight=`
   outgoingLight=reflectedLight.indirectDiffuse*1.41+reflectedLight.directDiffuse*.72+reflectedLight.directSpecular*.72;
   #ifdef IRIS_LAYER
-    outgoingLight+=catchlight*margin*.305*irradiance;
+    outgoingLight+=catchlight*margin*.39*irradiance;
     #if NUM_DIR_LIGHTS > 0
       vec3 lens=reflect(-normalize(vViewPosition),normal);
       float lamp=pow(saturate(dot(lens,directionalLights[0].direction)),188.);
-      outgoingLight+=directionalLights[0].color*lamp*.089*margin;
+      outgoingLight+=directionalLights[0].color*lamp*.134*margin;
     #endif
   #endif
+  outgoingLight=shoulder(outgoingLight);
 `
 const edge=`
   vec3 local=orbitCoord();
@@ -229,10 +245,10 @@ const edge=`
     t+=1.;
   #endif
   vec3 lashBed=mix(vec3(.026,.012,.017),vec3(.084,.034,.047),smoothstep(.15,1.05,t));
-  vec3 lowerRim=mix(vec3(.243,.105,.129),vec3(.167,.068,.083),smoothstep(.17,1.12,t));
+  vec3 lowerRim=mix(vec3(.31,.153,.162),vec3(.186,.078,.091),smoothstep(.17,1.12,t));
   lowerRim+=vec3(.045,.038,.044)*bell(t-.42,.20);
   vec3 tissue=mix(lowerRim,lashBed,upper);
-  tissue=mix(tissue,vec3(.181,.064,.079),1.-smoothstep(35.,48.,x));
+  tissue=mix(tissue,vec3(.199,.077,.082),1.-smoothstep(35.,48.,x));
   tissue=mix(tissue,vec3(.101,.038,.054),smoothstep(76.,84.,x));
   float lower=1.-upper;
   tissue*=1.-.15*smoothstep(.83,1.84,t);
@@ -242,7 +258,7 @@ const edge=`
   tissue+=vec3(.089,.073,.082)*lower*(wet+.82*peak);
   tissue+=vec3(.025,.017,.013)*upper*bell(t-.25,.26)*bell(x-61.,6.22);
   #ifdef SKIN_UV
-    vec3 boundary=texture2D(skinMap,skinUv).rgb;
+    vec3 boundary=warmOrbit(texture2D(skinMap,skinUv).rgb,local);
     boundary*=mix(1.,.5+.75*texture2D(contactMap,skinUv).r,styleMix);
     float joint=.72*(1.-smoothstep(0.,.315+.07*upper,t))*step(.15,skinUv.x);
     tissue=mix(tissue,boundary,joint);
@@ -270,7 +286,7 @@ const hair=`
   #if NUM_DIR_LIGHTS > 0
     vec3 bisector=normalize(view+directionalLights[0].direction);
     float projection=abs(dot(axis,bisector));
-    highlight=.092*bell(projection,.32)+.062*bell(projection-.127,.114);
+    highlight=.143*bell(projection,.272)+.174*bell(projection-.108,.068);
   #endif
   #ifdef FREE_STYLE
     float across=vColor.r,s=vColor.g,seed=vColor.b;
@@ -281,16 +297,16 @@ const hair=`
     float strand=cos(fine*6.283)*(1.-smoothstep(.24,.60,fwidth(fine)));
     float coarse=cos(warp*height*26.8)*(1.-smoothstep(.81,2.4,fwidth(fine)));
     float root=(1.-smoothstep(.024,.34,s))*(.8+.2*seed);
-    dye=mix(dye,vec3(.645,.572,.534),.226+.067*back);
+    dye=mix(dye,vec3(.704,.677,.603),.205+.061*back);
     dye*=vec3(1.,.99,.98)-root*vec3(.242,.312,.276);
-    dye*=1.-.105*back+.098*strand+.071*coarse;
+    dye*=1.-.118*back+.115*strand+.080*coarse;
     #ifdef WISPS
       float edge=smoothstep(.0,.24,min(across,1.-across));
-      diffuseColor.a*=.77+.23*edge;
-      dye=mix(dye,vec3(.675,.613,.588),.20);
+      diffuseColor.a*=.816+.184*edge;
+      dye=mix(dye,vec3(.734,.687,.622),.187);
     #endif
   #else
-    dye*=vec3(.875,.856,.823);
+    dye*=vec3(.932,.957,.903);
     #ifdef VEIL_LAYER
       float track=st.x*430.+.16*sin(174.*st.x+22.*st.y)+.24*sin(72.*st.y);
       dye*=1.+.104*cos(track*6.28)*(1.-smoothstep(.13,.57,fwidth(track)));
@@ -299,7 +315,8 @@ const hair=`
   diffuseColor.rgb=dye;
 `
 const hairLight=`
-  outgoingLight=reflectedLight.indirectDiffuse*1.282+reflectedLight.directDiffuse*.435;
+  outgoingLight=reflectedLight.indirectDiffuse*1.22+reflectedLight.directDiffuse*.462;
   outgoingLight+=reflectedLight.indirectDiffuse*halo*.092;
   outgoingLight+=reflectedLight.directDiffuse*highlight;
+  outgoingLight=shoulder(outgoingLight*vec3(1.022,1.058,1.073));
 `

@@ -129,7 +129,7 @@ export const projects: Project[] = [
     id: 'qiaocheng',
     title: 'Qiao Cheng',
     chineseTitle: '乔澄 · 游戏角色',
-    description: '设计吉他手乔澄时，我反复打磨了她的侧脸。拉近镜头，移动光源，看看眉骨和眼睑之间的起伏。',
+    description: '一曲终了，岚津的吉他手抬起眼。',
     status: '开发中',
     visual: 'product',
     tags: ['Unity 6', '3D', '角色设计', '面部建模', '游戏角色', '实时渲染', 'WebGL'],
@@ -137,8 +137,8 @@ export const projects: Project[] = [
     preview: {
       src: '/projects/qiaocheng/r134-10/cover.webp', width: 1600, height: 900,
       exhibit: '/projects/qiaocheng/?embed=1',
-      alt: '吉他手乔澄，Unity 实机近景。',
-      link: { label: '进入完整展台', href: '/projects/qiaocheng/' },
+      alt: '银白长发的乔澄微微侧过脸，穿着黑色夹克。',
+      link: { label: '进入展厅', href: '/projects/qiaocheng/' },
     },
   },
   {

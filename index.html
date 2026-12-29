@@ -10,6 +10,7 @@
       @import "./src/index.css";
       @import "./src/App.css";
       @import "./src/themes.css";
+      @media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
       .static-bar{height:var(--header-size);display:flex;align-items:center;gap:1.25rem;border-bottom:1px solid var(--line);font-size:.85rem}
       .static-bar .wordmark{margin-right:auto}
       .static-bar a{display:inline-flex;align-items:center;min-height:44px;color:var(--soft-ink)}

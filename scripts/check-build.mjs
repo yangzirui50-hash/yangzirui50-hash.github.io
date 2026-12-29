@@ -16,11 +16,11 @@ import { createHash } from 'node:crypto'
 // Only the stripped static mesh and the approved presentation assets go to Pages.
 const characterPath = 'projects/qiaocheng/'
 const captures = {
-  "r134-10/cover.webp": "cd2ef2eea4e7ede1e23d6e3fa5cd3a6a36c6a01da82a7678565687994f8689c2",
-  "r134-10/loose.webp": "e380476d5dcb21d5138bdffad5680e61a575dff68cc65a7be26121b9ef861778",
-  "r134-10/tied.webp": "aa4ab9facc1cba9c1d1e614aa70c1d72b6a28a390d9611827cfa91b12288ee84",
-  "r134-10/clay.webp": "04a28cd65f5628832d14b2cb4e5755cc151b8a98b198b955b5c3f3d0b9862f29",
-  "r134-10/wire.webp": "aebd722aa99525d6d64bceaa0357d1a9f0d1362f709df4459928976ff9509958",
+  "r134-10/cover.webp": "03c494383f9ea5bbeb171009de931e0cef2c98af920cb5ad6e63f7fff834a178",
+  "r134-10/loose.webp": "ccd36062589991de0af4ac05e5285bb94e86c6a4f41e65eeaa804c78065a4b77",
+  "r134-10/tied.webp": "b8253adf59e7bc0fe2776162cdf87b7b02b09863093318a392f9c684bb8b9a76",
+  "r134-10/clay.webp": "620260534497492d9c243b6fc2ef1f574aa099642fa6ba245bd87a7cab21e019",
+  "r134-10/wire.webp": "e0eccd00a5d424c3f91b72271d326fc458c3947eb525f3cf94c7ece1afa92d0e",
   "r134-10/blink.mp4": "28187cb6a0175fcda7d41de3bea337a9063fc827909ab369797f99a6fa95b4df",
   "r134-10/portrait.bin": "7eb5f7b190774649e50f249dbcb76eab02d8dc152848d4faa403b27519e04304",
   "r134-10/dermis.webp": "9332a517d9a0d30249cca9029f3d06c95d46267ae95345471aa2f4faf47dc941",

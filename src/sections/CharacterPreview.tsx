@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Box, LoaderCircle, X } from 'lucide-react'
+import { ArrowUpRight, Rotate3D, LoaderCircle, X } from 'lucide-react'
 import type { Project, ProjectLink } from '../data/portfolio'
 
 type Props = {
@@ -55,13 +55,13 @@ export default function CharacterPreview({ project, titleId, poster, embed, alt,
         onKeyDown={event => { if (mounted && event.key === 'Escape') toggle() }}
         aria-label={ready ? '关闭实时 3D 预览' : mounted ? '取消加载模型' : undefined}
         title={ready ? '关闭预览' : undefined}>
-        {ready ? <X size={20} aria-hidden="true" /> : mounted ? <>
-          <LoaderCircle size={18} aria-hidden="true" />
+        <span className="character-control">{ready ? <X size={17} strokeWidth={1.5} aria-hidden="true" /> : mounted ? <>
+          <LoaderCircle size={17} strokeWidth={1.5} aria-hidden="true" />
           载入模型{percent !== undefined && ' ' + percent + '%'}<span>取消</span>
         </> : <>
-          <Box size={19} aria-hidden="true" />
+          <Rotate3D size={20} strokeWidth={1.5} aria-hidden="true" />
           {mode === 'failed' ? '重新加载 3D' : '开启实时 3D'}
-        </>}
+        </>}</span>
       </button>
       <span role="status" className={mode === 'failed' ? 'character-error' : 'sr-only'}>
         {ready ? '实时 3D 模型已就绪' : mounted ? '正在加载 3D 模型' :
@@ -71,18 +71,18 @@ export default function CharacterPreview({ project, titleId, poster, embed, alt,
         inert={!ready} allowFullScreen onError={() => setMode('failed')} />}
     </figure>
     <div className="character-intro">
-      <p className="character-credit">Unity 6 <i aria-hidden="true" /> <span><span className="character-role">游戏角色 · </span>{project.status}</span></p>
+      <p className="character-credit">人物肖像 <i aria-hidden="true" /> <span lang="en">Nº 01</span></p>
       <h3 id={titleId}>乔澄 <span lang="en">{project.title}</span></h3>
       <p className="character-note">
         {ready ? <>
-          <span className="character-desktop">拖动旋转，滚轮缩放。按住 Alt 拖动，可以改变光线的方向。</span>
-          <span className="character-touch">单指旋转，双指平移或缩放。轻触灯光按钮切换照明。</span>
+          <span className="character-desktop">拖动旋转，滚轮缩放。按住 Alt 拖动调光。</span>
+          <span className="character-touch">单指旋转，双指平移或缩放。轻触灯光图标切换光线。</span>
         </> : project.description}
       </p>
       <a className="case-film-trigger character-enter" href={exhibitUrl(link.href)}>
-        {link.label} <ArrowUpRight size={19} aria-hidden="true" />
+        {link.label} <ArrowUpRight size={19} strokeWidth={1.5} aria-hidden="true" />
       </a>
-      <p className="character-byline">角色设计与建模<span>AI 辅助</span></p>
+      <p className="character-byline"><strong>杨梓睿</strong> 角色设计与建模<span>AI 辅助</span></p>
     </div>
   </>
 }

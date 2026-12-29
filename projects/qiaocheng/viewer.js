@@ -11,18 +11,18 @@ const clamp=(x,l,h)=>Math.max(l,Math.min(h,x))
 const rad=T.MathUtils.degToRad
 const wrap=x=>((x+180)%360+360)%360-180
 const shots=[
- {x:0,y:1.573,z:.029,h:.419},
- {x:0,y:1.607,z:.065,h:.199},
- {x:0,y:.869,z:.025,h:2.16}
+ {x:0,y:1.562,z:.029,h:.426},
+ {x:0,y:1.598,z:.058,h:.221},
+ {x:0,y:.835,z:.025,h:2.02}
 ]
 const tones=[
- {az:-31,el:26,power:100,warm:18,fill:1.85,rim:1.78,ambient:0xfffbfa,edge:0xffe0cb},
- {az:50,el:16,power:92,warm:-58,fill:.96,rim:3.1,ambient:0xb4c9fc,edge:0xaacfff},
- {az:-64,el:8,power:136,warm:82,fill:1.14,rim:2.5,ambient:0xd1ceef,edge:0xffad7e},
- {az:12,el:34,power:89,warm:0,fill:2.10,rim:1.6,ambient:0xffffff,edge:0xfff9ed}
+ {az:-25,el:24,power:100,warm:16,fill:2.0,rim:1.33,ambient:0xfffcf8,edge:0xfff3e2},
+ {az:42,el:19,power:104,warm:-32,fill:1.87,rim:1.67,ambient:0xf1f8ff,edge:0xfffaf2},
+ {az:-53,el:16,power:126,warm:56,fill:1.62,rim:1.95,ambient:0xfff9ee,edge:0xffe1b9},
+ {az:12,el:37,power:90,warm:0,fill:2.24,rim:1.26,ambient:0xffffff,edge:0xfffffe}
 ]
 const opts=['az','el','power','warm']
-const startView={...shots[0],yaw:28,pitch:3}
+const startView={...shots[0],yaw:24,pitch:1.4}
 const now={...startView},goal={...startView}
 const notify=data=>{if(embed)parent.postMessage(data,location.origin)}
 const modes=[...document.querySelectorAll('[data-mode]')]
@@ -61,11 +61,11 @@ function fail(reason){
 $('retry').onclick=()=>location.reload()
 function resize(){
  width=canvas.clientWidth;height=canvas.clientHeight
- const mobile=width<=690&&height>width
- offsetX=(embed||width/height<1.17)?.5:.548
- offsetY=embed?.53:mobile?.46:.49
- spanFactor=embed?Math.max(.96,.69*height/width):mobile?Math.max(1.335,.60*height/width):Math.max(1,.76*height/width)
- if(!compare)split=offsetX
+ const mobile=matchMedia('(max-width:700px) and (orientation:portrait)').matches, narrow=matchMedia('(max-aspect-ratio:11/10)').matches
+ offsetX=embed?.5:mobile?.516:narrow?.525:.594
+ offsetY=embed?.530:mobile?.459:narrow?.529:.523
+ spanFactor=embed?Math.max(.975,.68*height/width):mobile?Math.max(1.39,.71*height/width):narrow?1.18:1.00
+ if(!compare)split=centerX()
  bgDirty=true
  requestFrame()
 }
@@ -85,29 +85,43 @@ function moving(){
  clearTimeout(settle)
  settle=setTimeout(()=>{coarse=false;requestFrame()},180)
 }
+function centerX(){
+ const detail=clamp((shots[0].h-now.h)/.175,0,1)
+ return offsetX+(.5-offsetX)*detail
+}
 function orient(){
  const rot=new T.Euler(-rad(now.pitch),rad(now.yaw),0,'YXZ')
  camera.quaternion.setFromEuler(rot)
  const d=now.h*spanFactor/(2*Math.tan(rad(camera.fov/2)))
  camera.position.set(0,0,d).applyQuaternion(camera.quaternion)
  camera.position.add(new T.Vector3(now.x,now.y,now.z))
- camera.setViewOffset(width,height,(.5-offsetX)*width,(.5-offsetY)*height,width,height)
+ camera.setViewOffset(width,height,(.5-centerX())*width,(.5-offsetY)*height,width,height)
  camera.updateMatrixWorld()
+ groundShadow()
+}
+const sole=new T.Vector3()
+function groundShadow(){
+ const ground=$('ground')
+ const alpha=clamp((now.h-1.51)/.36,0,1)*clamp(1-Math.abs(now.pitch)/38,0,1)
+ if(!alpha){ground.style.opacity=0;return}
+ sole.set(0,0,.047).project(camera)
+ const size=height/(now.h*spanFactor)
+ ground.style.cssText='opacity:'+alpha+';left:'+(sole.x+1)*width/2+'px;top:'+(canvas.offsetTop+(1-sole.y)*height/2)+'px;width:'+size*.78+'px;height:'+size*.082+'px'
 }
 function illuminate(){
  const warm=new T.Color(light.warm>0?0xff9960:0x82baff)
  key.color.set(0xffffff).lerp(warm,Math.abs(light.warm)*.01)
- key.intensity=1.96*light.power*.01
+ key.intensity=1.85*light.power*.01
  const a=rad(light.az),e=rad(light.el)
  key.position.set(Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e)).applyQuaternion(camera.quaternion)
  sky.intensity=light.fill
  sky.color.set(light.ambient)
- sky.groundColor.set(0xe2d1d5).lerp(sky.color,.23)
+ sky.groundColor.set(0xe6dcd4).lerp(sky.color,.025)
  rim.color.set(light.edge)
  rim.intensity=light.rim
- rim.position.set(light.az>0?-.86:.86,.42,-.95).applyQuaternion(camera.quaternion)
- bounce.color.set(0xb9d8ff);bounce.intensity=.74
- bounce.position.set(light.az>0?.94:-.94,.18,-.45).applyQuaternion(camera.quaternion)
+ rim.position.set(light.az>0?-.86:.86,.65,-.95).applyQuaternion(camera.quaternion)
+ bounce.color.set(0xf0f4ff);bounce.intensity=.50
+ bounce.position.set(light.az>0?-.94:.94,.18,.23).applyQuaternion(camera.quaternion)
  materials.update({look:look==='tied'?'tied':'loose',azimuth:light.az,altitude:light.el})
 }
 
@@ -123,7 +137,7 @@ function wireGeometry(indexed){
  return grid
 }
 function gridMaterial(){
- const m=new T.MeshPhongMaterial({color:0x273c50,side:T.DoubleSide,specular:0x203345})
+ const m=new T.MeshPhongMaterial({color:0x645d51,side:T.DoubleSide,specular:0x39362f})
  m.onBeforeCompile=shader=>{
   shader.vertexShader='attribute vec3 corner; varying vec3 gridPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ngridPoint=corner;')
   shader.fragmentShader='varying vec3 gridPoint;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
@@ -134,7 +148,7 @@ function gridMaterial(){
    float response=smoothstep(.25,4.5,pixels);
    float edge=1.0-smoothstep(.005,mix(.27,.79,response),d);
    float edgeLight=mix(.07,.62,response);
-   outgoingLight+=vec3(.32,.63,.96)*edgeLight*edge;
+   outgoingLight+=vec3(.76,.69,.58)*edgeLight*edge;
    #include <opaque_fragment>`)
  }
  return m
@@ -192,6 +206,7 @@ function draw(t){
 }
 function cameraShot(n){
  shot=n
+ document.body.classList.remove("panned")
  Object.assign(goal,shots[n])
  if(n===2)goal.pitch=0
  lenses.forEach((node,i)=>pressed(node,i===n))
@@ -228,7 +243,7 @@ function setLight(){
  const u=50+50*Math.sin(a)*Math.cos(e),v=50-50*Math.sin(e)
  const col=new T.Color(0xffffff).lerp(new T.Color(light.warm>0?0xff9960:0x82baff),Math.abs(light.warm)*.01)
  const disk=$('orbit')
- disk.firstElementChild.style.background='radial-gradient(circle at '+u+'% '+v+'%,#'+col.getHexString()+' 0%,#'+col.getHexString()+'88 32%,#343a46 62%,#141a25 81%)'
+ disk.firstElementChild.style.background='radial-gradient(circle at '+u+'% '+v+'%,#'+col.getHexString()+' 0%,#'+col.getHexString()+'b3 34%,#aeaa9e 62%,#645f53 87%)'
  disk.firstElementChild.style.filter='brightness('+(.22+light.power*.008*(Math.cos(a)>0?1:.43))+')'
  disk.lastElementChild.style.left=u+'%';disk.lastElementChild.style.top=v+'%'
  bgDirty=true;requestFrame()
@@ -273,12 +288,13 @@ $('hd').onclick=()=>{
 }
 modes.forEach(b=>b.onclick=()=>{look=b.dataset.mode;hintOff();panel(false);updateInterface()})
 lenses.forEach((b,i)=>b.onclick=()=>{hintOff();panel(false);cameraShot(i)})
-$('compare').onclick=()=>{compare=!compare;split=offsetX;hintOff();panel(false);updateInterface()}
+$('compare').onclick=()=>{compare=!compare;split=centerX();hintOff();panel(false);updateInterface()}
 
 // Track the camera around the selected point. The mesh stays in model space.
 const pointers=new Map()
 let gesture=''
 function pan(x,y){
+ if(Math.abs(x)+Math.abs(y)>2)document.body.classList.add('panned')
  const step=goal.h*spanFactor/height
  const delta=new T.Vector3(-x*step,y*step,0).applyEuler(new T.Euler(-rad(goal.pitch),rad(goal.yaw),0,'YXZ'))
  goal.x=clamp(goal.x+delta.x,-.39,.39)
@@ -288,7 +304,7 @@ function pan(x,y){
 function zoom(mult,x=width*offsetX,y=height*offsetY){
  const next=clamp(goal.h*mult,.068,3.35)
  const change=next/goal.h-1
- pan((x-width*offsetX)*change,(y-height*offsetY)*change)
+ pan((x-width*centerX())*change,(y-height*offsetY)*change)
  goal.h=next
  if(goal.h<.31&&shot!==1||goal.h>1.52&&shot!==2||goal.h>=.31&&goal.h<=1.52&&shot!==0){
   shot=goal.h<.31?1:goal.h>1.52?2:0
@@ -314,7 +330,7 @@ canvas.onpointermove=e=>{
  if(other){
   const before=Math.hypot(prev[0]-other[0],prev[1]-other[1])
   const after=Math.hypot(e.clientX-other[0],e.clientY-other[1])
-  if(before>4&&after>4)zoom(before/after,(e.clientX+other[0])/2,(e.clientY+other[1])/2)
+  if(before>4&&after>4)zoom(before/after,(e.clientX+other[0])/2,(e.clientY+other[1])/2-canvas.offsetTop)
   pan(dx*.5,dy*.5)
  }else if(gesture==='light'||e.altKey){
   light.az=wrap(light.az+dx*.6);light.el=clamp(light.el-dy*.42,-75,90);setLight()
@@ -333,7 +349,7 @@ canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{
 canvas.addEventListener('wheel',e=>{
  if(!ready)return
  e.preventDefault();hintOff();rotate(false)
- zoom(Math.exp(clamp(e.deltaY*(e.deltaMode? .048:e.ctrlKey?.009:.00115),-.44,.44)),e.clientX,e.clientY)
+ zoom(Math.exp(clamp(e.deltaY*(e.deltaMode? .048:e.ctrlKey?.009:.00115),-.44,.44)),e.clientX,e.clientY-canvas.offsetTop)
  moving()
 },{passive:false})
 canvas.ondblclick=e=>{
@@ -342,7 +358,7 @@ canvas.ondblclick=e=>{
  else{
    camera.updateMatrixWorld()
    const ray=new T.Raycaster()
-   ray.setFromCamera({x:2*e.clientX/width-1,y:1-2*e.clientY/height},camera)
+   ray.setFromCamera({x:2*e.clientX/width-1,y:1-2*(e.clientY-canvas.offsetTop)/height},camera)
    const hit=ray.intersectObjects(model.children.filter(p=>p.visible&&p.userData.look==='common'),false)[0]
    cameraShot(1)
    if(hit){const p=hit.point;goal.x=p.x;goal.y=p.y;goal.z=p.z}
@@ -371,13 +387,20 @@ const icon=(el,name)=>el.querySelector('use').setAttribute('href','#i-'+name)
 $('notes').onclick=()=>{
  panel(false)
  sheet.showModal();sheet.scrollTop=0
- if(!eye.getAttribute('src'))eye.src='./r134-10/blink.mp4'
+ if(!eye.getAttribute('src')){
+  eye.preload='auto'
+  eye.src='./r134-10/blink.mp4'
+  eye.load()
+ }
  if(!reduce)eye.play().catch(()=>{})
 }
 $('close').onclick=()=>sheet.close()
 sheet.addEventListener('click',e=>{if(e.target===sheet&&(e.clientX<sheet.getBoundingClientRect().left||e.clientX>sheet.getBoundingClientRect().right))sheet.close()})
 sheet.onclose=()=>{eye.pause();requestFrame()}
-$('compareNow').onclick=()=>{rotate(false);look='tied';compare=true;split=offsetX;goal.yaw+=wrap(-36-goal.yaw);goal.pitch=1;cameraShot(1);sheet.close()}
+$('compareNow').onclick=()=>{rotate(false);look='tied';compare=true;split=.5;goal.yaw+=wrap(-36-goal.yaw);goal.pitch=1;cameraShot(1);sheet.close()}
+eye.addEventListener('loadedmetadata',()=>{
+ if(reduce&&eye.paused){eye.currentTime=1.20;icon($('blinkToggle'),'play');$('blinkToggle').setAttribute('aria-label','播放特写')}
+})
 $('blinkToggle').onclick=()=>eye.paused?eye.play():eye.pause()
 eye.onpause=eye.onplay=()=>{
  icon($('blinkToggle'),eye.paused?'play':'pause')
@@ -417,7 +440,7 @@ async function setup(){
   makeMaterials(T,base).then(value=>{textureDone=true;report();return value})
  ])
  const temp=model.children[0].material
- const white=new T.MeshStandardMaterial({color:0xc3c5c9,roughness:.58,side:T.DoubleSide})
+ const white=new T.MeshStandardMaterial({color:0xb7b7b3,roughness:.58,side:T.DoubleSide})
  const wire=gridMaterial()
  for(const mesh of model.children){
   const d=mesh.userData
