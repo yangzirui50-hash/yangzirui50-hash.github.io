@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0b11">
+<meta name="description" content="乔澄，独立游戏中的吉他手。切换散发、扎发与白模，查看 Unity 6 实机捕捉的九个角度。">
+<title>乔澄 · Qiao Cheng — ZY Parallax</title>
+<link rel="stylesheet" href="./portrait.css">
+<script src="./portrait.js" defer></script>
+</head>
+<body>
+<header><a href="/#qiaocheng" id="back"><span aria-hidden="true">←</span> ZY PARALLAX</a><span>CHARACTER STUDY <i></i> 01</span></header>
+<main>
+  <section class="intro" aria-labelledby="name">
+    <div class="kicker"><i></i> 实时角色研究　/　开发中</div>
+    <h1 id="name">乔澄</h1>
+    <div class="en" lang="en">Qiao Cheng</div>
+    <p>独立游戏中的吉他手。散发时，额前的碎发掠过眼睛。把头发挽起，就能看清眉骨到鼻梁的弧线。</p>
+  </section>
+  <section class="viewer" aria-label="九个角度的 Unity 实机定帧">
+    <div class="picture" id="picture">
+      <img id="portrait" src="./r134-10/loose-4.webp" width="1080" height="1080" alt="乔澄散发正面" draggable="false">
+      <div class="index" aria-live="polite" aria-atomic="true" id="caption">散发　/　0°</div>
+    </div>
+    <div class="angles">
+      <button id="prev" aria-label="上一个角度">←</button>
+      <div class="range">
+        <input id="pose" type="range" min="0" max="8" step="1" value="4" aria-label="切换机位" aria-valuetext="正面 0 度">
+        <div aria-hidden="true"><span>−90°</span><span>0°</span><span>+90°</span></div>
+      </div>
+      <button id="next" aria-label="下一个角度">→</button>
+    </div>
+  </section>
+  <section class="panel" aria-label="展示选项">
+    <div class="tabs" role="group" aria-label="外观">
+      <button data-mode="loose" aria-pressed="true">散发</button>
+      <button data-mode="tied" aria-pressed="false">扎发</button>
+      <button data-mode="clay" aria-pressed="false">白模</button>
+    </div>
+    <div class="hint" id="hint">左右拖动画面，切换 9 个实机机位。</div>
+    <button id="play" aria-haspopup="dialog"><span class="icon" aria-hidden="true">▶</span> 转面与眨眼 <span class="meta">00:29　↗</span></button>
+    <noscript>浏览多个机位需启用 JavaScript。<a href="./r134-10/motion.mp4">查看实机记录</a></noscript>
+  </section>
+</main>
+<footer><span>UNITY 6　 /　 WINDOWS　 /　 R134.10</span><span>角色设计与建模　杨梓睿 · AI 辅助</span></footer>
+<dialog id="film" aria-labelledby="filmname">
+  <div><strong id="filmname">实机转面与眨眼</strong><button id="close" autofocus aria-label="关闭视频">关闭　×</button></div>
+  <video controls playsinline muted preload="none" aria-label="无声实机记录，双向转面及三个角度的闭眼过程"></video>
+  <p>无声实机记录。上方为材质，下方为白模。约 18 秒起查看正面和两个斜侧面的眨眼。</p>
+</dialog>
+</body>
+</html>

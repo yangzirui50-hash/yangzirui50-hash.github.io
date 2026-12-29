@@ -12,6 +12,48 @@ const privateName = /^(?:\.env(?:\..*)?|\.dev\.vars(?:\..*)?|\.npmrc|\.git|.*\.(
 for (const file of files) {
   assert(!file.split('/').some(part => privateName.test(part)), 'Private file in release: ' + file)
 }
+import { createHash } from 'node:crypto'
+// Only approved captures belong in this case study.
+const characterPath = 'projects/qiaocheng/'
+const captures = {
+  "r134-10/clay-0.webp": "0cb35afa23914ebf0657a284b328d62d3cd4ef3fad853617a92e5bee5434ab7a",
+  "r134-10/clay-1.webp": "78bea0fc55858c264d1562b520cbe7439d5a96d1623b0bef21c351e0481f1430",
+  "r134-10/clay-2.webp": "eedcf967fee28693773fd0ec2a9545b8db3bd454a7db711c1abcb6ee4114e030",
+  "r134-10/clay-3.webp": "9de68f3941b489f2aaf836cf428c205a089b232201cfca7fde72dce34bd2e80b",
+  "r134-10/clay-4.webp": "2fa3b2a60deaab4ad4fa6813d2de418ad134ef52c14389be3dc85a7d07c30525",
+  "r134-10/clay-5.webp": "3c426a29b7dbe33a82b275ca40a524842dd6d013d00cc1f7d12e9e823ee3adca",
+  "r134-10/clay-6.webp": "ef4b5c309a166adf0bb3852d77e28a09eb693cdc33422f1d50be5b0710247766",
+  "r134-10/clay-7.webp": "cc05c35906962f6904fa7901b235e98ea3075223b6d9fbe9bbe1007bb2abedda",
+  "r134-10/clay-8.webp": "b417f59ea13ca9247f7e8a77b9da8dc53c9b58a671c48300a900d9f877686a3e",
+  "r134-10/cover.webp": "10942887f40f698a8906bee7fac766d35c273ff229c6c309ec9801b1a5b71266",
+  "r134-10/loose-0.webp": "c9e84e6d3cef76ac3a6c19a87015f9bf83af51d82a2be7450bdd3bf85361e1f9",
+  "r134-10/loose-1.webp": "0b9b3d79c5650a535f1778a3b3bbaa53281006fcb5ed626926f00fea6ebd7e52",
+  "r134-10/loose-2.webp": "97cb1ee933ccbf7e63742ebd0ac8d2be719bf2eac9fe1b26cb9d4874dfa19844",
+  "r134-10/loose-3.webp": "86b741c702f108fd083ffb8d77c82a4453a14ca9ba49a5d8c25d37d77de36ed6",
+  "r134-10/loose-4.webp": "a246a51517ba260b49a14f2c819e47db16801736f0ec1e59788c92d89a8de255",
+  "r134-10/loose-5.webp": "7a63dd65814d86541a5ca8ec03e1f77b5d27cda3f08f491a3bbdef87e40624a2",
+  "r134-10/loose-6.webp": "9f1e848213fa5eced9c2853cf2b9e4835efa959a1806fcbebbdb8264786748cd",
+  "r134-10/loose-7.webp": "168f9c117025ff894e408a52cacf17958d808ea0673229c77a5887c56e44b3d3",
+  "r134-10/loose-8.webp": "1d8b35e7ff4bcc57d2aeb2ce5ce6f76bd53d422ac1c9bad31bd416ddd2d07fb4",
+  "r134-10/motion.mp4": "6169b7a955b8aa26d0e920e1d5a8b704d27bdce98ff8f30ac5bab0128c07e53a",
+  "r134-10/tied-0.webp": "dfee887c67bc30def20509ea0e9884bf7e75fa1843cadfd9c07ecd6ea366a880",
+  "r134-10/tied-1.webp": "b1eb099fd0d65d9681228521ad850ae31876cd4b551544e818cc31c980042a52",
+  "r134-10/tied-2.webp": "8518c16971a906fad44302321316f69965324bdbf7b50e9c54f5e0e8dcc8e21a",
+  "r134-10/tied-3.webp": "f695626ba4ac9fd57344053c1fbcc43fe06c96e78148459d324cc0a9050b4052",
+  "r134-10/tied-4.webp": "d8530e8656d9033aa9bc8854cc2db4566c79831d5772154fb582281f2cfb87ea",
+  "r134-10/tied-5.webp": "e748e4aa44946902171b6de1e6e155c1f1fd9e2e6a54c04cfc8898e435c4e532",
+  "r134-10/tied-6.webp": "d3ccb20ab88e3a9d63e1043921cc2e8d840b4604c64200031464c8d02e86293f",
+  "r134-10/tied-7.webp": "794a003dfaaa43ca1acf3a3b996871ff7988ff488c658e106ac3d2c415642dbe",
+  "r134-10/tied-8.webp": "53a1dde638f34d9a2cd865ea22438bca736e7f59470c7c84424d23ed272f4a5e"
+}
+const allowed = new Set(['r134-10', 'index.html', 'portrait.css', 'portrait.js', ...Object.keys(captures)])
+for (const file of files) {
+  if (file.startsWith(characterPath)) assert(allowed.has(file.slice(characterPath.length)), 'Unexpected character file: ' + file)
+}
+for (const file of allowed) assert(files.has(characterPath + file), 'Missing character file: ' + file)
+for (const [file, hash] of Object.entries(captures)) {
+  assert.equal(createHash('sha256').update(read(characterPath + file)).digest('hex'), hash, 'Unapproved capture: ' + file)
+}
 const html = read('index.html').toString()
 const urls = new Set()
 const entry = html.match(/<script\b[^>]*\ssrc="\.?\/(assets\/index-[^"]+\.js)"/)?.[1]

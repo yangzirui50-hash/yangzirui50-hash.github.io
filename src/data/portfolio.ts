@@ -125,6 +125,28 @@ export const projects: Project[] = [
     },
   },
   {
+    id: 'qiaocheng',
+    title: 'Qiao Cheng',
+    chineseTitle: '乔澄 · 游戏角色',
+    description: '乔澄的三维角色设计、面部建模与 Unity 实机转面。',
+    status: '开发中',
+    visual: 'product',
+    tags: ['Unity 6', '3D', '角色建模'],
+    links: [],
+    preview: {
+      src: '/projects/qiaocheng/r134-10/cover.webp', width: 1584, height: 891,
+      alt: '乔澄的散发与扎发造型，Unity 实机画面。',
+      link: { label: '查看角色', href: '/projects/qiaocheng/' },
+    },
+    caseStudy: {
+      summary: '乔澄，一位在海边城市生活的吉他手。',
+      role: '角色造型、面部建模与 Unity 接入，使用 AI 辅助。',
+      problem: '从正面转到侧面，怎样让眉骨、鼻梁和眼睑自然衔接？',
+      outcome: '用双向转面校准轮廓，再用白模检查曲面。散发与扎发共用同一张脸。',
+      verification: '在 Windows 实机里，用九个机位对照两种发型和白模，另录制了转面与眨眼过程。',
+    },
+  },
+  {
     id: 'dragon-universe',
     reserved: true,
     title: 'Dragon Universe',
