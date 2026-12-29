@@ -183,7 +183,7 @@ export default function Projects() {
         <article className="case-feature" aria-labelledby={titleId} data-project={current.id} data-reserved={reserved || undefined}
           data-text-only={!hasMedia || undefined}>
           {current.preview?.exhibit && current.preview.link ? (
-            <CharacterPreview project={current} titleId={titleId} movie={current.preview.exhibit}
+            <CharacterPreview project={current} titleId={titleId} embed={current.preview.exhibit}
               poster={current.preview.src} alt={current.preview.alt} link={current.preview.link} />
           ) : <div className="case-feature-copy">
             <p className="case-edition">

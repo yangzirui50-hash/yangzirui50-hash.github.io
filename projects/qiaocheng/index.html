@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090b12">
+<meta name="description" content="杨梓睿的角色作品《乔澄》。实时 3D 角色展台。自由旋转，靠近观察发丝和眼睑，亲手调整灯光和对照白模。">
+<meta property="og:title" content="乔澄 · 实时 3D — ZY Parallax">
+<meta property="og:image" content="https://yangzirui50-hash.github.io/projects/qiaocheng/r134-10/cover.webp">
+<title>乔澄 · Qiao Cheng — ZY Parallax</title>
+<link rel="icon" href="./r134-10/tied.webp">
+<link rel="preload" href="./r134-10/cover.webp" as="image">
+<script>if(new URLSearchParams(location.search).has("embed"))document.documentElement.classList.add("embed")</script>
+<link rel="stylesheet" href="./portrait.css">
+<script type="module" src="./viewer.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8Z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
+<symbol id="i-split" viewBox="0 0 24 24"><path d="M12 2v20M8 5H3v14h5m8-14h5v14h-5"/></symbol>
+<symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.8"/><path d="M15 15l6 6M10 7v6m-3-3h6"/></symbol>
+<symbol id="i-body" viewBox="0 0 24 24"><circle cx="12" cy="4" r="2.3"/><path d="M6 14 8 9q4-2 8 0l2 5m-8-3v4l-1 7m5-11v4l1 7m-5-7h4"/></symbol>
+<symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+<symbol id="i-turn" viewBox="0 0 24 24"><path d="M10 9c-5 .5-8 2.5-8 5s4 5 10 5 10-2 10-5c0-2-2-4-7-5m3-3-4 3 3 4"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+<symbol id="i-drag" viewBox="0 0 32 16"><path d="M1 8h30M7 2 1 8l6 6m18-12 6 6-6 6"/></symbol>
+<symbol id="i-light" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.8"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+<symbol id="i-reset" viewBox="0 0 24 24"><path d="M3.6 9a8.8 8.8 0 1 1 .8 8M3.6 4v5h5"/></symbol>
+<symbol id="i-fine" viewBox="0 0 24 24"><path d="m12 2 2.8 7.2L22 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8z"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><path d="M3 4h7q2 0 2 2v15q0-2-2-2H3zM21 4h-7q-2 0-2 2v15q0-2 2-2h7z"/></symbol>
+<symbol id="i-head" viewBox="0 0 24 24"><path d="M9 18v-3a7 7 0 1 1 9-7l2 4h-2v4h-4v3m-8 2h11"/></symbol>
+</defs></svg>
+<main id="room">
+ <canvas id="sky" aria-hidden="true"></canvas>
+ <canvas id="stage" tabindex="0" aria-label="乔澄实时 3D。拖动旋转，滚轮缩放，右键平移，按住 Alt 拖动灯光。方向键转动，空格暂停或开始环绕。" aria-describedby="hint"></canvas>
+ <div id="loading"><img src="./r134-10/cover.webp" alt="乔澄，银白色长发、黑色夹克的吉他手">
+  <div class="progress"><div><span id="status" role="status">正在准备实时 3D</span><output id="percent"></output></div><div id="track"><i></i></div><button id="retry" hidden>重新加载</button></div>
+ </div>
+ <div class="wash"></div>
+ <div id="divide" hidden><button aria-label="拖动材质对照分界线" id="grip"><svg viewBox="0 0 32 16"><use href="#i-drag"/></svg></button></div>
+ <header>
+  <a id="back" href="/#qiaocheng" aria-label="返回 ZY Parallax 精选项目"><svg><use href="#i-back"/></svg><b>ZY</b> PARALLAX</a>
+  <div class="edition"><i></i> REALTIME 3D &nbsp; / &nbsp; 01</div>
+  <div class="top">
+   <button id="hd" title="切换超采样抗锯齿，显卡负载更高" aria-pressed="false"><svg><use href="#i-fine"/></svg><span>超清</span></button>
+   <button id="notes" aria-haspopup="dialog">制作手记<svg><use href="#i-plus"/></svg></button>
+   <button id="full" aria-label="切换全屏" title="全屏"><svg><use href="#i-fit"/></svg></button>
+  </div>
+ </header>
+ <section class="identity" aria-label="角色">
+  <div class="lin"><i></i><span>QIAO CHENG</span></div>
+  <h1>乔澄</h1><p>岚津的吉他手</p>
+  <div class="by"><span>角色设计与建模</span><strong>杨梓睿 <em>/</em> Zane Yang</strong></div>
+ </section>
+ <nav class="looks" aria-label="外观">
+ <button data-mode="loose" aria-pressed="true"><span>散发</span><img src="./r134-10/loose.webp" alt=""></button>
+ <button data-mode="tied" aria-pressed="false"><span>扎发</span><img src="./r134-10/tied.webp" alt=""></button>
+ <button data-mode="clay" aria-pressed="false"><span>白模</span><img src="./r134-10/clay.webp" alt=""></button>
+ <button data-mode="wire" aria-pressed="false"><span>网格</span><img src="./r134-10/wire.webp" alt=""></button>
+ </nav>
+ <div id="hint"><span class="desk">拖动旋转　·　滚轮缩放　·　右键平移　·　Alt 拖动布光</span><span class="touch">单指旋转　·　双指缩放和平移</span></div>
+ <output id="toast" hidden></output>
+ <div class="dock">
+  <div class="actions">
+   <button id="turn" aria-pressed="false" title="自动环绕" aria-label="自动环绕"><svg><use href="#i-turn"/></svg><span>环绕</span></button>
+   <button id="home" title="复位视角与灯光" aria-label="复位视角与灯光"><svg><use href="#i-reset"/></svg><span>复位</span></button>
+  </div>
+  <div class="shots" aria-label="镜头预设">
+   <button data-shot="0" aria-pressed="true"><svg><use href="#i-head"/></svg>肖像</button><button data-shot="1" aria-pressed="false"><svg><use href="#i-zoom"/></svg>特写</button><button data-shot="2" aria-pressed="false"><svg><use href="#i-body"/></svg>全身</button>
+  </div>
+  <div class="actions end">
+   <button id="compare" aria-label="白模分屏对照" title="白模分屏对照" aria-pressed="false"><svg><use href="#i-split"/></svg><span>对照</span></button>
+   <button id="lights" aria-expanded="false" aria-controls="desk"><svg><use href="#i-light"/></svg><span>布光</span></button>
+  </div>
+ </div>
+ <section id="desk" hidden aria-label="实时布光">
+  <div class="title"><b>实时布光</b><button id="relight">重置</button><button id="hide" aria-label="收起布光"><svg><use href="#i-close"/></svg></button></div>
+  <div class="tones"><button data-tone="0" aria-pressed="true"><i></i>晨光</button><button data-tone="1" aria-pressed="false"><i></i>月光</button><button data-tone="2" aria-pressed="false"><i></i>暮色</button><button data-tone="3" aria-pressed="false"><i></i>影棚</button></div>
+  <div class="arrange">
+   <div id="orbit" title="拖动改变主光方向和高度" aria-hidden="true"><i></i><em></em></div>
+   <div class="sliders">
+   <label>方向<input type="range" id="az" min="-180" max="180" step="1"><output for="az"></output></label>
+<label>高度<input type="range" id="el" min="-75" max="90" step="1"><output for="el"></output></label>
+<label>亮度<input type="range" id="power" min="0" max="220" step="1"><output for="power"></output></label>
+<label>冷暖<input type="range" id="warm" min="-100" max="100" step="1"><output for="warm"></output></label>
+   </div>
+  </div>
+ </section>
+ <div id="mini"><button id="inlineLight" title="切换布光" aria-label="切换布光"><svg><use href="#i-light"/></svg></button><button id="inlineHome" title="复位" aria-label="复位"><svg><use href="#i-reset"/></svg></button></div>
+ <noscript>请启用 JavaScript 以加载 3D 展台。</noscript>
+</main>
+<dialog id="sheet" aria-labelledby="caption">
+ <div class="head"><span>ZANE YANG &nbsp; / &nbsp; MAKING OF</span><button id="close" aria-label="关闭制作手记" autofocus><svg><use href="#i-close"/></svg></button></div>
+ <article>
+  <div class="lin"><i></i>01 &nbsp; / &nbsp; UNITY CAPTURE</div>
+  <h2 id="caption">一次眨眼，牵动五层网格。</h2>
+  <p>乔澄在岚津靠弹吉他生活。我想让她停下来、不弹琴的时候，目光里也有戏。转到斜侧面，一个睫毛尖或是下眼睑的一小段折线，都能改变她的神情。</p>
+  <div class="eye"><video id="blink" playsinline muted loop preload="none" aria-label="乔澄的眼睑慢动作特写"></video><button id="blinkToggle" aria-label="暂停特写"><svg><use href="#i-pause"/></svg></button></div>
+  <div class="scrub"><span>睁眼</span><input id="closure" type="range" min="0" max="100" value="0" aria-label="手动控制眼睑闭合程度"><span>闭眼</span></div>
+  <p>拖动上面的滑杆，可以停在眨眼的任意阶段。我把脸部、眼睑、泪线、上睫毛和下睫毛联动起来，用弧线形态键控制闭合中段。眼球留在眼窝里，眼睑沿角膜合拢。</p>
+  <div class="lin"><i></i>02 &nbsp; / &nbsp; THE SCULPT</div>
+  <h2>换发型，也要认得出她。</h2>
+  <p>我用扎发的双向转面校准轮廓。把头发和皮肤材质拿掉，从耳后绕到鼻尖，检查眉骨、鼻根、下颌和颈部的衔接。你可以把两种状态叠在同一条视线上。</p>
+  <button class="test" id="compareNow">进入白模对照 <svg><use href="#i-split"/></svg></button>
+  <div class="facts"><span><b>55</b>骨骼</span><span><b>3</b>精度档位</span><span><b>2</b>发型</span></div>
+  <small>角色设计与建模　杨梓睿 · AI 辅助<br>展台以 R134.10 的静态展示网格实时渲染。网格视图隐藏发丝与睫毛。上方的眨眼片段录自 Unity 6。</small>
+ </article>
+</dialog>
+</body></html>

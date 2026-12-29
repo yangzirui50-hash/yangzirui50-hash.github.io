@@ -13,34 +13,50 @@ for (const file of files) {
   assert(!file.split('/').some(part => privateName.test(part)), 'Private file in release: ' + file)
 }
 import { createHash } from 'node:crypto'
-// Only approved captures belong in this case study.
+// Only the stripped static mesh and the approved presentation assets go to Pages.
 const characterPath = 'projects/qiaocheng/'
 const captures = {
-  "r134-10/blink.mp4": "28187cb6a0175fcda7d41de3bea337a9063fc827909ab369797f99a6fa95b4df",
-  "r134-10/body-clay.mp4": "0a3f797f5fe3d9b3fd3ddb483d3da40ce2b561adabd5d2d018f24ee47073df18",
-  "r134-10/body-loose.mp4": "8af37dad5b7fbca54ad93d4c4e9f038dcc80d6369ea2432f2324e19a87039f09",
-  "r134-10/body-tied.mp4": "6b25bbcb581d4fdf17481c298d571bc7a12352f3ff85a795616fce3ae61d5653",
-  "r134-10/body-wire.mp4": "47967f9e2faa68bc08ca4d73a567bb91248e7c9519e8eada396212844637a40a",
-  "r134-10/clay.mp4": "bc1114aa54022f162b315097dd2b4d940ddb9c028d1bf5129d86438a6d390c23",
-  "r134-10/clay.webp": "04a28cd65f5628832d14b2cb4e5755cc151b8a98b198b955b5c3f3d0b9862f29",
   "r134-10/cover.webp": "cd2ef2eea4e7ede1e23d6e3fa5cd3a6a36c6a01da82a7678565687994f8689c2",
-  "r134-10/dawn.webp": "2526da5c7282ccb811ff546e13e1cb6845c70fa7d7f1d27ba5109c490c49c2b6",
-  "r134-10/exhibit.mp4": "a3839628c2992186642e3df45569128e51bf9acba5792c40f83d326f34f18cf2",
-  "r134-10/loose.mp4": "3c3c9136bf678f0a7df65c9428f03e83274d074cad8b6562e68d26e7a1ecfb37",
   "r134-10/loose.webp": "e380476d5dcb21d5138bdffad5680e61a575dff68cc65a7be26121b9ef861778",
-  "r134-10/tied.mp4": "4762063147590f827a48d339157104eba3ef888005272b605e8969f936dd4f38",
   "r134-10/tied.webp": "aa4ab9facc1cba9c1d1e614aa70c1d72b6a28a390d9611827cfa91b12288ee84",
-  "r134-10/wire.mp4": "d6b87c3c2fa97d926a64788594ef640e5a32adc3ab52307dff7cac68d8fa723a",
-  "r134-10/wire.webp": "aebd722aa99525d6d64bceaa0357d1a9f0d1362f709df4459928976ff9509958"
+  "r134-10/clay.webp": "04a28cd65f5628832d14b2cb4e5755cc151b8a98b198b955b5c3f3d0b9862f29",
+  "r134-10/wire.webp": "aebd722aa99525d6d64bceaa0357d1a9f0d1362f709df4459928976ff9509958",
+  "r134-10/blink.mp4": "28187cb6a0175fcda7d41de3bea337a9063fc827909ab369797f99a6fa95b4df",
+  "r134-10/portrait.bin": "7eb5f7b190774649e50f249dbcb76eab02d8dc152848d4faa403b27519e04304",
+  "r134-10/dermis.webp": "9332a517d9a0d30249cca9029f3d06c95d46267ae95345471aa2f4faf47dc941",
+  "r134-10/complexion.webp": "ea0bab9864ce4b03a3e0efdd8c9b2d6dd10a87b2aa818531a1d50474fcd22001",
+  "r134-10/contact.webp": "ed22e815c9a7512237bfdd41d21783e3ed4a6d4d519bc5ecec4ddbeac3c4afdb",
+  "r134-10/auricle.webp": "5b3264863688752842ec799567d97100654599199876c7673f45fcf04b8bc3e0",
+  "r134-10/base.webp": "b135b32adfaadf4cd0f4550c009ed485eaee7d976cac6dd2716483b12f65b1aa",
+  "r134-10/iris.webp": "567fc964be3b08badca8de5f23025c01141a8922d36350e3888cc06c39ad4a1b",
+  "r134-10/crease.webp": "b7fe0a9a5dc82430d0ff36d7781b2352530ca58cc60c8eb81bc6c92a7186a68e",
+  "r134-10/fabric.webp": "a633a3bae3d5148592abd26fd3958f240b9ceb64102133b80f19a5874b4f53d2",
+  "r134-10/polish.webp": "41dec80cd2a2058c2c12ddc9a9959734da645f29c94d9823f419529e800e05a5",
+  "r134-10/silk.webp": "c5bfe29be2367fa4adc617aa922c1f1c26ed60823a7c3294d131e97693735353",
+  "r134-10/veil.webp": "249d9ef347fd0603cbb2000fce2dfa4c1654a6e7af40f53d5798cf7e9975d2c3",
+  "r134-10/wisp.webp": "298b29972ccc5ab9f393a3d7101f8d5bbb98f9ee19c5c5730778c711ccbaef3e",
+  "r134-10/crown.webp": "9a219198835b94927aa890ae6e66dfc09a91f60a647cd0c949771923c6679c67",
+  "r134-10/bun.webp": "9bf121379d72073733f71dcf697bd03a26f1f8e09828c79fc5bb6ef5ced5e798",
+  "r134-10/nape.webp": "612b668be78e38dd9e73a89e1919d2e70c340b80a17fafd7c89af23d2126e48d",
+  "r134-10/strand.webp": "e44ae3108005cca1b442c9ee3b0c4ac6efa5611485fe26fc1a904310fb9c941f",
+  "r134-10/split.webp": "e4263ebcb4f0cbb1793b1f45e0fddb4d0b29523f78582036042fa3c839355f81",
+  "r134-10/down.webp": "a9ae06ec38d7f1e366a8cca6cf5ae702702cdfcc98719703ba07a928f2509998"
 }
-const allowed = new Set(['r134-10', 'index.html', 'portrait.css', 'portrait.js', 'orbit.js', 'studio.js', ...Object.keys(captures)])
+const allowed = new Set(['r134-10','index.html', ...Object.keys(captures)])
+const viewer = read(characterPath + 'index.html').toString()
+for (const ext of ['js','css']) {
+  const part = viewer.match(new RegExp('(?:src|href)="[.]/(qiao-3d-[-a-zA-Z0-9_]+[.]' + ext + ')"'))?.[1]
+  assert(part && read(characterPath + part).length, 'Missing real-time character viewer ' + ext)
+  allowed.add(part)
+}
 for (const file of files) {
   if (file.startsWith(characterPath)) assert(allowed.has(file.slice(characterPath.length)), 'Unexpected character file: ' + file)
 }
 for (const file of allowed) assert(files.has(characterPath + file), 'Missing character file: ' + file)
 for (const [file, hash] of Object.entries(captures)) {
-  assert.equal(createHash('sha256').update(read(characterPath + file)).digest('hex'), hash, 'Unapproved capture: ' + file)
+  assert.equal(createHash('sha256').update(read(characterPath + file)).digest('hex'), hash, 'Unapproved character asset: ' + file)
 }
+assert.equal(gunzipSync(read(characterPath + 'r134-10/portrait.bin')).toString('ascii',0,4),'QCM2')
 const html = read('index.html').toString()
 const urls = new Set()
 const entry = html.match(/<script\b[^>]*\ssrc="\.?\/(assets\/index-[^"]+\.js)"/)?.[1]
