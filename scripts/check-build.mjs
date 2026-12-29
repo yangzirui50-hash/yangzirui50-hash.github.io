@@ -16,37 +16,24 @@ import { createHash } from 'node:crypto'
 // Only approved captures belong in this case study.
 const characterPath = 'projects/qiaocheng/'
 const captures = {
-  "r134-10/clay-0.webp": "0cb35afa23914ebf0657a284b328d62d3cd4ef3fad853617a92e5bee5434ab7a",
-  "r134-10/clay-1.webp": "78bea0fc55858c264d1562b520cbe7439d5a96d1623b0bef21c351e0481f1430",
-  "r134-10/clay-2.webp": "eedcf967fee28693773fd0ec2a9545b8db3bd454a7db711c1abcb6ee4114e030",
-  "r134-10/clay-3.webp": "9de68f3941b489f2aaf836cf428c205a089b232201cfca7fde72dce34bd2e80b",
-  "r134-10/clay-4.webp": "2fa3b2a60deaab4ad4fa6813d2de418ad134ef52c14389be3dc85a7d07c30525",
-  "r134-10/clay-5.webp": "3c426a29b7dbe33a82b275ca40a524842dd6d013d00cc1f7d12e9e823ee3adca",
-  "r134-10/clay-6.webp": "ef4b5c309a166adf0bb3852d77e28a09eb693cdc33422f1d50be5b0710247766",
-  "r134-10/clay-7.webp": "cc05c35906962f6904fa7901b235e98ea3075223b6d9fbe9bbe1007bb2abedda",
-  "r134-10/clay-8.webp": "b417f59ea13ca9247f7e8a77b9da8dc53c9b58a671c48300a900d9f877686a3e",
-  "r134-10/cover.webp": "10942887f40f698a8906bee7fac766d35c273ff229c6c309ec9801b1a5b71266",
-  "r134-10/loose-0.webp": "c9e84e6d3cef76ac3a6c19a87015f9bf83af51d82a2be7450bdd3bf85361e1f9",
-  "r134-10/loose-1.webp": "0b9b3d79c5650a535f1778a3b3bbaa53281006fcb5ed626926f00fea6ebd7e52",
-  "r134-10/loose-2.webp": "97cb1ee933ccbf7e63742ebd0ac8d2be719bf2eac9fe1b26cb9d4874dfa19844",
-  "r134-10/loose-3.webp": "86b741c702f108fd083ffb8d77c82a4453a14ca9ba49a5d8c25d37d77de36ed6",
-  "r134-10/loose-4.webp": "a246a51517ba260b49a14f2c819e47db16801736f0ec1e59788c92d89a8de255",
-  "r134-10/loose-5.webp": "7a63dd65814d86541a5ca8ec03e1f77b5d27cda3f08f491a3bbdef87e40624a2",
-  "r134-10/loose-6.webp": "9f1e848213fa5eced9c2853cf2b9e4835efa959a1806fcbebbdb8264786748cd",
-  "r134-10/loose-7.webp": "168f9c117025ff894e408a52cacf17958d808ea0673229c77a5887c56e44b3d3",
-  "r134-10/loose-8.webp": "1d8b35e7ff4bcc57d2aeb2ce5ce6f76bd53d422ac1c9bad31bd416ddd2d07fb4",
-  "r134-10/motion.mp4": "6169b7a955b8aa26d0e920e1d5a8b704d27bdce98ff8f30ac5bab0128c07e53a",
-  "r134-10/tied-0.webp": "dfee887c67bc30def20509ea0e9884bf7e75fa1843cadfd9c07ecd6ea366a880",
-  "r134-10/tied-1.webp": "b1eb099fd0d65d9681228521ad850ae31876cd4b551544e818cc31c980042a52",
-  "r134-10/tied-2.webp": "8518c16971a906fad44302321316f69965324bdbf7b50e9c54f5e0e8dcc8e21a",
-  "r134-10/tied-3.webp": "f695626ba4ac9fd57344053c1fbcc43fe06c96e78148459d324cc0a9050b4052",
-  "r134-10/tied-4.webp": "d8530e8656d9033aa9bc8854cc2db4566c79831d5772154fb582281f2cfb87ea",
-  "r134-10/tied-5.webp": "e748e4aa44946902171b6de1e6e155c1f1fd9e2e6a54c04cfc8898e435c4e532",
-  "r134-10/tied-6.webp": "d3ccb20ab88e3a9d63e1043921cc2e8d840b4604c64200031464c8d02e86293f",
-  "r134-10/tied-7.webp": "794a003dfaaa43ca1acf3a3b996871ff7988ff488c658e106ac3d2c415642dbe",
-  "r134-10/tied-8.webp": "53a1dde638f34d9a2cd865ea22438bca736e7f59470c7c84424d23ed272f4a5e"
+  "r134-10/blink.mp4": "28187cb6a0175fcda7d41de3bea337a9063fc827909ab369797f99a6fa95b4df",
+  "r134-10/body-clay.mp4": "0a3f797f5fe3d9b3fd3ddb483d3da40ce2b561adabd5d2d018f24ee47073df18",
+  "r134-10/body-loose.mp4": "8af37dad5b7fbca54ad93d4c4e9f038dcc80d6369ea2432f2324e19a87039f09",
+  "r134-10/body-tied.mp4": "6b25bbcb581d4fdf17481c298d571bc7a12352f3ff85a795616fce3ae61d5653",
+  "r134-10/body-wire.mp4": "47967f9e2faa68bc08ca4d73a567bb91248e7c9519e8eada396212844637a40a",
+  "r134-10/clay.mp4": "bc1114aa54022f162b315097dd2b4d940ddb9c028d1bf5129d86438a6d390c23",
+  "r134-10/clay.webp": "04a28cd65f5628832d14b2cb4e5755cc151b8a98b198b955b5c3f3d0b9862f29",
+  "r134-10/cover.webp": "cd2ef2eea4e7ede1e23d6e3fa5cd3a6a36c6a01da82a7678565687994f8689c2",
+  "r134-10/dawn.webp": "2526da5c7282ccb811ff546e13e1cb6845c70fa7d7f1d27ba5109c490c49c2b6",
+  "r134-10/exhibit.mp4": "a3839628c2992186642e3df45569128e51bf9acba5792c40f83d326f34f18cf2",
+  "r134-10/loose.mp4": "3c3c9136bf678f0a7df65c9428f03e83274d074cad8b6562e68d26e7a1ecfb37",
+  "r134-10/loose.webp": "e380476d5dcb21d5138bdffad5680e61a575dff68cc65a7be26121b9ef861778",
+  "r134-10/tied.mp4": "4762063147590f827a48d339157104eba3ef888005272b605e8969f936dd4f38",
+  "r134-10/tied.webp": "aa4ab9facc1cba9c1d1e614aa70c1d72b6a28a390d9611827cfa91b12288ee84",
+  "r134-10/wire.mp4": "d6b87c3c2fa97d926a64788594ef640e5a32adc3ab52307dff7cac68d8fa723a",
+  "r134-10/wire.webp": "aebd722aa99525d6d64bceaa0357d1a9f0d1362f709df4459928976ff9509958"
 }
-const allowed = new Set(['r134-10', 'index.html', 'portrait.css', 'portrait.js', ...Object.keys(captures)])
+const allowed = new Set(['r134-10', 'index.html', 'portrait.css', 'portrait.js', 'orbit.js', 'studio.js', ...Object.keys(captures)])
 for (const file of files) {
   if (file.startsWith(characterPath)) assert(allowed.has(file.slice(characterPath.length)), 'Unexpected character file: ' + file)
 }
