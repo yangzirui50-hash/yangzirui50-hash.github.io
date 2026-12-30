@@ -1,6 +1,8 @@
 // Lighting follows the scene's Three.js lights. Pigment and strand coordinates
 // live in the original mesh, so the two hairstyles use the very same face.
-const files = 'dermis complexion contact auricle base iris crease fabric polish silk veil wisp crown bun nape strand split down'.split(' ')
+const files = 'dermis complexion contact auricle base iris crease fabric polish silk veil wisp'.split(' ')
+const hairMips = { silk:'LooseLocks', veil:'LooseFlyaways', wisp:'LooseHairline' }
+const tiedMaps = { crown:'TiedCrown', bun:'TiedBun', nape:'TiedNape', down:'TiedHairline', strand:'TiedVeil', split:'TiedFlyaways' }
 const data = new Set(['complexion','contact','polish','crease','veil','wisp','split','down'])
 const aliases = {
   Lids:'Eyelids', CuffInset:'Inset', LooseClips:'Barrette', TiedClips:'Barrette',
@@ -15,8 +17,8 @@ export async function makeMaterials(T,baseUrl) {
   const root = new URL(String(baseUrl).replace(/\/?$/,'/'),document.baseURI)
   const maps = {}
   const loader = new T.TextureLoader()
-  await Promise.all(files.map(async key=>{
-    const tex = await loader.loadAsync(new URL(key+'.webp',root).href)
+  async function texture(key,first=false){
+    const tex = await loader.loadAsync(new URL(key+(first?'-first':'')+'.webp',root).href)
     if(!data.has(key))tex.colorSpace=T.SRGBColorSpace
     tex.anisotropy=key==='dermis'||key==='silk'||key==='fabric'?8:4
     if(key==='crease'){
@@ -24,8 +26,23 @@ export async function makeMaterials(T,baseUrl) {
       tex.minFilter=T.LinearFilter
       tex.anisotropy=1
     }
-    maps[key]=tex
+    return tex
+  }
+  await Promise.all(files.map(async key=>{
+    maps[key]=await texture(key,Object.hasOwn(hairMips,key))
   }))
+  // Keep a map bound for the same shader variant while a finer mip arrives.
+  async function install(group){
+    await Promise.all(Object.entries(group).map(async ([key,tag])=>{
+      if(maps[key]?.userData.full)return
+      const tex=await texture(key)
+      tex.userData.full=true
+      const old=maps[key]
+      maps[key]=collection[tag].map=tex
+      if(!old)collection[tag].needsUpdate=true
+      old?.dispose()
+    }))
+  }
   const uniforms = {
     styleMix:{value:1}, skinMap:{value:maps.dermis}, glossMap:{value:maps.complexion},
     contactMap:{value:maps.contact}, irisMap:{value:maps.iris}, foldMap:{value:maps.crease}
@@ -38,6 +55,7 @@ export async function makeMaterials(T,baseUrl) {
   function shade(name,options,paint,light='',flags={}){
     const material=phong(options)
     material.defines={...material.defines,...flags}
+    if(document.documentElement.classList.contains('embed'))material.defines.GALLERY_WINDOW=1
     material.customProgramCacheKey=()=> 'qc-gallery-2-'+name
     material.onBeforeCompile=shader=>{
       Object.assign(shader.uniforms,uniforms)
@@ -87,7 +105,7 @@ export async function makeMaterials(T,baseUrl) {
     const packed=data.has(key),loose=name.startsWith('Loose'),veil=name==='TiedVeil'
     const params={
       ...(packed||veil?glass:norm),depthWrite:!packed,vertexColors:loose,
-      map:maps[key],opacity:amount,shininess:14,specular:0x08080a,
+      map:maps[key]??null,opacity:amount,shininess:14,specular:0x08080a,
       alphaTest:key==='silk'?.36:veil?.013:0
     }
     const parts={}
@@ -98,6 +116,8 @@ export async function makeMaterials(T,baseUrl) {
   }
   for(const [key,mat] of Object.entries(collection))mat.name='Studio '+key
   return {
+    loadTied:()=>install(tiedMaps),
+    refine:()=>install(hairMips),
     get(part){
       const id=typeof part==='string'?part:part.userData?.material||part.name
       const key=id.replace(/^(M_)?QC_/,'')
@@ -174,6 +194,9 @@ const dermalLight=`
   float wrap=mix(.36,.79,smoothstep(.08,.36,response.r));
   outgoingLight=fill*1.083+sun*wrap+reflectedLight.directSpecular*(.28+1.22*response.b);
   outgoingLight+=(fill+sun*.22)*rim*(.095+.51*response.g);
+  #ifdef GALLERY_WINDOW
+    outgoingLight*=vec3(.996,1.058,1.033);
+  #endif
   outgoingLight=shoulder(outgoingLight*vec3(.992,1.038,1.047));
 `
 const lash=`
@@ -234,6 +257,11 @@ const eyeLight=`
       vec3 lens=reflect(-normalize(vViewPosition),normal);
       float lamp=pow(saturate(dot(lens,directionalLights[0].direction)),188.);
       outgoingLight+=directionalLights[0].color*lamp*.134*margin;
+      #ifdef GALLERY_WINDOW
+        // Broad catchlight from the upper half of the same window.
+        vec3 source=normalize(directionalLights[0].direction+vec3(0.,.21,.44));
+        outgoingLight+=directionalLights[0].color*pow(saturate(dot(lens,source)),91.)*.07*margin;
+      #endif
     #endif
   #endif
   outgoingLight=shoulder(outgoingLight);
@@ -318,5 +346,16 @@ const hairLight=`
   outgoingLight=reflectedLight.indirectDiffuse*1.22+reflectedLight.directDiffuse*.462;
   outgoingLight+=reflectedLight.indirectDiffuse*halo*.092;
   outgoingLight+=reflectedLight.directDiffuse*highlight;
+  #if defined(GALLERY_WINDOW) && NUM_DIR_LIGHTS >= 2
+    // Pick up the large softbox along the strand and the opposing bounce
+    // at grazing angles. Backlit wisps keep their authored transmission.
+    vec3 keyDir=directionalLights[0].direction;
+    vec3 edgeDir=directionalLights[1].direction;
+    float lit=smoothstep(-.18,.85,dot(normal,keyDir));
+    float backlit=smoothstep(-.19,.77,dot(normal,edgeDir));
+    vec3 spec=directionalLights[0].color*lit*(.026+.20*highlight+.135*halo);
+    spec+=directionalLights[1].color*backlit*(.035+.23*halo);
+    outgoingLight+=spec*mix(vec3(.42),sqrt(max(diffuseColor.rgb,vec3(.0))),.75);
+  #endif
   outgoingLight=shoulder(outgoingLight*vec3(1.022,1.058,1.073));
 `

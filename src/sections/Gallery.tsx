@@ -39,12 +39,13 @@ export default function Gallery() {
   const [printSplit, setPrintSplit] = useState(print?.split ?? 50)
   const nextImages = useMemo(() => {
     const next = items[(items.findIndex(item => item.id === id) + 1) % items.length].id
+    if (id === 'qiaocheng' && !automatic) return
     if (next === 'fold') {
       const i = angle === 'front' ? 0 : 1
       return [phaseViews('ion', model)[i].src, phaseViews('solar', model)[i].src]
     }
     if (next === 'mtg' && printView === 0) return editions.map(edition => edition.image)
-  }, [id, items, angle, model, printView])
+  }, [id, items, angle, model, printView, automatic])
 
   useEffect(() => {
     const follow = () => {

@@ -10,7 +10,8 @@
 <meta property="og:image" content="https://yangzirui50-hash.github.io/projects/qiaocheng/r134-10/cover.webp">
 <title>乔澄 · Qiao Cheng — ZY Parallax</title>
 <link rel="icon" href="./r134-10/tied.webp">
-<link rel="preload" href="./r134-10/cover.webp" as="image">
+<link rel="preload" href="./r134-10/portrait-core.bin" as="fetch" crossorigin>
+<link rel="preload" href="./r134-10/silk-first.webp" as="image" crossorigin>
 <script>if(new URLSearchParams(location.search).has("embed"))document.documentElement.classList.add("embed")</script>
 <link rel="stylesheet" href="./portrait.css">
 <script type="module" src="./viewer.js"></script>
@@ -39,7 +40,8 @@
  <canvas id="sky" aria-hidden="true"></canvas>
  <div id="ground" aria-hidden="true"></div>
  <canvas id="stage" tabindex="0" aria-label="乔澄实时 3D。拖动旋转，滚轮缩放，右键平移，按住 Alt 拖动灯光。方向键转动，空格暂停或开始环绕。" aria-describedby="hint"></canvas>
- <div id="loading"><img src="./r134-10/cover.webp" alt="乔澄，银白色长发、黑色夹克的吉他手">
+ <div id="loading"><img id="cover" alt="乔澄，银白色长发、黑色夹克的吉他手">
+  <script>if(!document.documentElement.classList.contains('embed'))document.getElementById('cover').src='./r134-10/cover.webp'</script>
   <div class="progress"><div><span id="status" role="status">正在准备实时 3D</span><output id="percent"></output></div><div id="track"><i></i></div><button id="retry" hidden>重新加载</button></div>
  </div>
 

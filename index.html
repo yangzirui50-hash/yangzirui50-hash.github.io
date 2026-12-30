@@ -38,6 +38,11 @@
           document.querySelector('meta[name="theme-color"]').content = '#100b0b';
         }
       } catch { /* Start in ion when storage is unavailable. */ }
+      if (/^#(gallery-)?qiaocheng$/.test(location.hash)) {
+        const art = new Image();
+        art.fetchPriority = 'high';
+        art.src = '/projects/qiaocheng/r134-10/gallery-' + document.documentElement.dataset.palette + '.webp';
+      }
       if (['', '#top', '#iris-loop', '#phase-form'].includes(location.hash)) {
         const poster = document.createElement('link');
         poster.rel = 'preload';
@@ -56,8 +61,7 @@
             matchMedia('(prefers-reduced-motion: no-preference)').matches &&
             !matchMedia('(prefers-reduced-data: reduce)').matches &&
             !net?.saveData && (!net?.effectiveType || net.effectiveType === '4g');
-        // Fetch the controls, worker code and selected light before images
-        // farther down the page. The real viewer still owns GPU startup.
+        // Warm the controls before the GPU starts.
         function warmWorker(url, name, key) {
           try {
             const worker = new Worker(url, { type:'module', name });
@@ -94,12 +98,9 @@
             document.head.appendChild(light);
           }
         }
-        // Only a direct visit to this sculpture needs its geometry now.
-        // Hand the live response to the viewer so the tail can keep streaming.
+        // Stream only the sculpture requested by this link.
         if (!iris && phaseSrc && animated && window.DecompressionStream) {
           const request = new AbortController();
-          // Let the poster, controls and worker reach the network queue first.
-          // The viewer can claim this promise even before the fetch starts.
           const response = new Promise(resolve => setTimeout(() => {
             resolve(fetch(phaseSrc, {signal:request.signal, priority:'low'}));
           }, 80));
@@ -114,8 +115,7 @@
         if (flowSrc && animated && window.Worker && window.OffscreenCanvas && window.ImageBitmapRenderingContext) {
           const worker = warmWorker(flowSrc, 'Vector Bloom', 'zyFlowPreview');
           if (worker) {
-            // A slow worker can arrive after the visitor opens a dialog.
-            // Only queue gradients once it is listening and the art is exposed.
+            // Wait for the wake-up message before sending gradients.
             worker.connected = new Promise(resolve => {
               worker.unblock = resolve;
               worker.onmessage = () => resolve();

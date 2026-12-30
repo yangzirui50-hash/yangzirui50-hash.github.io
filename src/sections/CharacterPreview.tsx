@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowUpRight, LoaderCircle, Rotate3D } from 'lucide-react'
+import { usePalette } from '../hooks/usePalette'
 import { previewBudget } from '../lib/previewBudget'
 import './CharacterPreview.css'
 
@@ -8,6 +9,8 @@ const showroom = '/projects/qiaocheng/' + (import.meta.env.DEV ? 'index.html' : 
 type Mode = 'cover' | 'loading' | 'ready' | 'failed'
 
 export default function CharacterPreview({ passive }: { passive: boolean }) {
+  const { palette } = usePalette()
+  const stage = useRef<HTMLDivElement>(null)
   const viewer = useRef<HTMLIFrameElement>(null)
   // A carousel pass only shows the transparent still. Deliberate navigation
   // opens the interactive exhibit unless data saving is enabled.
@@ -19,11 +22,22 @@ export default function CharacterPreview({ passive }: { passive: boolean }) {
   const ready = mode === 'ready'
 
   useLayoutEffect(() => {
+    if (ready) viewer.current?.contentWindow?.postMessage({ type:'qiao:theme', palette }, location.origin)
+  }, [palette, ready])
+
+  useLayoutEffect(() => {
     if (!mounted) return
+    const wall=stage.current
     let timeout = window.setTimeout(() => setMode('failed'), 45000)
     function receive(event: MessageEvent) {
       if (event.origin !== location.origin || event.source !== viewer.current?.contentWindow) return
-      if (event.data === 'qiao:ready') {
+      if (event.data?.type === 'qiao:window' && wall) {
+        const { x, y, tone } = event.data
+        wall.style.setProperty('--key-x', x + '%')
+        wall.style.setProperty('--key-y', y + '%')
+        wall.style.setProperty('--light-angle', (90 + (50 - x) * .85) + 'deg')
+        wall.dataset.tone = String(tone)
+      } else if (event.data === 'qiao:ready') {
         clearTimeout(timeout)
         setMode('ready')
       } else if (event.data === 'qiao:error') setMode('failed')
@@ -36,6 +50,8 @@ export default function CharacterPreview({ passive }: { passive: boolean }) {
     window.addEventListener('message', receive)
     return () => {
       clearTimeout(timeout)
+      wall?.removeAttribute('style')
+      wall?.removeAttribute('data-tone')
       window.removeEventListener('message', receive)
     }
   }, [mounted])
@@ -46,9 +62,10 @@ export default function CharacterPreview({ passive }: { passive: boolean }) {
   }
 
   return <figure className="exhibition-work character-work" aria-label="乔澄，实时三维肖像">
-    <div className="exhibition-surface character-stage" data-mode={mode}>
+    <div ref={stage} className="exhibition-surface character-stage" data-mode={mode}>
       <div className="character-field">
-        <img className="character-poster" src="/projects/qiaocheng/r134-10/gallery.webp"
+        <img className="character-poster" fetchPriority={passive ? 'auto' : 'high'}
+          src={'/projects/qiaocheng/r134-10/gallery-' + palette + '.webp'}
           alt="身穿黑色夹克的乔澄微微侧过脸，银白长发垂落在肩头。" aria-hidden={ready} draggable="false" />
         {mounted && <iframe ref={viewer} title="乔澄 3D，可旋转、缩放、切换发型与灯光"
           src={showroom + '?embed=1'} inert={!ready} onError={() => setMode('failed')} />}

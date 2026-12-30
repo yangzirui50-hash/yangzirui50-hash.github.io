@@ -106,7 +106,8 @@ input[type=range]::-moz-range-thumb{width:11px;height:11px;border-radius:100%;bo
 body:not(.ready) :is(.dock,.looks,#hd){visibility:hidden}
 body:not(.ready) #stage{pointer-events:none}
 html.embed{--bt:0px;--top:0px;--paper:transparent}
-.embed #room>:not(#stage,#mini,#ground,.looks){display:none}
+.embed #room>:not(#stage,#mini,#ground,.looks,#toast){display:none}
+.embed #toast{bottom:68px;top:auto;max-width:94%;white-space:normal}
 .embed #mini{display:flex;position:absolute;bottom:12px;right:14px;gap:8px}
 #mini button{background:#faf9f5e0;backdrop-filter:blur(12px);border-radius:50%;width:43px;border:1px solid #171e1714}
 dialog{position:fixed;inset:0 0 0 auto;margin:0;width:min(545px,100%);height:100dvh;max-height:100dvh;max-width:100%;color:var(--ink);padding:0;background:var(--paper);border:0;overscroll-behavior:contain}
@@ -235,3 +236,7 @@ body.ready:not(.operated) #hint{animation:cue 6s ease both}
  .embed #mini{right:12px;bottom:12px}
  .embed #mini button{box-shadow:0 1px 6px #39345218}
 }
+
+.looks button[aria-busy=true] span{opacity:.7}
+.looks button[aria-busy=true]{cursor:progress}
+.embed .looks button span{background:none}

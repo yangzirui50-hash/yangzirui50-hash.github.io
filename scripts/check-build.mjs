@@ -16,14 +16,20 @@ import { createHash } from 'node:crypto'
 // Only the stripped static mesh and the approved presentation assets go to Pages.
 const characterPath = 'projects/qiaocheng/'
 const captures = {
-  "r134-10/gallery.webp": "febc1d6e1c596a991d0a274b2c4a070cfd9ab158d4d8036117490b5adc157d28",
+  "r134-10/gallery-ion.webp": "47dd675ac080da842da54323d3596ef3e1d29ff75a53f1a3c929ddef34279325",
+  "r134-10/gallery-solar.webp": "e1e41367949bacf76dd0d21c75a197f24004cf304f7ed203f296e9f9612e500b",
+  "r134-10/silk-first.webp": "19a7a1a6b2a7bab4dfe8ef28f2557b78d2370b70fa49bd292d5a9527411d4bc2",
+  "r134-10/veil-first.webp": "c66da70dfd3cdcb8745453086825491c1661f3851818ecb3d2443a620e71816a",
+  "r134-10/wisp-first.webp": "2c9d1fece289027af8e09dacf6ce9e0d8a41ca604f20488d14faaf978356868d",
   "r134-10/cover.webp": "03c494383f9ea5bbeb171009de931e0cef2c98af920cb5ad6e63f7fff834a178",
   "r134-10/loose.webp": "ccd36062589991de0af4ac05e5285bb94e86c6a4f41e65eeaa804c78065a4b77",
   "r134-10/tied.webp": "b8253adf59e7bc0fe2776162cdf87b7b02b09863093318a392f9c684bb8b9a76",
   "r134-10/clay.webp": "620260534497492d9c243b6fc2ef1f574aa099642fa6ba245bd87a7cab21e019",
   "r134-10/wire.webp": "e0eccd00a5d424c3f91b72271d326fc458c3947eb525f3cf94c7ece1afa92d0e",
   "r134-10/blink.mp4": "28187cb6a0175fcda7d41de3bea337a9063fc827909ab369797f99a6fa95b4df",
-  "r134-10/portrait.bin": "7eb5f7b190774649e50f249dbcb76eab02d8dc152848d4faa403b27519e04304",
+  "r134-10/portrait-core.bin": "3368446c0dca2761027e9a9cafb6a13923c1e83dbf34b5ee4483de244642e865",
+  "r134-10/portrait-detail.bin": "16a0280dac0f1af2cc16c9225e8f6b5e1670eca5f9789444773b55411879cff5",
+  "r134-10/portrait-tied.bin": "e1ad5b8830c7f1e9896eb1ed075098b48765c4fdf53ae26e2e837aba04115bcd",
   "r134-10/dermis.webp": "9332a517d9a0d30249cca9029f3d06c95d46267ae95345471aa2f4faf47dc941",
   "r134-10/complexion.webp": "ea0bab9864ce4b03a3e0efdd8c9b2d6dd10a87b2aa818531a1d50474fcd22001",
   "r134-10/contact.webp": "ed22e815c9a7512237bfdd41d21783e3ed4a6d4d519bc5ecec4ddbeac3c4afdb",
@@ -57,7 +63,13 @@ for (const file of allowed) assert(files.has(characterPath + file), 'Missing cha
 for (const [file, hash] of Object.entries(captures)) {
   assert.equal(createHash('sha256').update(read(characterPath + file)).digest('hex'), hash, 'Unapproved character asset: ' + file)
 }
-assert.equal(gunzipSync(read(characterPath + 'r134-10/portrait.bin')).toString('ascii',0,4),'QCM2')
+for (const stage of ['core', 'detail', 'tied']) {
+  const bytes = gunzipSync(read(characterPath + 'r134-10/portrait-' + stage + '.bin'))
+  assert.equal(bytes.toString('ascii', 0, 4), 'QCM3')
+  const manifest = JSON.parse(bytes.toString('utf8', 4, bytes.indexOf(10)))
+  assert.equal(manifest.stage, stage)
+  assert.equal(manifest.entries.length, stage === 'tied' ? 7 : 21)
+}
 const html = read('index.html').toString()
 const urls = new Set()
 const entry = html.match(/<script\b[^>]*\ssrc="\.?\/(assets\/index-[^"]+\.js)"/)?.[1]

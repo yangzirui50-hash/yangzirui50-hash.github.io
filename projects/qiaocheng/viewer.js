@@ -1,10 +1,21 @@
 import * as T from 'three'
-import { loadPortrait } from './mesh.js'
+import { loadPortrait, refinePortrait } from './mesh.js'
 import { makeMaterials } from './materials.js'
 import { paintStudio } from './studio.js'
 
 const $=id=>document.getElementById(id)
 const embed=document.documentElement.classList.contains('embed')
+let solar=false
+if(embed){
+ // The first frame takes its light from the surrounding gallery. A palette
+ // change relights this same scene, keeping the visitor's camera and pose.
+ solar=window.frameElement?.ownerDocument.documentElement.dataset.palette==='solar'
+ window.addEventListener('message',e=>{
+   if(e.origin!==location.origin||e.source!==parent||e.data?.type!=='qiao:theme')return
+   solar=e.data.palette==='solar'
+   setLight()
+ })
+}
 const canvas=$('stage'), sheet=$('sheet'), eye=$('blink')
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x))
@@ -21,6 +32,8 @@ const tones=[
  {az:-53,el:16,power:126,warm:56,fill:1.62,rim:1.95,ambient:0xfff9ee,edge:0xffe1b9},
  {az:12,el:37,power:90,warm:0,fill:2.24,rim:1.26,ambient:0xffffff,edge:0xfffffe}
 ]
+// A large, high window and a reflected strip of light from the far wall.
+const windowLight={az:-39,el:29,power:134,warm:12,fill:1.73,rim:2.28,ambient:0xfff8f2,edge:0xe4eaff}
 const opts=['az','el','power','warm']
 const startView={...shots[0],yaw:24,pitch:1.4}
 const now={...startView},goal={...startView}
@@ -29,25 +42,29 @@ const modes=[...document.querySelectorAll('[data-mode]')]
 const lenses=[...document.querySelectorAll('[data-shot]')]
 const lamps=[...document.querySelectorAll('[data-tone]')]
 const pressed=(el,on)=>el.setAttribute('aria-pressed',on)
-let camera,renderer,scene,model,materials
-let light={...tones[0]},tone=0,look='loose',compare=false,split=.55
+const base='./r134-10/'
+let camera,renderer,scene,model,materials,white,wire,tiedRequest
+let selection=0
+let light={...(embed?windowLight:tones[0])},tone=0,look='loose',compare=false,split=.55
 let ultra=false,auto=false,visible=true,ready=false,lastFrame=0,queued=false,bgDirty=true,shot=0
 let width,height,offsetX,offsetY,spanFactor,toastTimer,busy=false,settle,coarse=false
 const key=new T.DirectionalLight(),sky=new T.HemisphereLight(),rim=new T.DirectionalLight(),bounce=new T.DirectionalLight()
-function toast(text){
- if(embed)return
+function toast(text,important=false){
+ if(embed&&!important)return
  $('toast').textContent=text
  $('toast').hidden=false
  clearTimeout(toastTimer)
  toastTimer=setTimeout(()=>$('toast').hidden=true,1850)
 }
 function hintOff(){document.body.classList.add("operated");$("toast").hidden=true}
+let lastPercent=-1
 function progress(n,text){
  n=clamp(Math.round(n),0,100)
  if(text)$('status').textContent=text
  $('track').firstElementChild.style.width=n+'%'
  $('percent').textContent=n+'%'
- notify({type:'qiao:progress',percent:n})
+ if(n!==lastPercent)notify({type:'qiao:progress',percent:n})
+ lastPercent=n
 }
 function fail(reason){
  ready=false
@@ -109,19 +126,26 @@ function groundShadow(){
  ground.style.cssText='opacity:'+alpha+';left:'+(sole.x+1)*width/2+'px;top:'+(canvas.offsetTop+(1-sole.y)*height/2)+'px;width:'+size*.78+'px;height:'+size*.082+'px'
 }
 function illuminate(){
- const warm=new T.Color(light.warm>0?0xff9960:0x82baff)
- key.color.set(0xffffff).lerp(warm,Math.abs(light.warm)*.01)
+ const warmth=clamp(light.warm+(embed&&solar?21:0),-100,100)
+ const warm=new T.Color(warmth>0?0xff9960:0x82baff)
+ key.color.set(0xffffff).lerp(warm,Math.abs(warmth)*.01)
  key.intensity=1.85*light.power*.01
  const a=rad(light.az),e=rad(light.el)
  key.position.set(Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e)).applyQuaternion(camera.quaternion)
+ if(embed)key.position.add(key.target.position)
  sky.intensity=light.fill
  sky.color.set(light.ambient)
  sky.groundColor.set(0xe6dcd4).lerp(sky.color,.025)
- rim.color.set(light.edge)
+ if(embed){
+   sky.color.lerp(new T.Color(solar?0xfff4e2:0xd9e2ff),solar?.70:.24)
+   sky.groundColor.set(solar?0xe4cbc0:0xe4dae2)
+ }
+ rim.color.set(embed&&solar?0xffdfb5:light.edge)
  rim.intensity=light.rim
- rim.position.set(light.az>0?-.86:.86,.65,-.95).applyQuaternion(camera.quaternion)
- bounce.color.set(0xf0f4ff);bounce.intensity=.50
- bounce.position.set(light.az>0?-.94:.94,.18,.23).applyQuaternion(camera.quaternion)
+ const side=embed?-Math.tanh(Math.sin(a)*3):light.az>0?-1:1
+ rim.position.set(.86*side,.65,-.95).applyQuaternion(camera.quaternion)
+ bounce.color.set(!embed?0xf0f4ff:solar?0xffe4d1:0xdedfff);bounce.intensity=embed?.61:.50
+ bounce.position.set(.94*side,.18,.23).applyQuaternion(camera.quaternion)
  materials.update({look:look==='tied'?'tied':'loose',azimuth:light.az,altitude:light.el})
 }
 
@@ -218,6 +242,7 @@ function rotate(on){
  requestFrame()
 }
 function reset(){
+ selection++
  rotate(false);chooseTone(0)
  compare=false;look='loose';split=offsetX
  goal.yaw+=wrap(startView.yaw-goal.yaw)
@@ -242,6 +267,13 @@ function setLight(){
  const a=rad(light.az),e=rad(light.el)
  const u=50+50*Math.sin(a)*Math.cos(e),v=50-50*Math.sin(e)
  const col=new T.Color(0xffffff).lerp(new T.Color(light.warm>0?0xff9960:0x82baff),Math.abs(light.warm)*.01)
+ if(embed){
+   // A broad shadow follows the silhouette on the wall opposite the key.
+   canvas.style.filter='drop-shadow('+(50-u)*.46+'vh '+(50-v)*.34+'vh 14vh '+(solar?'#66422e32':'#352a5532')+')'
+   notify({type:'qiao:window',x:u,y:v,tone})
+   bgDirty=true;requestFrame()
+   return
+ }
  const disk=$('orbit')
  disk.firstElementChild.style.background='radial-gradient(circle at '+u+'% '+v+'%,#'+col.getHexString()+' 0%,#'+col.getHexString()+'b3 34%,#aeaa9e 62%,#645f53 87%)'
  disk.firstElementChild.style.filter='brightness('+(.22+light.power*.008*(Math.cos(a)>0?1:.43))+')'
@@ -249,7 +281,7 @@ function setLight(){
  bgDirty=true;requestFrame()
 }
 function chooseTone(n){
- tone=n;light={...tones[n]}
+ tone=n;light={...(embed&&n===0?windowLight:tones[n])}
  lamps.forEach((b,i)=>pressed(b,i===tone))
  setLight()
 }
@@ -286,7 +318,52 @@ $('hd').onclick=()=>{
  ultra=!ultra;coarse=false;pressed($('hd'),ultra);hintOff();requestFrame()
  requestAnimationFrame(()=>toast((ultra?'超清采样':'屏幕分辨率')+'　'+canvas.width+' × '+canvas.height))
 }
-modes.forEach(b=>b.onclick=()=>{look=b.dataset.mode;hintOff();panel(false);updateInterface()})
+// Loading the second hairstyle must not displace a later choice or camera reset.
+function bindParts(group){
+ const temp=group.children[0].material
+ for(const mesh of group.children){
+  const d=mesh.userData
+  d.original=mesh.material=materials.get(mesh)
+  d.sculpt=d.look==='common'&&!/Lash|Waterline|Brows/.test(mesh.name)
+  d.white=white;d.wireBase=wire;d.surface=mesh.geometry
+  mesh.castShadow=embed&&!mesh.material.transparent&&!/Eyes|Sclera|Lids|Waterline/.test(mesh.name)
+  mesh.receiveShadow=embed
+ }
+ temp.dispose()
+}
+async function attachTied(){
+ const button=document.querySelector('[data-mode="tied"]')
+ const label=button.querySelector('span')
+ button.setAttribute('aria-busy','true')
+ label.textContent='载入中'
+ try{
+   const [group]=await Promise.all([loadPortrait(base+'portrait-tied.bin'),materials.loadTied()])
+   bindParts(group)
+   model.add(...group.children)
+ }finally{
+   button.removeAttribute('aria-busy')
+   label.textContent='扎发'
+ }
+}
+async function selectLook(mode,study=false){
+ const id=++selection
+ if(mode==='tied'){
+  try{
+   tiedRequest??=attachTied().catch(error=>{tiedRequest=null;throw error})
+   await tiedRequest
+  }catch{
+   if(id===selection)toast('扎发未载入，点按扎发重试',true)
+   return
+  }
+ }
+ if(id!==selection)return
+ look=mode
+ hintOff();panel(false)
+ if(study){
+   rotate(false);compare=true;split=.5;goal.yaw+=wrap(-36-goal.yaw);goal.pitch=1;cameraShot(1)
+ }else updateInterface()
+}
+modes.forEach(b=>b.onclick=()=>selectLook(b.dataset.mode))
 lenses.forEach((b,i)=>b.onclick=()=>{hintOff();panel(false);cameraShot(i)})
 $('compare').onclick=()=>{compare=!compare;split=centerX();hintOff();panel(false);updateInterface()}
 
@@ -399,7 +476,7 @@ $('notes').onclick=()=>{
 $('close').onclick=()=>sheet.close()
 sheet.addEventListener('click',e=>{if(e.target===sheet&&(e.clientX<sheet.getBoundingClientRect().left||e.clientX>sheet.getBoundingClientRect().right))sheet.close()})
 sheet.onclose=()=>{eye.pause();requestFrame()}
-$('compareNow').onclick=()=>{rotate(false);look='tied';compare=true;split=.5;goal.yaw+=wrap(-36-goal.yaw);goal.pitch=1;cameraShot(1);sheet.close()}
+$('compareNow').onclick=()=>{sheet.close();selectLook('tied',true)}
 eye.addEventListener('loadedmetadata',()=>{
  if(reduce&&eye.paused){eye.currentTime=1.20;icon($('blinkToggle'),'play');$('blinkToggle').setAttribute('aria-label','播放特写')}
 })
@@ -423,6 +500,28 @@ document.addEventListener('visibilitychange',()=>{
 })
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('图形上下文中断，请重新加载。')})
 canvas.addEventListener('webglcontextrestored',()=>location.reload())
+// The first pass already has every strand. Restore exact positions and normals
+// on the same buffers, without losing a gesture, view, light or a split comparison.
+async function finishGeometry(){
+ await refinePortrait(model,base+'portrait-detail.bin')
+ for(const {userData:d} of model.children){
+   if(d.lines){d.lines.dispose();d.lines=null}
+ }
+ requestFrame()
+}
+async function finishPortrait(attempt=0){
+ const done=await Promise.allSettled([finishGeometry(),materials.refine()])
+ requestFrame()
+ if(done.every(result=>result.status==='fulfilled')){
+   document.body.dataset.detail='full'
+   notify('qiao:detail')
+ }else if(!attempt){
+   setTimeout(()=>finishPortrait(1),2500)
+ }else{
+   toast('当前为轻量预览，网络恢复后将重试',true)
+   window.addEventListener('online',()=>finishPortrait(),{once:true})
+ }
+}
 async function setup(){
  if(!window.WebGL2RenderingContext)return fail('请使用支持 WebGL 2 的浏览器。')
  progress(2,'正在读取网格')
@@ -434,24 +533,30 @@ async function setup(){
  camera=new T.PerspectiveCamera(19,width/height,.003,30)
  scene=new T.Scene()
  scene.add(sky,key,rim,bounce)
+ if(embed){
+  // Frame the head, shoulders and collar in light space. Keep stray, translucent
+  // strands out of depth writes so a fine wisp cannot draw an opaque shadow.
+  key.target.position.set(0,1.5,.02)
+  scene.add(key.target)
+  key.castShadow=true
+  renderer.shadowMap.enabled=true
+  renderer.shadowMap.type=T.PCFSoftShadowMap
+  key.shadow.mapSize.set(1024,1024)
+  Object.assign(key.shadow.camera,{left:-.355,right:.355,top:.355,bottom:-.355,near:.3,far:1.7})
+  key.shadow.camera.updateProjectionMatrix()
+  key.shadow.bias=-.00019
+  key.shadow.normalBias=.00072
+  key.shadow.intensity=.30
+ }
  let textureDone=false,fraction=0
  const report=()=>progress(3+fraction*64+(textureDone?24:0),fraction<1?'正在读取网格':'正在准备材质')
- const base='./r134-10/'
  ;[model,materials]=await Promise.all([
-  loadPortrait(T,base+'portrait.bin',(used,total)=>{fraction=Math.min(1,used/total);report()}),
+  loadPortrait(base+'portrait-core.bin',(used,total)=>{fraction=Math.min(1,used/total);report()}),
   makeMaterials(T,base).then(value=>{textureDone=true;report();return value})
  ])
- const temp=model.children[0].material
- const white=new T.MeshStandardMaterial({color:0xb7b7b3,roughness:.58,side:T.DoubleSide})
- const wire=gridMaterial()
- for(const mesh of model.children){
-  const d=mesh.userData
-  d.original=mesh.material=materials.get(mesh)
-  d.sculpt=d.look==='common'&&!/Lash|Waterline|Brows/.test(mesh.name)
-  d.white=white;d.wireBase=wire
-  d.surface=mesh.geometry
- }
- temp.dispose()
+ white=new T.MeshStandardMaterial({color:0xb7b7b3,roughness:.58,side:T.DoubleSide})
+ wire=gridMaterial()
+ bindParts(model)
  scene.add(model)
  chooseTone(0);resize()
  progress(94,'正在准备灯光')
@@ -462,6 +567,7 @@ async function setup(){
  document.body.classList.add('ready')
  notify('qiao:ready')
  requestFrame()
+ requestAnimationFrame(()=>finishPortrait())
 }
 setup().catch(error=>{
  console.error(error)
