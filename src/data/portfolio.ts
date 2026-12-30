@@ -16,7 +16,6 @@ export type Project = {
   links: ProjectLink[]
   preview?: {
     src: string
-    exhibit?: string
     alt: string
     width: number
     height: number
@@ -123,22 +122,6 @@ export const projects: Project[] = [
       problem: '图片里占比最大的颜色，适合用在文字上吗？',
       outcome: '按明度和彩度为背景、文字和强调色推荐配色。可以手动换色，检查文字与背景的对比度。',
       verification: '以离子紫光场为例，最深的色组约占 54.4%。手动补色后，原图占比保持不变，可导出 CSS 变量、JSON 或 PNG。',
-    },
-  },
-  {
-    id: 'qiaocheng',
-    title: 'Qiao Cheng',
-    chineseTitle: '乔澄 · 游戏角色',
-    description: '一曲终了，岚津的吉他手抬起眼。',
-    status: '开发中',
-    visual: 'product',
-    tags: ['Unity 6', '3D', '角色设计', '面部建模', '游戏角色', '实时渲染', 'WebGL'],
-    links: [],
-    preview: {
-      src: '/projects/qiaocheng/r134-10/cover.webp', width: 1600, height: 900,
-      exhibit: '/projects/qiaocheng/?embed=1',
-      alt: '银白长发的乔澄微微侧过脸，穿着黑色夹克。',
-      link: { label: '进入展厅', href: '/projects/qiaocheng/' },
     },
   },
   {

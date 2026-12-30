@@ -105,8 +105,8 @@ input[type=range]::-moz-range-thumb{width:11px;height:11px;border-radius:100%;bo
 .progress>div{display:flex;justify-content:space-between;align-items:center;gap:10px}#track{margin-top:11px;background:#736f6136;height:2px}#track i{display:block;height:2px;width:1%;background:var(--ink);transition:width .3s}
 body:not(.ready) :is(.dock,.looks,#hd){visibility:hidden}
 body:not(.ready) #stage{pointer-events:none}
-html.embed{--bt:0px;--top:0px}
-.embed #room>:not(#sky,#stage,#mini,#ground){display:none}
+html.embed{--bt:0px;--top:0px;--paper:transparent}
+.embed #room>:not(#stage,#mini,#ground,.looks){display:none}
 .embed #mini{display:flex;position:absolute;bottom:12px;right:14px;gap:8px}
 #mini button{background:#faf9f5e0;backdrop-filter:blur(12px);border-radius:50%;width:43px;border:1px solid #171e1714}
 dialog{position:fixed;inset:0 0 0 auto;margin:0;width:min(545px,100%);height:100dvh;max-height:100dvh;max-width:100%;color:var(--ink);padding:0;background:var(--paper);border:0;overscroll-behavior:contain}
@@ -212,3 +212,26 @@ body.ready:not(.operated) #hint{animation:cue 6s ease both}
 @media(min-width:701px) and (max-aspect-ratio:11/10){.looks{right:3.4vw}.looks span{font-weight:500}}
 #sheet .eye video{aspect-ratio:3.45;object-position:center 37%}
 #loading .progress{letter-spacing:.06em}
+
+/* The portfolio supplies the light field and the caption. */
+.embed .looks{
+ top:50%;bottom:auto;left:auto;right:clamp(22px,3vw,46px);transform:translateY(-56%);
+ display:grid;padding:0;gap:clamp(8px,3.5vh,22px);background:none;backdrop-filter:none
+}
+.embed .looks button{gap:14px;flex-direction:row;color:#25263d;letter-spacing:.06em}
+.embed .looks img{width:clamp(42px,11vh,64px);aspect-ratio:1;border-radius:50%;outline-color:#ffffff8f}
+.embed .looks button[aria-pressed=true] img{outline:1.5px solid #333040;outline-offset:4px}
+.embed .looks button[aria-pressed=true] span::before{display:none}
+.embed .looks button:hover img{outline-color:#443865}
+.embed #mini{right:clamp(18px,2.6vw,40px);bottom:clamp(14px,4vh,28px)}
+.embed #mini button{background:#ffffffaf;border-color:#ffffffbd}
+.embed #mini button:hover{background:#fff}
+@media(max-width:735px){
+ html.embed{--top:44px}
+ .embed .looks{display:flex;top:6px;right:10px;gap:0;transform:none}
+ .embed .looks button{min-width:0;padding:0 clamp(7px,2.5vw,13px);font-size:12px}
+ .embed .looks button[aria-pressed=true] span{box-shadow:0 2px currentColor}
+ .embed .looks img{display:none}
+ .embed #mini{right:12px;bottom:12px}
+ .embed #mini button{box-shadow:0 1px 6px #39345218}
+}

@@ -1,44 +1,43 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Rotate3D, LoaderCircle, X } from 'lucide-react'
-import type { Project, ProjectLink } from '../data/portfolio'
+import { ArrowUpRight, LoaderCircle, Rotate3D } from 'lucide-react'
+import { previewBudget } from '../lib/previewBudget'
+import './CharacterPreview.css'
 
-type Props = {
-  project: Project
-  titleId: string
-  poster: string
-  embed: string
-  alt: string
-  link: ProjectLink
-}
+const showroom = '/projects/qiaocheng/' + (import.meta.env.DEV ? 'index.html' : '')
 
 type Mode = 'cover' | 'loading' | 'ready' | 'failed'
 
-// Vite's development server otherwise serves the portfolio SPA for a directory URL.
-function exhibitUrl(url: string) {
-  return import.meta.env.DEV ? url.replace(/\/(?=\?|$)/, '/index.html') : url
-}
-
-export default function CharacterPreview({ project, titleId, poster, embed, alt, link }: Props) {
+export default function CharacterPreview({ passive }: { passive: boolean }) {
   const viewer = useRef<HTMLIFrameElement>(null)
-  const [mode, setMode] = useState<Mode>('cover')
+  // A carousel pass only shows the transparent still. Deliberate navigation
+  // opens the interactive exhibit unless data saving is enabled.
+  const [canLoad] = useState(() => previewBudget() === 'full')
+  const [choice, setMode] = useState<Mode>()
+  const mode = choice ?? (!passive && canLoad ? 'loading' : 'cover')
   const [percent, setPercent] = useState<number>()
   const mounted = mode === 'loading' || mode === 'ready'
   const ready = mode === 'ready'
 
   useLayoutEffect(() => {
     if (!mounted) return
-    // The iframe's load event precedes mesh decoding and lighting setup.
-    // Reveal it only when the first rendered frame is available.
+    let timeout = window.setTimeout(() => setMode('failed'), 45000)
     function receive(event: MessageEvent) {
       if (event.origin !== location.origin || event.source !== viewer.current?.contentWindow) return
-      if (event.data === 'qiao:ready') setMode('ready')
-      if (event.data === 'qiao:error') setMode('failed')
-      if (event.data?.type === 'qiao:progress' && Number.isFinite(event.data.percent)) {
+      if (event.data === 'qiao:ready') {
+        clearTimeout(timeout)
+        setMode('ready')
+      } else if (event.data === 'qiao:error') setMode('failed')
+      else if (event.data?.type === 'qiao:progress' && Number.isFinite(event.data.percent)) {
+        clearTimeout(timeout)
+        timeout = window.setTimeout(() => setMode('failed'), 45000)
         setPercent(Math.round(Math.max(0, Math.min(100, event.data.percent))))
       }
     }
     window.addEventListener('message', receive)
-    return () => window.removeEventListener('message', receive)
+    return () => {
+      clearTimeout(timeout)
+      window.removeEventListener('message', receive)
+    }
   }, [mounted])
 
   function toggle() {
@@ -46,43 +45,36 @@ export default function CharacterPreview({ project, titleId, poster, embed, alt,
     setMode(mounted ? 'cover' : 'loading')
   }
 
-  return <>
-    <figure className="character-stage" data-mode={mode} data-swipe-zone="" aria-label="乔澄的实时 3D 模型">
-      <div className="character-poster" aria-hidden={ready}>
-        <img src={poster} alt={alt} width="1600" height="900" draggable="false" decoding="async" />
+  return <figure className="exhibition-work character-work" aria-label="乔澄，实时三维肖像">
+    <div className="exhibition-surface character-stage" data-mode={mode}>
+      <div className="character-field">
+        <img className="character-poster" src="/projects/qiaocheng/r134-10/gallery.webp"
+          alt="身穿黑色夹克的乔澄微微侧过脸，银白长发垂落在肩头。" aria-hidden={ready} draggable="false" />
+        {mounted && <iframe ref={viewer} title="乔澄 3D，可旋转、缩放、切换发型与灯光"
+          src={showroom + '?embed=1'} inert={!ready} onError={() => setMode('failed')} />}
+      </div>
+      <div className="exhibition-title">
+        <span>三维角色</span>
+        <h3>乔澄 <em lang="en">Qiao Cheng</em></h3>
+        <p>岚津的吉他手</p>
       </div>
       <button type="button" className="character-toggle" onClick={toggle}
-        onKeyDown={event => { if (mounted && event.key === 'Escape') toggle() }}
-        aria-label={ready ? '关闭实时 3D 预览' : mounted ? '取消加载模型' : undefined}
-        title={ready ? '关闭预览' : undefined}>
-        <span className="character-control">{ready ? <X size={17} strokeWidth={1.5} aria-hidden="true" /> : mounted ? <>
-          <LoaderCircle size={17} strokeWidth={1.5} aria-hidden="true" />
-          载入模型{percent !== undefined && ' ' + percent + '%'}<span>取消</span>
-        </> : <>
-          <Rotate3D size={20} strokeWidth={1.5} aria-hidden="true" />
-          {mode === 'failed' ? '重新加载 3D' : '开启实时 3D'}
-        </>}</span>
+        aria-label={ready ? '关闭实时 3D' : mounted ? '取消加载模型' : undefined}
+        aria-pressed={ready}
+        title={ready ? '关闭实时 3D' : mounted ? '取消加载' : undefined}>
+        {ready ? <><i aria-hidden="true" /><span><span className="toggle-label">实时 </span>3D</span></> : mounted ? <>
+          <LoaderCircle size={16} aria-hidden="true" />载入模型{percent !== undefined && ' ' + percent + '%'}
+        </> : <><Rotate3D size={18} aria-hidden="true" />{mode === 'failed' ? '重试 3D' : '开启实时 3D'}</>}
       </button>
-      <span role="status" className={mode === 'failed' ? 'character-error' : 'sr-only'}>
-        {ready ? '实时 3D 模型已就绪' : mounted ? '正在加载 3D 模型' :
-          mode === 'failed' ? '请检查网络和浏览器硬件加速。' : ''}
-      </span>
-      {mounted && <iframe ref={viewer} src={exhibitUrl(embed)} title="乔澄 3D 预览，可旋转、缩放和调光"
-        inert={!ready} allowFullScreen onError={() => setMode('failed')} />}
-    </figure>
-    <div className="character-intro">
-      <p className="character-credit">人物肖像 <i aria-hidden="true" /> <span lang="en">Nº 01</span></p>
-      <h3 id={titleId}>乔澄 <span lang="en">{project.title}</span></h3>
-      <p className="character-note">
-        {ready ? <>
-          <span className="character-desktop">拖动旋转，滚轮缩放。按住 Alt 拖动调光。</span>
-          <span className="character-touch">单指旋转，双指平移或缩放。轻触灯光图标切换光线。</span>
-        </> : project.description}
-      </p>
-      <a className="case-film-trigger character-enter" href={exhibitUrl(link.href)}>
-        {link.label} <ArrowUpRight size={19} strokeWidth={1.5} aria-hidden="true" />
-      </a>
-      <p className="character-byline"><strong>杨梓睿</strong> 角色设计与建模<span>AI 辅助</span></p>
     </div>
-  </>
+    <figcaption className="exhibition-caption">
+      <p role="status">{ready ? <>
+        <span className="character-desktop">拖动旋转，点选后滚轮缩放，按住 Alt 拖动调光。</span>
+        <span className="character-touch">单指旋转，双指缩放。</span>
+      </> : mode === 'failed' ? '模型载入失败，请检查网络和浏览器硬件加速。' : '角色设计与建模　杨梓睿 · AI 辅助'}</p>
+      <div className="exhibition-links">
+        <a className="character-enter" href={showroom}>进入完整展厅 <ArrowUpRight size={15} aria-hidden="true" /></a>
+      </div>
+    </figcaption>
+  </figure>
 }

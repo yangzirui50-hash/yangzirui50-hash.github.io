@@ -3,7 +3,7 @@ import { editions, galleryAliases, galleryAnchors, galleryArtworks, getExhibits,
 import type { PhaseAngle, Sculpture } from '../data/exhibits'
 import { readGalleryLink, foldLink, printLink, colorLink, type ColorView } from '../lib/galleryLinks'
 import { usePalette } from '../hooks/usePalette'
-import { replaceAnchor } from '../lib/anchor'
+import { currentAnchorId, replaceAnchor } from '../lib/anchor'
 import { useFlowSettings } from '../hooks/useFlowSettings'
 import { useShowcaseAnchor } from '../hooks/useShowcaseAnchor'
 import ShowcaseCarousel from '../components/ShowcaseCarousel'
@@ -12,12 +12,18 @@ import FoldExhibit from './FoldExhibit'
 import PrintExhibit from './PrintExhibit'
 import './Gallery.css'
 import ColorExhibit from './ColorExhibit'
+import CharacterPreview from './CharacterPreview'
 
 export default function Gallery() {
   const { palette } = usePalette()
   const [shared] = useState(readGalleryLink)
   const flow = useFlowSettings(shared?.id === 'flow' ? shared.view : undefined)
   const [id, select, deepLinkVersion] = useShowcaseAnchor<string>('gallery', galleryAnchors, 'flow', galleryAliases)
+  const [automatic, setAutomatic] = useState(false)
+  const change = useCallback((next: string, reason: 'auto' | 'manual' | 'resume') => {
+    setAutomatic(reason !== 'manual')
+    select(next, reason)
+  }, [select])
   const items = useMemo(() => getExhibits(palette), [palette])
   const artwork = galleryArtworks.get(id)
   const fold = shared?.id === 'fold' ? shared.view : undefined
@@ -42,6 +48,8 @@ export default function Gallery() {
 
   useEffect(() => {
     const follow = () => {
+      const anchor = currentAnchorId()
+      if (anchor === galleryAnchors.qiaocheng || anchor === 'qiaocheng') setAutomatic(false)
       const link = readGalleryLink()
       if (link?.id === 'palette') setColor(link.view)
       if (link?.id === 'fold') {
@@ -67,10 +75,11 @@ export default function Gallery() {
   return <section id="gallery" className="visual-gallery chapter" aria-labelledby="gallery-heading">
     {[...Object.values(galleryAnchors), ...Object.keys(galleryAliases)].map(anchor =>
       <span className="vg-anchor" key={anchor} id={anchor} aria-hidden="true" />)}
-    <ShowcaseCarousel items={items} activeId={id} onChange={select} ariaLabel="画廊作品" mobileReveal nextImages={nextImages}
+    <ShowcaseCarousel items={items} activeId={id} onChange={change} ariaLabel="画廊作品" mobileReveal nextImages={nextImages}
       heading={<header className="section-header vg-heading"><h2 id="gallery-heading">Visual Gallery</h2><p>视觉画廊</p></header>}
       deepLinkVersion={deepLinkVersion} getShareHash={id === 'flow' ? undefined : share}>
       {id === 'flow' && <FlowExhibit settings={flow} />}
+      {id === 'qiaocheng' && <CharacterPreview passive={automatic} />}
       {id === 'fold' && <FoldExhibit work={model} setWork={setModel} angle={angle} setAngle={setAngle} split={foldSplit} setSplit={setFoldSplit} onDisplay={setDisplayed} />}
       {id === 'mtg' && <PrintExhibit selected={printView} split={printSplit} setSplit={setPrintSplit}
         select={selected => {

@@ -388,3 +388,30 @@
   .vg-parameters-toggle { font-size:.73rem; gap:3px; padding-inline:7px; }
   .vg-parameters-toggle > svg:last-child { display:none; }
 }
+
+/* Keep the five exhibits one tap away, including on narrow screens. */
+.visual-gallery .showcase-index [title="乔澄"] img { object-fit:cover; object-position:50% 37%; border-radius:7px; }
+@media (max-width:1179px) {
+  .visual-gallery .showcase-carousel:has(.showcase-index>:nth-child(4)) {
+    grid-template-areas:'title transport' 'index index' 'stage stage';
+  }
+  .visual-gallery .showcase-index { display:flex; }
+  .visual-gallery .showcase-index:has(>:nth-child(4)) button { flex:1 0 max-content; padding-inline:4px; }
+}
+@media (max-width:700px) {
+  .visual-gallery .showcase-index:has(>:nth-child(4)) { gap:3px; }
+  .visual-gallery .showcase-index:has(>:nth-child(4)) button {
+    flex:1 0 auto; max-width:none; flex-direction:column; gap:4px; padding:5px 2px 8px; font-size:.7rem;
+  }
+  .visual-gallery .showcase-index img { height:25px; width:33px; }
+}
+@media (max-width:640px) {
+  .visual-gallery .showcase-carousel:has(.showcase-index>:nth-child(4)) {
+    grid-template-areas:'title title directory directory' 'play share prev next' 'index index index index' 'stage stage stage stage';
+  }
+}
+@media (max-width:369px) {
+  .visual-gallery .showcase-carousel:has(.showcase-index>:nth-child(4)) {
+    grid-template-areas:'title title title directory' 'play share prev next' 'index index index index' 'stage stage stage stage';
+  }
+}

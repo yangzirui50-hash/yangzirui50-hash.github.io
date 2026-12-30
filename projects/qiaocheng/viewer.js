@@ -166,7 +166,7 @@ function appearance(mode){
 }
 function render(){
  resolution();orient();illuminate()
- if(bgDirty){
+ if(bgDirty&&!embed){
   paintStudio($('sky'),{width,height,offsetX,offsetY,light,tone,embed,full:shot===2})
   bgDirty=false
  }
@@ -317,6 +317,7 @@ function zoom(mult,x=width*offsetX,y=height*offsetY){
 canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointerdown=e=>{
  if(!ready)return
+ if(embed)canvas.focus({preventScroll:true})
  canvas.setPointerCapture(e.pointerId)
  pointers.set(e.pointerId,[e.clientX,e.clientY])
  gesture=e.altKey?'light':e.button||e.shiftKey?'pan':'rotate'
@@ -347,7 +348,8 @@ canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{
  pointers.delete(e.pointerId);busy=pointers.size>0
 }
 canvas.addEventListener('wheel',e=>{
- if(!ready)return
+ // Leave normal page scrolling alone until the visitor engages the portrait.
+ if(!ready||embed&&document.activeElement!==canvas&&!e.ctrlKey)return
  e.preventDefault();hintOff();rotate(false)
  zoom(Math.exp(clamp(e.deltaY*(e.deltaMode? .048:e.ctrlKey?.009:.00115),-.44,.44)),e.clientX,e.clientY-canvas.offsetTop)
  moving()

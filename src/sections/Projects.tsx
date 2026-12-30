@@ -10,7 +10,6 @@ import { usePalette } from '../hooks/usePalette'
 import { useShowcaseAnchor } from '../hooks/useShowcaseAnchor'
 import { currentAnchorId, replaceAnchor } from '../lib/anchor'
 import VaultViewer, { type VaultMode } from './VaultViewer'
-import CharacterPreview from './CharacterPreview'
 import './projects.css'
 
 const isReserved = (project: Project) => project.reserved === true && project.status === '规划中'
@@ -182,10 +181,7 @@ export default function Projects() {
         heading={<header className="section-header case-heading"><h2 id="projects-heading">Selected Projects</h2><p>精选项目</p></header>}>
         <article className="case-feature" aria-labelledby={titleId} data-project={current.id} data-reserved={reserved || undefined}
           data-text-only={!hasMedia || undefined}>
-          {current.preview?.exhibit && current.preview.link ? (
-            <CharacterPreview project={current} titleId={titleId} embed={current.preview.exhibit}
-              poster={current.preview.src} alt={current.preview.alt} link={current.preview.link} />
-          ) : <div className="case-feature-copy">
+          <div className="case-feature-copy">
             <p className="case-edition">
               {category && <>{category} <span aria-hidden="true">/</span></>}
               {current.status}
@@ -196,10 +192,10 @@ export default function Projects() {
             {current.tags.length > 0 && <ul className="case-tags" aria-label="技术栈">
               {current.tags.map(tag => <li key={tag}>{tag}</li>)}
             </ul>}
-          </div>}
+          </div>
           {isVault ? <VaultPreview open={setViewer} /> : isParallax ? (
             <SitePreview open={() => setViewer('design')} />
-          ) : current.preview && !current.preview.exhibit ? <ProjectImage preview={current.preview} /> : null}
+          ) : current.preview ? <ProjectImage preview={current.preview} /> : null}
           {!reserved && (current.caseStudy || related.length > 0) && (
             <div className="case-details">
               {current.caseStudy && <dl className="case-facts">

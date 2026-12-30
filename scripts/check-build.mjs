@@ -16,6 +16,7 @@ import { createHash } from 'node:crypto'
 // Only the stripped static mesh and the approved presentation assets go to Pages.
 const characterPath = 'projects/qiaocheng/'
 const captures = {
+  "r134-10/gallery.webp": "febc1d6e1c596a991d0a274b2c4a070cfd9ab158d4d8036117490b5adc157d28",
   "r134-10/cover.webp": "03c494383f9ea5bbeb171009de931e0cef2c98af920cb5ad6e63f7fff834a178",
   "r134-10/loose.webp": "ccd36062589991de0af4ac05e5285bb94e86c6a4f41e65eeaa804c78065a4b77",
   "r134-10/tied.webp": "b8253adf59e7bc0fe2776162cdf87b7b02b09863093318a392f9c684bb8b9a76",

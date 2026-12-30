@@ -11,6 +11,7 @@ import './QuickIndex.css'
 
 const hints: Record<string, string> = {
   flow: '交互艺术 实时光场 流场 涡旋 粒子 生成艺术 Canvas',
+  qiaocheng: 'Qiao Cheng 失重电台 岚津 吉他手 Unity 6 游戏角色 角色设计 面部建模 三维肖像 3D 实时渲染 WebGL 白模 布光',
   fold: 'Phase Form 3D 三维雕塑 光色对照',
   palette: 'Palette Lab 配色实验 光场取色 色板 色卡 色值 色彩占比 HEX',
   mtg: 'MTG Vault 卡牌 万智牌 卡面 印次 版本 对照 蛋白玛珂 Mox Opal',
